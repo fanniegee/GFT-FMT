@@ -194,6 +194,10 @@
       data = await api("public");
       $("storeHero").src = data.settings.restaurantImage;
       $("stayHero").src = data.settings.stayImage;
+      $("stayRoomPhoto").src =
+        data.settings.stayRoomImage || "assets/pitstop-bedroom.jpg";
+      $("stayLoungePhoto").src =
+        data.settings.stayLoungeImage || "assets/pitstop-lounge.jpg";
       $("storeContact").textContent = [
         data.settings.phone,
         data.settings.address,

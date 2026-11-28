@@ -43,6 +43,8 @@ const settingsInput = z
     restaurantImage: image,
     deliveryImage: image,
     stayImage: image,
+    stayRoomImage: image,
+    stayLoungeImage: image,
     zones: z
       .array(
         z
@@ -156,31 +158,61 @@ export function installPitstopStore(
             address: "",
             hours: "",
             deliveryNote: "",
-            restaurantImage: "assets/pitstop-dining.svg",
-            deliveryImage: "assets/pitstop-pantry.svg",
-            stayImage: "assets/pitstop-stay.svg",
+            restaurantImage: "assets/pitstop-dining.jpg",
+            deliveryImage: "assets/pitstop-pantry.jpg",
+            stayImage: "assets/pitstop-stay.jpg",
+            stayRoomImage: "assets/pitstop-bedroom.jpg",
+            stayLoungeImage: "assets/pitstop-lounge.jpg",
             zones: [],
           }),
         ],
       );
+      // Replace only shipped illustrations. Uploaded company photography is preserved.
+      for (const [field, oldImage, newImage] of [
+        [
+          "restaurantImage",
+          "assets/pitstop-dining.svg",
+          "assets/pitstop-dining.jpg",
+        ],
+        [
+          "deliveryImage",
+          "assets/pitstop-pantry.svg",
+          "assets/pitstop-pantry.jpg",
+        ],
+        ["stayImage", "assets/pitstop-stay.svg", "assets/pitstop-stay.jpg"],
+        ["stayRoomImage", "", "assets/pitstop-bedroom.jpg"],
+        ["stayLoungeImage", "", "assets/pitstop-lounge.jpg"],
+      ])
+        await c.query(
+          "UPDATE pitstop_settings SET data=jsonb_set(data,ARRAY[$1],to_jsonb($2::text)),version=version+1 WHERE id=1 AND (NOT data ? $1 OR data->>$1=$3)",
+          [field, newImage, oldImage],
+        );
+      for (const name of ["dining", "drinks", "pantry", "stay"])
+        await c.query(
+          "UPDATE pitstop_products SET image=$1,updated_at=NOW() WHERE image=$2",
+          [
+            "assets/pitstop-" + name + ".jpg",
+            "assets/pitstop-" + name + ".svg",
+          ],
+        );
       for (const [name, description, category, img] of [
         [
           "Kitchen favourites",
           "Add your restaurant’s dishes and portion details.",
           "MEALS",
-          "assets/pitstop-dining.svg",
+          "assets/pitstop-dining.jpg",
         ],
         [
           "Drinks & refreshments",
           "Add the drinks available for delivery.",
           "DRINKS",
-          "assets/pitstop-drinks.svg",
+          "assets/pitstop-drinks.jpg",
         ],
         [
           "From our pastures",
           "Add the products your company offers.",
           "PANTRY",
-          "assets/pitstop-pantry.svg",
+          "assets/pitstop-pantry.jpg",
         ],
       ]) {
         const h = hash("pitstop-template:" + category).slice(0, 32),

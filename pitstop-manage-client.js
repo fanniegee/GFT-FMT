@@ -77,7 +77,7 @@
         (key === "category"
           ? "MEALS"
           : key === "image"
-            ? "assets/pitstop-dining.svg"
+            ? "assets/pitstop-dining.jpg"
             : "");
     f.elements.available.checked = Boolean(p?.available);
   }
@@ -140,6 +140,8 @@
         "restaurantImage",
         "deliveryImage",
         "stayImage",
+        "stayRoomImage",
+        "stayLoungeImage",
       ])
         settings[k] = f.elements[k].value;
       await api("/settings", { version: data.version, settings });

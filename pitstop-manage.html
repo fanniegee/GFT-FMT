@@ -69,7 +69,7 @@
                   data-image-target="restaurantImage"
                   accept="image/jpeg,image/png,image/webp" /></label
               ><label
-                >BnB image<input name="stayImage" required /><input
+                >BnB exterior image<input name="stayImage" required /><input
                   type="file"
                   data-image-target="stayImage"
                   accept="image/jpeg,image/png,image/webp"
@@ -83,6 +83,19 @@
                 data-image-target="deliveryImage"
                 accept="image/jpeg,image/png,image/webp"
             /></label>
+            <div class="pit-grid">
+              <label
+                >BnB bedroom image<input name="stayRoomImage" required /><input
+                  type="file"
+                  data-image-target="stayRoomImage"
+                  accept="image/jpeg,image/png,image/webp" /></label
+              ><label
+                >BnB lounge image<input name="stayLoungeImage" required /><input
+                  type="file"
+                  data-image-target="stayLoungeImage"
+                  accept="image/jpeg,image/png,image/webp"
+              /></label>
+            </div>
             <h3>Delivery areas</h3>
             <p class="pit-muted">
               Use explicit area names and actual delivery charges/minimums. Zero
@@ -102,10 +115,10 @@
         <section class="pit-card">
           <h2>Menu &amp; products</h2>
           <p>
-            Illustrated starting entries are unpublished and unpriced. Replace
-            the text and images, set your real prices, then publish. Unpublish a
-            product to stop new orders; existing orders retain their original
-            details.
+            Starting entries with reference photos are unpublished and unpriced.
+            Replace the text and images, set your real prices, then publish.
+            Unpublish a product to stop new orders; existing orders retain their
+            original details.
           </p>
           <label>Choose product<select id="productPicker"></select></label
           ><button type="button" id="newProduct" class="secondary">
