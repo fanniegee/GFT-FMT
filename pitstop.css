@@ -1,0 +1,298 @@
+:root {
+  --pit-ink: #20251f;
+  --pit-orange: #f28a18;
+  --pit-green: #234b38;
+  --pit-paper: #fff8ec;
+  --pit-line: #ead9be;
+}
+* {
+  box-sizing: border-box;
+}
+.pitstop {
+  font-family: Montserrat, Arial, sans-serif;
+  color: var(--pit-ink);
+  line-height: 1.65;
+}
+.pitstop h1,
+.pitstop h2,
+.pitstop h3 {
+  line-height: 1.2;
+}
+.pitstop a {
+  color: inherit;
+}
+.pitstop .pit-hero {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 30px;
+  align-items: center;
+  background: #203c2c;
+  color: white;
+  border-radius: 24px;
+  overflow: hidden;
+  padding: 32px;
+  margin: 20px 0;
+}
+.pitstop .pit-hero img {
+  width: 100%;
+  height: 340px;
+  object-fit: cover;
+  border-radius: 18px;
+}
+.pitstop .eyebrow {
+  color: #f8b95e;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.pitstop h1 {
+  font-size: clamp(32px, 5vw, 58px);
+  margin: 14px 0;
+}
+.pitstop h2 {
+  font-size: 28px;
+}
+.pitstop .pit-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.pitstop .pit-button,
+.pitstop button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 18px;
+  background: #f28a18;
+  color: #18251d;
+  font:
+    700 13px Montserrat,
+    Arial,
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pitstop button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pitstop .secondary {
+  background: #e8efe8;
+  color: #234b38;
+}
+.pitstop .pit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 20px;
+}
+.pitstop .pit-card {
+  background: white;
+  border: 1px solid var(--pit-line);
+  border-radius: 18px;
+  overflow: hidden;
+  padding: 22px;
+  margin-bottom: 20px;
+}
+.pitstop .pit-card > img {
+  width: calc(100% + 44px);
+  max-width: none;
+  height: 210px;
+  object-fit: cover;
+  margin: -22px -22px 18px;
+}
+.pitstop .pit-muted {
+  color: #58645b;
+  font-size: 13px;
+}
+.pitstop .pit-note {
+  background: #fef0d8;
+  border-left: 4px solid #f28a18;
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 13px;
+}
+.pitstop input,
+.pitstop select,
+.pitstop textarea {
+  width: 100%;
+  font: inherit;
+  padding: 12px;
+  border: 1px solid #c7cfc5;
+  border-radius: 9px;
+  background: white;
+  color: #203126;
+  min-width: 0;
+}
+.pitstop input[type="checkbox"] {
+  width: auto;
+}
+.pitstop label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 12px 0;
+}
+.pitstop textarea {
+  min-height: 85px;
+}
+.pitstop fieldset {
+  border: 1px solid #d8dfd5;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 16px 0;
+  min-width: 0;
+}
+.pitstop .pit-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.pitstop .pit-tabs button[aria-pressed="true"] {
+  background: #234b38;
+  color: white;
+}
+.pitstop .price {
+  font-size: 20px;
+  font-weight: 800;
+}
+.pitstop .pit-cart-row {
+  display: grid;
+  grid-template-columns: 1fr 70px auto;
+  gap: 10px;
+  align-items: center;
+  border-bottom: 1px solid #e6e9df;
+  padding: 12px 0;
+}
+.pitstop .pit-cart-row button {
+  padding: 8px;
+}
+.pitstop .pit-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.pitstop .pit-summary {
+  background: #203c2c;
+  color: white;
+  padding: 20px;
+  border-radius: 16px;
+}
+.pitstop .pit-summary strong {
+  font-size: 24px;
+}
+.pitstop [hidden] {
+  display: none !important;
+}
+.pitstop .pit-record {
+  border: 1px solid #d8dfd5;
+  padding: 16px;
+  border-radius: 12px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.pitstop .pit-record pre {
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 13px;
+}
+.pitstop .pit-record small {
+  display: block;
+}
+.pitstop .pit-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.pitstop .pit-heading img {
+  width: 74px;
+  height: 74px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: white;
+}
+.pitstop .pit-heading h1 {
+  font-size: 30px;
+}
+.pitstop-app {
+  background: #fff8ec;
+  margin: 0;
+}
+.pitstop-app header {
+  background: #fff;
+  border-bottom: 1px solid #ead9be;
+}
+.pitstop-app header > div,
+.pitstop-app main {
+  max-width: 1200px;
+  margin: auto;
+  padding: 20px;
+}
+.pitstop-app nav {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 700;
+}
+.pitstop-app main {
+  padding-bottom: 100px;
+}
+.pitstop-app footer {
+  padding: 24px;
+  text-align: center;
+  font-size: 12px;
+  background: #234b38;
+  color: white;
+}
+.pitstop-app .pit-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+.pitstop .pit-status {
+  min-height: 24px;
+  font-size: 14px;
+  white-space: pre-line;
+}
+.pitstop .pit-error {
+  color: #a82d16;
+}
+.pitstop a:focus-visible,
+.pitstop button:focus-visible {
+  outline: 3px solid #079bd0;
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .pitstop .pit-hero,
+  .pitstop .pit-layout,
+  .pitstop-app .pit-steps {
+    grid-template-columns: 1fr;
+  }
+  .pitstop .pit-hero {
+    padding: 22px;
+  }
+  .pitstop .pit-hero img {
+    height: 240px;
+  }
+  .pitstop .pit-cart-row {
+    grid-template-columns: 1fr 55px auto;
+  }
+  .pitstop .pit-heading h1 {
+    font-size: 23px;
+  }
+  .pitstop-app header > div,
+  .pitstop-app main {
+    padding: 16px;
+  }
+  .pitstop .pit-button,
+  .pitstop button {
+    min-height: 44px;
+  }
+}

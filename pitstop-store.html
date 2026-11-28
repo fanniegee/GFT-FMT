@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="same-origin" />
+    <title>Pitstop Grill · Order &amp; stay</title>
+    <link rel="icon" href="assets/company2.png" />
+    <link rel="stylesheet" href="typography.css" />
+    <link rel="stylesheet" href="pitstop.css" />
+    <link rel="manifest" href="/apps/pitstop.webmanifest" />
+    <meta name="theme-color" content="#234b38" />
+    <link rel="apple-touch-icon" href="assets/pitstop-app-192.png" />
+    <link rel="stylesheet" href="install-app.css" />
+    <script defer src="install-app.js" data-app="pitstop"></script>
+    <script defer src="pitstop-store-client.js"></script>
+  </head>
+  <body class="pitstop pitstop-app">
+    <header>
+      <div>
+        <div class="pit-heading">
+          <img src="assets/company2.png" alt="Guvaza Pitstop Grill" />
+          <h1>Guvaza Pitstop Grill</h1>
+        </div>
+        <nav aria-label="Store navigation">
+          <a href="company.html?id=2">Restaurant &amp; BnB home</a
+          ><a href="#menu">Order food</a><a href="#stay">Plan a stay</a
+          ><a href="#history">My orders &amp; enquiries</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section class="pit-hero">
+        <div>
+          <span class="eyebrow">From our pastures to your table</span>
+          <h1>A good meal.<br />A restful stop.</h1>
+          <p>
+            Explore the kitchen, choose your favourites and arrange delivery to
+            your address. Planning a visit? Send the team a stay enquiry.
+          </p>
+          <div class="pit-actions">
+            <a class="pit-button" href="#menu">Explore the menu</a
+            ><a class="pit-button secondary" href="#stay"
+              >Restaurant &amp; BnB</a
+            >
+          </div>
+          <p id="storeContact"></p>
+        </div>
+        <img
+          id="storeHero"
+          src="assets/pitstop-dining.svg"
+          alt="Restaurant dining illustration"
+        />
+      </section>
+      <p id="storeStatus" class="pit-status" role="status" aria-live="polite">
+        Loading the menu…
+      </p>
+      <section id="menu">
+        <span class="eyebrow" style="color: #8a4a00">Made for your table</span>
+        <h2>Order from Pitstop</h2>
+        <p id="deliveryNote" class="pit-muted"></p>
+        <div class="pit-layout">
+          <div>
+            <div
+              class="pit-tabs"
+              id="categoryTabs"
+              aria-label="Menu categories"
+            ></div>
+            <div class="pit-grid" id="products"></div>
+          </div>
+          <aside class="pit-card" aria-label="Your order">
+            <h2>Your basket</h2>
+            <div id="cartItems"><p>Your basket is empty.</p></div>
+            <form id="checkoutForm">
+              <label
+                >Delivery area<select
+                  id="deliveryZone"
+                  required
+                ></select></label
+              ><button type="button" id="reviewOrder" class="secondary">
+                Review total
+              </button>
+              <div id="quoteSummary" class="pit-summary" hidden></div>
+              <fieldset>
+                <legend>Your details</legend>
+                <label
+                  >Your name<input
+                    name="name"
+                    autocomplete="name"
+                    minlength="2"
+                    maxlength="120"
+                    required /></label
+                ><label
+                  >Phone number<input
+                    name="phone"
+                    autocomplete="tel"
+                    type="tel"
+                    minlength="7"
+                    maxlength="40"
+                    required /></label
+                ><label
+                  >Full delivery address<textarea
+                    name="address"
+                    autocomplete="street-address"
+                    minlength="8"
+                    maxlength="500"
+                    required
+                  ></textarea></label
+                ><label
+                  >Delivery notes<textarea
+                    name="notes"
+                    maxlength="500"
+                  ></textarea>
+                </label>
+              </fieldset>
+              <fieldset>
+                <legend>Choose payment</legend>
+                <label
+                  ><input
+                    type="radio"
+                    name="paymentMethod"
+                    value="PAY_ON_DELIVERY"
+                    checked
+                  />
+                  Pay on delivery</label
+                ><label
+                  ><input
+                    type="radio"
+                    name="paymentMethod"
+                    id="onlineChoice"
+                    value="ONLINE"
+                    disabled
+                  />
+                  Pay online</label
+                >
+                <p id="onlineHelp" class="pit-muted">
+                  Online payment will be available after the company connects
+                  its merchant provider.
+                </p>
+              </fieldset>
+              <label
+                ><input type="checkbox" name="acknowledge" required /> I have
+                checked my items, address and total. The team will confirm
+                acceptance and delivery arrangements.</label
+              ><button id="placeOrder" disabled>Place order</button>
+              <p class="pit-muted">
+                No card details are collected on this website. Orders and
+                tracking are linked to this browser’s private cookie. Keep your
+                order reference for phone support.
+              </p>
+            </form>
+            <p
+              id="orderStatus"
+              class="pit-status"
+              role="status"
+              aria-live="polite"
+            ></p>
+          </aside>
+        </div>
+      </section>
+      <section class="pit-card" id="stay">
+        <div class="pit-layout">
+          <div>
+            <img
+              id="stayHero"
+              src="assets/pitstop-stay.svg"
+              alt="BnB room illustration"
+              style="width: 100%; border-radius: 14px"
+            />
+            <h2>Make a comfortable stop</h2>
+            <p>
+              Combine your visit with a meal and a restful stay. Ask the team
+              about rooms, dates, rates and your requirements.
+            </p>
+            <p class="pit-note">
+              This is an enquiry, not a confirmed reservation or payment.
+              Management will contact you to confirm availability and terms.
+            </p>
+          </div>
+          <form id="stayForm">
+            <label>Arrival<input type="date" name="arrival" required /></label
+            ><label
+              >Departure<input type="date" name="departure" required /></label
+            ><label
+              >Guests<input
+                type="number"
+                name="guests"
+                min="1"
+                max="20"
+                value="1"
+                required /></label
+            ><label
+              >Name<input
+                name="name"
+                autocomplete="name"
+                required
+                maxlength="120" /></label
+            ><label
+              >Phone<input
+                type="tel"
+                name="phone"
+                autocomplete="tel"
+                required
+                maxlength="40" /></label
+            ><label
+              >Requirements<textarea
+                name="notes"
+                maxlength="500"
+              ></textarea></label
+            ><button>Send stay enquiry</button>
+            <p
+              id="stayStatus"
+              class="pit-status"
+              role="status"
+              aria-live="polite"
+            ></p>
+          </form>
+        </div>
+      </section>
+      <section id="history" class="pit-card">
+        <h2>My orders &amp; stay enquiries</h2>
+        <button type="button" id="refreshHistory" class="secondary">
+          Refresh status
+        </button>
+        <div id="historyList"></div>
+      </section>
+    </main>
+    <footer>
+      Guvaza Pitstop Grill · Restaurant &amp; BnB · Part of the Guvaza Family
+      Trust
+    </footer>
+  </body>
+</html>

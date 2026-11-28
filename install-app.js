@@ -1,7 +1,7 @@
 (() => {
   const script = document.currentScript;
   const app = script?.dataset.app;
-  const names = { gpts: 'GPTS Clients', gft: 'Guvaza Family Trust', tv: 'GFT.TV', library: 'Guvaza Library', clinic: 'GGC Clinic' };
+  const names = { pitstop: 'Pitstop Grill', gpts: 'GPTS Clients', gft: 'Guvaza Family Trust', tv: 'GFT.TV', library: 'Guvaza Library', clinic: 'GGC Clinic' };
   if (!names[app] || !window.isSecureContext) return;
   const androidEdge = /Android/i.test(navigator.userAgent) && /EdgA\//i.test(navigator.userAgent);
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);

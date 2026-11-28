@@ -1,3 +1,4 @@
+import {installPitstopStore} from './pitstop-store.js';
 import { createGptsPaymentEngine } from './gpts-payment-engine.js';
 import { installGptsPaymentOperations } from './gpts-payment-operations.js';
 import { createGptsCustomers } from './gpts-customers.js';
@@ -112,6 +113,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
+  '/pitstop-store.html','/pitstop-manage.html','/pitstop.css','/pitstop-store-client.js','/pitstop-manage-client.js','/pitstop-company-client.js','/pitstop-management-link.js',
   '/gpts-customer-controls.html',
   '/gpts-operations.html',
   '/gpts-controls.css',
@@ -250,7 +252,7 @@ app.use(cors({
   }
 }));
 
-app.use(express.json({ limit: '1mb',verify:(req,_res,buffer)=>{if(req.path.startsWith('/api/gpts-payments/providers/'))req.gptsRawBody=Buffer.from(buffer);} }));
+app.use(express.json({ limit: '1mb',verify:(req,_res,buffer)=>{if(req.path.startsWith('/api/gpts-payments/providers/'))req.gptsRawBody=Buffer.from(buffer);if(req.path.startsWith('/api/pitstop/payments/'))req.pitstopRawBody=Buffer.from(buffer);} }));
 
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -7988,6 +7990,7 @@ app.get('/api/spotlight/health', async (_req, res) => {
 });
 
 
+installPitstopStore(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCookie});
 installGptsExchangeRates(app, { query });
 gptsCustomers.installApi(app);
 const gptsPaymentFoundation=installGptsPayments(app, { query, withTransaction, getBeneficiary: getAuthenticatedBeneficiary, getAdmin: getAuthenticatedAdmin,

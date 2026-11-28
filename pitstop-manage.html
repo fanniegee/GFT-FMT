@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Pitstop Grill · Management</title>
+    <link rel="icon" href="assets/company2.png" />
+    <link rel="stylesheet" href="typography.css" />
+    <link rel="stylesheet" href="pitstop.css" />
+    <script src="pitstop-manage-client.js" defer></script>
+  </head>
+  <body class="pitstop pitstop-app">
+    <header>
+      <div>
+        <div class="pit-heading">
+          <img src="assets/company2.png" alt="Pitstop Grill" />
+          <h1>Restaurant &amp; store management</h1>
+        </div>
+        <nav>
+          <a href="founder.html">Founder</a
+          ><a href="admin.html">Trust Admin sign-in</a
+          ><a href="company.html?id=2">Company home</a
+          ><a href="pitstop-store.html">Customer store</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <p
+        id="manageStatus"
+        class="pit-status"
+        role="status"
+        aria-live="polite"
+      ></p>
+      <div id="manageContent" hidden>
+        <section class="pit-card">
+          <h2>Store settings &amp; homepage images</h2>
+          <p id="storageStatus" class="pit-note"></p>
+          <form id="settingsForm">
+            <label
+              ><input type="checkbox" name="open" /> Accept orders · Pay on
+              delivery</label
+            >
+            <div class="pit-grid">
+              <label
+                >Currency<select name="currency">
+                  <option>USD</option>
+                  <option>ZWG</option>
+                  <option>ZAR</option>
+                </select></label
+              ><label>Company phone<input name="phone" maxlength="60" /></label
+              ><label
+                >Restaurant address<textarea
+                  name="address"
+                  maxlength="300"
+                ></textarea></label
+              ><label>Opening hours<input name="hours" maxlength="200" /></label
+              ><label
+                >Delivery information<textarea
+                  name="deliveryNote"
+                  maxlength="500"
+                ></textarea>
+              </label>
+            </div>
+            <div class="pit-grid">
+              <label
+                >Restaurant image<input name="restaurantImage" required /><input
+                  type="file"
+                  data-image-target="restaurantImage"
+                  accept="image/jpeg,image/png,image/webp" /></label
+              ><label
+                >BnB image<input name="stayImage" required /><input
+                  type="file"
+                  data-image-target="stayImage"
+                  accept="image/jpeg,image/png,image/webp"
+              /></label>
+            </div>
+            <label
+              >Delivery feature image<input
+                name="deliveryImage"
+                required /><input
+                type="file"
+                data-image-target="deliveryImage"
+                accept="image/jpeg,image/png,image/webp"
+            /></label>
+            <h3>Delivery areas</h3>
+            <p class="pit-muted">
+              Use explicit area names and actual delivery charges/minimums. Zero
+              is allowed only when delivery/minimum is intentionally free.
+            </p>
+            <div id="zonesEditor"></div>
+            <button type="button" id="addZone" class="secondary">
+              Add delivery area
+            </button>
+            <p class="pit-note">
+              Online payment is not connected. A reviewed merchant provider
+              integration must be added before clients can choose it.
+            </p>
+            <button>Save store settings</button>
+          </form>
+        </section>
+        <section class="pit-card">
+          <h2>Menu &amp; products</h2>
+          <p>
+            Illustrated starting entries are unpublished and unpriced. Replace
+            the text and images, set your real prices, then publish. Unpublish a
+            product to stop new orders; existing orders retain their original
+            details.
+          </p>
+          <label>Choose product<select id="productPicker"></select></label
+          ><button type="button" id="newProduct" class="secondary">
+            New product
+          </button>
+          <form id="productForm">
+            <div class="pit-grid">
+              <label
+                >Product name<input
+                  name="name"
+                  required
+                  minlength="2"
+                  maxlength="120" /></label
+              ><label
+                >Category<select name="category">
+                  <option value="MEALS">Meals</option>
+                  <option value="DRINKS">Drinks</option>
+                  <option value="PANTRY">Pantry / produce</option>
+                </select></label
+              ><label
+                >Price<input
+                  name="price"
+                  inputmode="decimal"
+                  placeholder="Leave blank for unpriced draft" /></label
+              ><label
+                >Image<input name="image" required /><input
+                  type="file"
+                  data-image-target="image"
+                  accept="image/jpeg,image/png,image/webp"
+              /></label>
+            </div>
+            <label
+              >Description<textarea
+                name="description"
+                maxlength="1000"
+              ></textarea></label
+            ><label
+              ><input type="checkbox" name="available" /> Published &amp;
+              available</label
+            ><button>Save product</button>
+          </form>
+        </section>
+        <section id="managersSection" class="pit-card" hidden>
+          <h2>Authorised company management</h2>
+          <p>
+            Invite an active Trust Admin through the existing invitation
+            platform first, then grant this company’s management access here.
+            Company managers cannot delegate their own access.
+          </p>
+          <div id="managerList"></div>
+          <form id="managerForm">
+            <label
+              >Active Admin email<input
+                name="email"
+                type="email"
+                required /></label
+            ><label
+              ><input name="enabled" type="checkbox" checked /> Grant access
+              (uncheck to revoke)</label
+            ><button>Update company access</button>
+          </form>
+        </section>
+        <section class="pit-card">
+          <h2>Orders &amp; stay enquiries</h2>
+          <button type="button" id="refreshOrders">Load / refresh</button>
+          <p>
+            Confirm acceptance before preparing an order. Delivery status does
+            not prove online settlement. Stay enquiries require direct
+            availability and rate confirmation.
+          </p>
+          <div id="managementOrders"></div>
+        </section>
+        <section class="pit-card">
+          <h2>Permanent activity record</h2>
+          <button type="button" id="refreshAudit" class="secondary">
+            Load audit
+          </button>
+          <div id="auditList"></div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
