@@ -55,8 +55,8 @@ test('GPTS instructions preserve ownership, idempotency and atomic audit without
     assert.equal((await request(root + '/overview', '')).status, 401);
     assert.equal((await request(root + '/overview')).status, 503, 'schema failure is surfaced');
     const overview = await (await request(root + '/overview')).json();
-    assert.equal(overview.corridors.length, 8); assert.equal(overview.moneyMovementAvailable, false);
-    assert.equal(corridors.length, 8); assert.ok(overview.corridors.every(row => row.status === 'AWAITING_PROVIDER'));
+    assert.equal(overview.corridors.length, 10); assert.equal(overview.moneyMovementAvailable, false);
+    assert.equal(corridors.length, 10); assert.ok(overview.corridors.every(row => row.status === 'AWAITING_PROVIDER'));
     assert.deepEqual((await (await request(root + '/instructions')).json()).instructions, []);
     for (const amount of ['0', '-1', '1e4', '1.001', 'NaN', '99999999999999999', 12]) assert.throws(() => normalizeAmount(amount));
     assert.equal(normalizeAmount('00025.5'), '25.50'); assert.equal(normalizeAmount('9999999999999999.99'), '9999999999999999.99');

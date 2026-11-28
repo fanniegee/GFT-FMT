@@ -7,7 +7,8 @@ export const countries = Object.freeze({
   ZA: { name: 'South Africa', currencies: ['ZAR'] },
   BW: { name: 'Botswana', currencies: ['BWP'] },
   ZM: { name: 'Zambia', currencies: ['ZMW'] },
-  MZ: { name: 'Mozambique', currencies: ['MZN'] }
+  MZ: { name: 'Mozambique', currencies: ['MZN'] },
+  MW: { name: 'Malawi', currencies: ['MWK'] }
 });
 export const corridors = Object.keys(countries).filter(code => code !== 'ZW')
   .flatMap(code => [{ id: `ZW-${code}`, origin: 'ZW', destination: code }, { id: `${code}-ZW`, origin: code, destination: 'ZW' }]);
@@ -21,7 +22,7 @@ export function normalizeAmount(value) {
 }
 const instructionInput = z.object({
   requestId: z.string().uuid(), corridor: z.enum(corridors.map(route => route.id)),
-  currency: z.enum(['USD', 'ZWG', 'ZAR', 'BWP', 'ZMW', 'MZN']), amount: z.string(),
+  currency: z.enum(['USD', 'ZWG', 'ZAR', 'BWP', 'ZMW', 'MZN', 'MWK']), amount: z.string(),
   recipientName: z.string().trim().min(2).max(120),
   payoutMethod: z.enum(['BANK', 'MOBILE_WALLET']), purpose: z.string().trim().max(200).default('')
 }).strict();
@@ -46,7 +47,7 @@ export function installGptsPayments(app, { query, withTransaction, getBeneficiar
           instruction_id UUID PRIMARY KEY, beneficiary_id TEXT NOT NULL,
           client_request_id UUID NOT NULL, payload_hash TEXT NOT NULL,
           corridor_id TEXT NOT NULL REFERENCES gpts_payment_corridors(corridor_id),
-          currency CHAR(3) NOT NULL CHECK(currency IN('USD','ZWG','ZAR','BWP','ZMW','MZN')),
+          currency CHAR(3) NOT NULL CHECK(currency IN('USD','ZWG','ZAR','BWP','ZMW','MZN','MWK')),
           amount NUMERIC(18,2) NOT NULL CHECK(amount>0),
           recipient_name TEXT NOT NULL, payout_method TEXT NOT NULL CHECK(payout_method IN('BANK','MOBILE_WALLET')),
           purpose TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'AWAITING_CHANNEL'
@@ -54,6 +55,8 @@ export function installGptsPayments(app, { query, withTransaction, getBeneficiar
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           UNIQUE(beneficiary_id,client_request_id)
         );
+        ALTER TABLE gpts_payment_instructions DROP CONSTRAINT IF EXISTS gpts_payment_instructions_currency_check;
+        ALTER TABLE gpts_payment_instructions ADD CONSTRAINT gpts_payment_instructions_currency_check CHECK(currency IN('USD','ZWG','ZAR','BWP','ZMW','MZN','MWK'));
         ALTER TABLE gpts_payment_instructions ADD COLUMN IF NOT EXISTS customer_id UUID REFERENCES gpts_customers(customer_id);
         ALTER TABLE gpts_payment_instructions ALTER COLUMN beneficiary_id DROP NOT NULL;
         DO $$ BEGIN

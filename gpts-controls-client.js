@@ -639,14 +639,14 @@
       value: route.corridor || "ZW-ZA",
     });
     const source = field(form, "Sending currency", "sourceCurrency", {
-      options: ["USD", "ZWG", "ZAR", "BWP", "ZMW", "MZN"].map((code) => [
+      options: ["USD", "ZWG", "ZAR", "BWP", "ZMW", "MZN", "MWK"].map((code) => [
         code,
         code,
       ]),
       value: route.sourceCurrency || "USD",
     });
     const target = field(form, "Receiving currency", "targetCurrency", {
-      options: ["USD", "ZWG", "ZAR", "BWP", "ZMW", "MZN"].map((code) => [
+      options: ["USD", "ZWG", "ZAR", "BWP", "ZMW", "MZN", "MWK"].map((code) => [
         code,
         code,
       ]),
@@ -712,7 +712,7 @@
     overview = await api("/overview");
     const assigned = overview.permissions,
       allowed = (name) => assigned.includes(name);
-    $("returnPlatform").href = overview.founder ? "founder.html" : "admin.html";
+    $("returnPlatform").href = overview.founder ? "founder.html#gpts-payments" : "admin.html";
     const visibility = {
       policy: overview.founder,
       verification:

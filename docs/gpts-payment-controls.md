@@ -5,7 +5,7 @@ This build implements the internal accounting, identity/recipient workflows, quo
 ## Entrances
 
 - GPTS customer account → **Payments workspace** (`gpts-customer-controls.html`).
-- Founder sidebar → **GPTS Operations**. The existing read-only instruction page also links to operations.
+- Founder Master Overview → **GPTS Payments** → **Payments operations**. The existing read-only instruction page also links to operations.
 - Trust Admin sidebar → **GPTS Payments operations**. A separate payments grant is required; a Trust role alone does not confer payment authority.
 - Public registration, the company homepage, the published RBZ reference board, existing family instructions and Trust wallet/PIN rules remain separate.
 
@@ -105,3 +105,6 @@ Run `npm run test:gpts` in gft-server. The controls suite uses an isolated, in-m
 Coverage includes schema initialization and legacy instruction migration; zero opening accounts; exact money; authenticated encryption/key rotation; TOTP vectors/replay/lock/recovery; owner isolation; staff grants and MFA; document sanitisation and independent review; quote consent/retries/recipient changes; signed-event rejection/replay; funding/reservations; independent approvals; lost-response recovery; settlement/fees/receipts; failure and partial/full refunds; audit-write rollback; immutable and cross-currency journal checks; restrictions; adverse screening and configured limits; reconciliation mismatches; private support notes; and sensitive HTTP access controls.
 
 Real-provider contract tests, legal operating approvals, production key setup and operational staff assignments remain deployment/connection prerequisites. Automated internal tests do not establish regulatory approval or verify a live provider connection.
+
+## Regional scope
+Malawi (MW / MWK) joins Zimbabwe, South Africa, Botswana, Zambia and Mozambique. Zimbabwe–Malawi instructions are available in both directions; actual payment activation still requires an authorised provider, policy and legal clearance. The official RBZ board displays MWK only when published; otherwise it explicitly reports the absence of a rate. Existing country/currency constraints are upgraded transactionally without deleting account or instruction records. The Founder manual is served only to an authenticated Founder.

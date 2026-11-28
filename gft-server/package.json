@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test:gpts": "node --test test/gpts-controls-client.test.mjs test/gpts-controls.test.mjs test/gpts-customers.test.mjs test/gpts-exchange-rates.test.mjs test/gpts-payments.test.mjs test/beneficiary-family.test.mjs"
+    "test:gpts": "node --test test/gpts-regional.test.mjs test/gpts-controls-client.test.mjs test/gpts-controls.test.mjs test/gpts-customers.test.mjs test/gpts-exchange-rates.test.mjs test/gpts-payments.test.mjs test/beneficiary-family.test.mjs"
   },
   "dependencies": {
     "argon2": "^0.41.1",

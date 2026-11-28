@@ -24,7 +24,7 @@ export const permissions = [
   "audit:view",
 ];
 const id = z.string().uuid(),
-  currency = z.enum(["USD", "ZWG", "ZAR", "BWP", "ZMW", "MZN"]);
+  currency = z.enum(["USD", "ZWG", "ZAR", "BWP", "ZMW", "MZN", "MWK"]);
 const note = z.string().trim().min(8).max(2000);
 const policyInput = z
   .object({
@@ -54,7 +54,7 @@ const policyInput = z
 const recipientInput = z
   .object({
     label: z.string().trim().min(2).max(80),
-    country: z.enum(["ZW", "ZA", "BW", "ZM", "MZ"]),
+    country: z.enum(["ZW", "ZA", "BW", "ZM", "MZ", "MW"]),
     method: z.enum(["BANK", "MOBILE_WALLET"]),
     name: z.string().trim().min(2).max(120),
     account: z.string().trim().min(4).max(80),

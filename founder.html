@@ -141,6 +141,7 @@ input,select,textarea{background:#0f172a;border:1px solid var(--border);color:#f
 .school-card{background:#0f172a;border:1px solid #8b5cf644;border-left:4px solid var(--sch);padding:12px;border-radius:12px;margin:8px 0}
 @media(max-width:1100px){.sidebar{display:none}}
 </style>
+<link rel="stylesheet" href="gpts-founder.css">
 </head>
 <body>
 <div class="sidebar">
@@ -159,8 +160,6 @@ input,select,textarea{background:#0f172a;border:1px solid var(--border);color:#f
 <div class="menu" onclick="showSec('notif', this)"><span class="mi">notifications</span> Push + Email + WhatsApp Alerts</div>
 <div class="menu" onclick="showSec('export', this)"><span class="mi">picture_as_pdf</span> Export PDF</div>
 <div class="menu" onclick="showSec('audit', this)"><span class="mi">receipt_long</span> Audit Trail</div>
-<a class="menu" href="gpts-operations.html" style="color:inherit;text-decoration:none"><span class="mi">account_balance</span> GPTS Operations</a>
-<a class="menu" href="gpts-payments-admin.html" style="color:inherit;text-decoration:none"><span class="mi">payments</span> GPTS Payments</a>
 <a class="menu" href="beneficiary-jobs-admin.html" style="color:inherit;text-decoration:none"><span class="mi">work</span> Beneficiary Jobs</a>
 <a class="menu" href="clinic-contact-admin.html" style="color:inherit;text-decoration:none"><span class="mi">contact_phone</span> Clinic contact settings</a>
 <div class="menu home" onclick="window.location.href='index.html'"><span class="mi">home</span> Visit index.html</div>
@@ -196,6 +195,13 @@ input,select,textarea{background:#0f172a;border:1px solid var(--border);color:#f
   <div class="row" style="margin-top:10px"><span class="badge wait" id="adminControlCardBadge">Loading Admins...</span><span class="badge blue">Role • Modules • Permissions • Tasks</span></div>
   <button class="orange" onclick="event.stopPropagation();openAdminControlCentre()" style="width:100%;justify-content:center;margin:10px 0 0;background:#f59e0b;color:#111"><span class="mi">settings_suggest</span> Open Admin Control Centre</button>
 </div>
+<div class="card gpts-payments-card">
+<img src="assets/company7.png" alt="GPTS" width="64" height="64">
+<h2>GPTS PAYMENTS</h2><h3>Operations &amp; launch readiness</h3>
+<p>Customer verification, payment controls, reconciliation, official rates and the Founder operating manual.</p>
+<button type="button" onclick="showSec('gptsPayments')">Open GPTS Payments</button>
+<a href="gpts-founder-manual.html">Read the Founder manual →</a>
+</div>
 </div>
 
 <div class="card" style="border-left:3px solid #10b981; background:#064e3b22; margin-top:16px">
@@ -210,6 +216,17 @@ input,select,textarea{background:#0f172a;border:1px solid var(--border);color:#f
 </div>
 </div>
 </div>
+<div id="sec-gptsPayments" class="section gpts-hub">
+<button type="button" onclick="showSec('master')">← Master Overview</button>
+<h1>GPTS Payments</h1><p>Guvaza Pro-Technology Solutions · Company 7 · Zimbabwe and five regional markets, including Malawi.</p>
+<div class="gpts-hub-grid">
+<a href="gpts-operations.html"><h2>Payments operations</h2><p>Verification, approvals, staff permissions, route policy, reconciliation, support and audit.</p></a>
+<a href="gpts-founder-manual.html"><h2>Founder user manual</h2><p>How GPTS works, legal preparation, country requirements, staff procedures and launch evidence.</p></a>
+<a href="gpts-payments-admin.html"><h2>Saved instructions</h2><p>Read-only oversight of requests. An instruction is not a funded or settled transfer.</p></a>
+<a href="gpts-exchange-rates.html"><h2>Official reference board</h2><p>Published RBZ rates, source and dates. Separate from executable provider quotes.</p></a>
+<a href="gpts.html"><h2>GPTS company homepage</h2><p>Technology and payments services, with the public customer registration entrance.</p></a>
+<a href="gpts-customer-access.html"><h2>Customer account entrance</h2><p>Separate customer registration and sign-in, including non-beneficiaries. Founder authority does not sign you into a customer account.</p></a>
+</div></div>
 <div id="sec-siteSettings" class="section">
 <h1><span class="mi lg">settings_suggest</span> Site Settings - Master CMS for config.js</h1>
 <p style="color:var(--muted);font-size:12px">Edit the live site configuration here. Changes are saved directly to PostgreSQL through the protected Admin API. config.js export remains available as an optional backup.</p>
@@ -1331,7 +1348,7 @@ let founderEmail='';
 let whatsappNumber='';
 
 function updateFounderHeader(id){
- const map={master:['Master Overview','Trust wallets, beneficiary distribution, service controls and Founder security.'],wallets:['Company Wallets','Review the 12 company wallet positions and related company data.'],ben:['Beneficiary Pool','Review and manage beneficiary registration and wallet information.'],fun:['Funeral Wallet','Review funeral requests, verification and approved payments.'],sch:['School Fees','Review school claims, invoices, verified schools and payments.'],siteSettings:['Site Settings','Master website content, identity, homepage, branding and company controls.'],adminControl:['Admin Control Centre','Founder deployment authority for Admin roles, modules, permissions and tasks.'],adminRoles:['Admin Invite + Roles','Create and maintain Admin accounts and role templates.'],approval:['5-Man Approval','Review the Trust approval workflow and withdrawal approvals.'],sweep:['8th Day Sweep → FBP','Review and execute the configured 8th-day sweep workflow.'],daughter:['Daughter Rule','Review the Trust daughter inheritance rule.'],notif:['Push + Email + WhatsApp Alerts','Configure Founder communication and notification controls.'],export:['Export PDF','Generate Trust operational reports and exports.'],audit:['Audit Trail','Review recorded Trust and administrative activity.']};
+ const map={gptsPayments:['GPTS Payments','Operations, legal readiness and Founder user manual.'],master:['Master Overview','Trust wallets, beneficiary distribution, service controls and Founder security.'],wallets:['Company Wallets','Review the 12 company wallet positions and related company data.'],ben:['Beneficiary Pool','Review and manage beneficiary registration and wallet information.'],fun:['Funeral Wallet','Review funeral requests, verification and approved payments.'],sch:['School Fees','Review school claims, invoices, verified schools and payments.'],siteSettings:['Site Settings','Master website content, identity, homepage, branding and company controls.'],adminControl:['Admin Control Centre','Founder deployment authority for Admin roles, modules, permissions and tasks.'],adminRoles:['Admin Invite + Roles','Create and maintain Admin accounts and role templates.'],approval:['5-Man Approval','Review the Trust approval workflow and withdrawal approvals.'],sweep:['8th Day Sweep → FBP','Review and execute the configured 8th-day sweep workflow.'],daughter:['Daughter Rule','Review the Trust daughter inheritance rule.'],notif:['Push + Email + WhatsApp Alerts','Configure Founder communication and notification controls.'],export:['Export PDF','Generate Trust operational reports and exports.'],audit:['Audit Trail','Review recorded Trust and administrative activity.']};
  const x=map[id]||['Founder Control Centre','The Guvaza Family Trust Founder administration panel.'];
  const h=document.getElementById('founderHeaderTitle'),p=document.getElementById('founderHeaderSubtitle');if(h)h.innerHTML='<span class="mi lg">admin_panel_settings</span> FOUNDER — '+x[0];if(p){p.innerHTML='';p.appendChild(document.createTextNode(x[1]+' | '));const badge=document.createElement('span');badge.id='configLoadedBadge';badge.textContent='Loading config...';p.appendChild(badge);}if(typeof refreshConfigDisplay==='function')refreshConfigDisplay();
 }
@@ -3064,6 +3081,7 @@ loadFounderAdmins();
 <script src="family-correction-panel.js"></script>
 <script src="company-contribution-panel.js"></script>
 
+<script>window.addEventListener('load',()=>{if(location.hash==='#gpts-payments')showSec('gptsPayments')});</script>
 </body>
 </html>
 

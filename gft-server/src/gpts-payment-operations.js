@@ -363,7 +363,7 @@ export function installGptsPaymentOperations(
       .object({
         instructionId: uuid,
         recipientId: uuid,
-        targetCurrency: z.enum(["USD", "ZWG", "ZAR", "BWP", "ZMW", "MZN"]),
+        targetCurrency: z.enum(["USD", "ZWG", "ZAR", "BWP", "ZMW", "MZN", "MWK"]),
       })
       .strict()
       .parse(req.body);

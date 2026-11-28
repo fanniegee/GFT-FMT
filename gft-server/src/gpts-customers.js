@@ -8,7 +8,7 @@ const emailInput = z.string().trim().toLowerCase().email().max(254);
 const passwordInput = z.string().min(12).max(200);
 const registerInput = z.object({
   name: z.string().trim().min(2).max(120), email: emailInput, password: passwordInput,
-  country: z.enum(['ZW','ZA','BW','ZM','MZ']), service: z.enum(['TECHNOLOGY','PAYMENTS','BOTH']),
+  country: z.enum(['ZW','ZA','BW','ZM','MZ','MW']), service: z.enum(['TECHNOLOGY','PAYMENTS','BOTH']),
   acknowledge: z.literal(true)
 }).strict();
 const tokenInput = z.string().regex(/^[a-f0-9]{64}$/);
@@ -28,12 +28,14 @@ export function createGptsCustomers({ query, withTransaction, getCookie, createP
       await client.query("SELECT pg_advisory_xact_lock(hashtext('gpts-customers-v1'))");
       await client.query(`CREATE TABLE IF NOT EXISTS gpts_customers(
         customer_id UUID PRIMARY KEY,email TEXT NOT NULL UNIQUE,full_name TEXT NOT NULL,password_hash TEXT NOT NULL,
-        country CHAR(2) NOT NULL CHECK(country IN('ZW','ZA','BW','ZM','MZ')),
+        country CHAR(2) NOT NULL CHECK(country IN('ZW','ZA','BW','ZM','MZ','MW')),
         service TEXT NOT NULL CHECK(service IN('TECHNOLOGY','PAYMENTS','BOTH')),
         email_verified_at TIMESTAMPTZ,financial_verification TEXT NOT NULL DEFAULT 'NOT_STARTED' CHECK(financial_verification='NOT_STARTED'),
         failed_attempts INTEGER NOT NULL DEFAULT 0,locked_until TIMESTAMPTZ,
         acknowledged_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE gpts_customers DROP CONSTRAINT IF EXISTS gpts_customers_country_check;
+      ALTER TABLE gpts_customers ADD CONSTRAINT gpts_customers_country_check CHECK(country IN('ZW','ZA','BW','ZM','MZ','MW'));
       CREATE TABLE IF NOT EXISTS gpts_customer_sessions(
         token_hash CHAR(64) PRIMARY KEY,customer_id UUID NOT NULL REFERENCES gpts_customers(customer_id),
         expires_at TIMESTAMPTZ NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

@@ -115,6 +115,8 @@ const publicFiles = [
   '/gpts-customer-controls.html',
   '/gpts-operations.html',
   '/gpts-controls.css',
+  '/gpts-founder.css',
+  '/gpts-founder-manual.html',
   '/gpts-controls-client.js',
   '/gpts.html',
   '/gpts-public.css',
@@ -205,7 +207,7 @@ familyHub.installPageGuards(app);
 gptsCustomers.installPages(app);
 app.get(['/gpts-customer-controls.html','/gpts-operations.html'],(req,res,next)=>gptsOperations.pageGuard(req,res,next));
 app.get('/company.html',(req,res,next)=>req.query.id==='7'?res.redirect('/gpts.html'):next());
-app.get('/gpts-payments-admin.html', async (req,res,next) => {
+app.get(['/gpts-payments-admin.html','/gpts-founder-manual.html'], async (req,res,next) => {
   res.set('Cache-Control','no-store');
   try {
     const actor=await getAuthenticatedAdmin(req);

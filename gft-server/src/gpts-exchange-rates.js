@@ -23,10 +23,11 @@ export function parseReport(text, expectedDate) {
   if (!dateMatch) throw Error('Report date missing');
   const month = months.findIndex(name => name.toLowerCase() === dateMatch[1].toLowerCase()) + 1;
   if (iso(+dateMatch[3],month,+dateMatch[2]) !== expectedDate) throw Error('Report date mismatch');
-  const keys = ['USD','ZAR','BWP','ZMW/ZMK','MZN/MET'], rates = [];
+  const keys = ['USD','ZAR','BWP','ZMW/ZMK','MZN/MET','MWK'], rates = [];
   const numeric = /^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/;
   for (const currency of keys) {
     const rows = text.split(/\r?\n/).map(line => line.trim().split(/\s+/)).filter(parts => parts[0] === currency);
+    if (currency === 'MWK' && rows.length === 0) continue;
     if (rows.length !== 1) throw Error('Required regional currency missing or duplicated');
     const values = rows[0].slice(1);
     if (values.length !== 6 || !values.every(value => numeric.test(value) && Number(value.replaceAll(',','')) > 0)) throw Error('Invalid rate row');
