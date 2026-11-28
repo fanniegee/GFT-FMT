@@ -1,5 +1,6 @@
 import path from 'node:path';
 export const departmentApps = Object.freeze({
+  gpts: { name:'GPTS Clients', color:'#075985', page:'gpts-customer-access.html' },
   gft: { name:'Guvaza Family Trust', color:'#0f172a', page:'index.html' },
   library: { name:'Guvaza Library', color:'#17120f', page:'library.html' },
   clinic: { name:'GGC Clinic', color:'#0B2942', page:'clinic.html' }

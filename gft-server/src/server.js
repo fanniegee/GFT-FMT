@@ -198,6 +198,7 @@ const publicFiles = [
   '/trustRules.js',
   '/typography.css',
   '/install-app.js',
+  '/gpts-app-client.js',
   '/install-app.css',
 ];
 installDepartmentApps(app, publicRoot);
