@@ -311,6 +311,9 @@ body{
 ========================= */
 
 .back-btn{
+    text-decoration:none;
+    font-family:inherit;
+    font-size:13px;
     background:#1e293b;
     color:#fff;
     border:0;
@@ -594,14 +597,14 @@ body{
 
 <div class="content">
 
-    <button
+    <a
         class="back-btn"
         id="backBtn"
-        type="button"
+        href="companies.html"
     >
         <span class="mi">arrow_back</span>
         Back to Companies
-    </button>
+    </a>
 
 
 <div class="gpts-face"><section class="wrap hero"><div><span class="eyebrow">Technology. Connection. Possibility.</span><h1>Digital tools for business.<br>Connections for people.</h1><p>Build your digital presence, simplify business operations and manage your regional payment instructions with Guvaza Pro-Technology Solutions.</p><div class="actions"><a class="button" href="gpts-customer-access.html?mode=register">Open your GPTS account</a><a class="button secondary" href="#services">Explore our services</a></div><p class="caption">Open to customers beyond the Guvaza family. Your GPTS account is separate from Trust beneficiary membership.</p></div><img src="assets/gpts-technology.svg" alt="Illustration of connected software, mobile and point of sale tools" fetchpriority="high"></section>
@@ -1428,21 +1431,6 @@ function renderCompany(){
     setupDescription(company);
 
     setupGallery(company);
-
-
-    /*
-        Back button
-    */
-
-    document
-        .getElementById("backBtn")
-        .addEventListener(
-            "click",
-            () => {
-                window.location.href =
-                    "companies.html";
-            }
-        );
 
 
     /*
