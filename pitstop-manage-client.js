@@ -325,6 +325,7 @@
     for (const [kind, rows] of [
       ["ORDER", result.orders],
       ["STAY", result.stays],
+      ["CATERING", result.catering || []],
     ])
       for (const r of rows) {
         const card = node("article", "");
@@ -332,7 +333,7 @@
         card.append(
           node(
             "h3",
-            (kind === "ORDER" ? "Order " : "Stay enquiry ") +
+            (kind === "ORDER" ? "Order " : kind === "CATERING" ? "Catering enquiry " : "Stay enquiry ") +
               r.id.slice(0, 8).toUpperCase(),
           ),
           node(
@@ -340,7 +341,7 @@
             r.status +
               (kind === "ORDER"
                 ? ` · ${r.currency} ${r.total} · ${r.payment_method} · ${r.payment_status}`
-                : ` · ${String(r.arrival).slice(0, 10)} → ${String(r.departure).slice(0, 10)}`),
+                : kind === "CATERING" ? ` · ${String(r.event_date).slice(0,10)} · ${r.guests} guests · ${r.contact.eventType} · ${r.contact.venue}` : ` · ${String(r.arrival).slice(0, 10)} → ${String(r.departure).slice(0, 10)}`),
           ),
           node("p", r.contact.name + " · " + r.contact.phone),
           node("p", r.contact.address || r.contact.notes || ""),
@@ -380,8 +381,8 @@
         if (select.options.length > 1) card.append(select, reason, button);
         list.append(card);
       }
-    if (!result.orders.length && !result.stays.length)
-      list.append(node("p", "No orders or stay enquiries yet."));
+    if (!result.orders.length && !result.stays.length && !result.catering?.length)
+      list.append(node("p", "No orders, stay or catering enquiries yet."));
   }
   $("refreshOrders").onclick = () => action(orders);
   $("refreshAudit").onclick = () =>

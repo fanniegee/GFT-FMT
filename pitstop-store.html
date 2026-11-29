@@ -25,7 +25,7 @@
         <nav aria-label="Store navigation">
           <a href="company.html?id=2">Restaurant &amp; BnB home</a
           ><a href="#menu">Order food</a><a href="#stay">Plan a stay</a
-          ><a href="#history">My orders &amp; enquiries</a>
+          ><a href="#catering">Event catering</a><a href="#history">My orders &amp; enquiries</a>
         </nav>
       </div>
     </header>
@@ -234,8 +234,9 @@
           </form>
         </div>
       </section>
+      <section id="catering" class="pit-card"><div class="pit-layout"><div><span class="eyebrow">GPG EVENT CATERING</span><h2>A memorable gathering. A meal to match.</h2><p>Bring us into your celebration, wedding, family gathering or business event. Tell us about your guests, venue and preferred food so our team can discuss a suitable catering arrangement with you.</p><div id="cateringMedia" class="pit-catering-media" aria-label="Catering food inspiration"></div><div class="pit-actions"><button type="button" id="cateringPrev" class="secondary">Previous</button><button type="button" id="cateringPause" class="secondary">Pause rotation</button><button type="button" id="cateringNext" class="secondary">Next</button></div><p class="pit-note">Discuss menus, dietary requirements, service arrangements and pricing with our team. Sending this enquiry does not confirm a booking or take payment.</p></div><form id="cateringForm"><h3>Book an event catering enquiry</h3><label>Event date<input name="eventDate" type="date" required></label><label>Event type<input name="eventType" maxlength="80" placeholder="Wedding, birthday, conference…" required minlength="2"></label><label>Number of guests<input name="guests" type="number" min="1" max="5000" required></label><label>Event venue &amp; address<textarea name="venue" minlength="5" maxlength="500" required></textarea></label><label>Your name<input name="name" autocomplete="name" maxlength="120" required></label><label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="40" required></label><label>Food preferences, dietary needs &amp; service requirements<textarea name="notes" maxlength="500"></textarea></label><button>Send catering enquiry</button><p id="cateringStatus" role="status" aria-live="polite"></p></form></div></section>
       <section id="history" class="pit-card">
-        <h2>My orders &amp; stay enquiries</h2>
+        <h2>My orders, stays &amp; catering enquiries</h2>
         <button type="button" id="refreshHistory" class="secondary">
           Refresh status
         </button>

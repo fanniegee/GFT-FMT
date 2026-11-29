@@ -371,6 +371,25 @@ test("Pitstop store: PostgreSQL authority, exact quotes, orders, secure images, 
         );
       },
     );
+    await t.test('Catering enquiries: validation, encrypted storage, duplicate prevention, ownership and authorised review',async()=>{
+      const p={requestId:randomUUID(),eventDate:'2099-02-01',eventType:'Wedding',venue:'Isolated test venue',guests:120,name:'Test organiser',phone:'+263770123456',notes:'Vegetarian options'};
+      assert.equal((await req('catering',{...p,eventDate:'2000-01-01'},null,cookie)).status,400);
+      assert.equal((await req('catering',{...p,guests:5001},null,cookie)).status,400);
+      assert.equal((await req('catering',p)).status,401);
+      const first=await (await req('catering',p,null,cookie)).json();assert.ok(first.ok);assert.ok(first.id);
+      assert.equal((await (await req('catering',p,null,cookie)).json()).id,first.id);
+      assert.equal((await req('catering',{...p,guests:121},null,cookie)).status,409);
+      await db.exec("CREATE TRIGGER pitstop_catering_test_fail BEFORE INSERT ON pitstop_audit FOR EACH ROW EXECUTE FUNCTION pitstop_test_fail_audit();");
+      try { assert.equal((await req('catering',{...p,requestId:randomUUID()},null,cookie)).status,503); } finally { await db.exec('DROP TRIGGER pitstop_catering_test_fail ON pitstop_audit;'); }
+
+      const rows=(await query('SELECT * FROM pitstop_catering')).rows;assert.equal(rows.length,1);assert.ok(!Buffer.from(rows[0].contact).toString().includes('Test organiser'));
+      const mine=await (await req('my-orders',null,null,cookie)).json();assert.equal(mine.catering[0].id,first.id);assert.equal(mine.catering[0].contact,undefined);
+      assert.equal((await (await req('my-orders')).json()).catering.length,0);
+      assert.equal((await req('manage/orders')).status,401);
+      const management=await (await req('manage/orders',null,'F')).json();assert.equal(management.catering[0].contact.venue,p.venue);
+      assert.equal((await req('manage/status',{kind:'CATERING',id:first.id,from:'ENQUIRY',to:'CONTACTED',reason:'Called organiser'},'F')).status,200);
+      assert.equal((await req('manage/status',{kind:'CATERING',id:first.id,from:'ENQUIRY',to:'CONTACTED',reason:'Repeat update'},'F')).status,409);
+    });
     await t.test(
       "merchant adapter only: verified exact settlement, replay protection, refund and fulfillment separation",
       async () => {

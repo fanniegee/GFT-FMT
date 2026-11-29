@@ -183,6 +183,8 @@ export function installPitstopStore(
   DROP TRIGGER IF EXISTS pitstop_payment_history_guard ON pitstop_payment_events;
   CREATE TRIGGER pitstop_payment_history_guard BEFORE UPDATE OR DELETE OR TRUNCATE ON pitstop_payment_events FOR EACH STATEMENT EXECUTE FUNCTION pitstop_audit_immutable();
   CREATE INDEX IF NOT EXISTS pitstop_orders_owner ON pitstop_orders(owner_hash,created_at DESC);
+  CREATE TABLE IF NOT EXISTS pitstop_catering(id UUID PRIMARY KEY,owner_hash TEXT NOT NULL,request_id UUID NOT NULL,payload_hash TEXT NOT NULL,event_date DATE NOT NULL,guests INTEGER NOT NULL CHECK(guests BETWEEN 1 AND 5000),status TEXT NOT NULL CHECK(status IN('ENQUIRY','CONTACTED','CLOSED')),contact BYTEA NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),UNIQUE(owner_hash,request_id));
+  CREATE INDEX IF NOT EXISTS pitstop_catering_owner ON pitstop_catering(owner_hash,created_at DESC);
   CREATE INDEX IF NOT EXISTS pitstop_stays_owner ON pitstop_stays(owner_hash,created_at DESC);`);
       await c.query(
         "INSERT INTO pitstop_settings(id,data) VALUES(1,$1::jsonb) ON CONFLICT DO NOTHING",
@@ -523,7 +525,7 @@ export function installPitstopStore(
     "/api/pitstop/my-orders",
     endpoint(async (req) => {
       const raw = owner(req);
-      if (!raw) return { orders: [], stays: [] };
+      if (!raw) return { orders: [], stays: [], catering: [] };
       return {
         orders: (
           await query(
@@ -531,6 +533,7 @@ export function installPitstopStore(
             [hash(raw)],
           )
         ).rows,
+        catering: (await query("SELECT id,event_date,guests,status,created_at FROM pitstop_catering WHERE owner_hash=$1 ORDER BY created_at DESC LIMIT 100",[hash(raw)])).rows,
         stays: (
           await query(
             "SELECT id,arrival,departure,guests,status,created_at FROM pitstop_stays WHERE owner_hash=$1 ORDER BY created_at DESC LIMIT 100",
@@ -604,6 +607,76 @@ export function installPitstopStore(
           ],
         );
         await audit(c, "CUSTOMER", "STAY_ENQUIRY", id);
+        return { id };
+      });
+      setOwner(res, raw);
+      return result;
+    }),
+  );
+  app.post(
+    "/api/pitstop/catering",
+    limiter,
+    endpoint(async (req, res) => {
+      const input = z
+        .object({
+          requestId: z.string().uuid(),
+          eventDate: date,
+          venue: z.string().trim().min(5).max(500),
+          eventType: z.string().trim().min(2).max(80),
+          guests: z.number().int().min(1).max(5000),
+          name: contact.shape.name,
+          phone: contact.shape.phone,
+          notes: contact.shape.notes,
+        })
+        .strict()
+        .parse(req.body);
+      const today = new Date(Date.now() + 2 * 3600000)
+        .toISOString()
+        .slice(0, 10);
+      if (input.eventDate < today)
+        fail(400, "Choose today or a future event date.");
+      if (!vault.configured())
+        fail(
+          503,
+          "Catering enquiries will open after secure customer storage is configured.",
+        );
+      const raw = owner(req),
+        ownerHash = raw
+          ? hash(raw)
+          : fail(401, "Allow essential cookies and reload before submitting."),
+        payloadHash = hash(JSON.stringify(input));
+      const result = await withTransaction(async (c) => {
+        await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
+          ownerHash + input.requestId,
+        ]);
+        const existing = (
+          await c.query(
+            "SELECT id,payload_hash FROM pitstop_catering WHERE owner_hash=$1 AND request_id=$2",
+            [ownerHash, input.requestId],
+          )
+        ).rows[0];
+        if (existing) {
+          if (existing.payload_hash !== payloadHash)
+            fail(409, "Enquiry reference already used.");
+          return { id: existing.id };
+        }
+        const id = randomUUID();
+        await c.query(
+          "INSERT INTO pitstop_catering(id,owner_hash,request_id,payload_hash,event_date,guests,status,contact) VALUES($1,$2,$3,$4,$5,$6,'ENQUIRY',$7)",
+          [
+            id,
+            ownerHash,
+            input.requestId,
+            payloadHash,
+            input.eventDate,
+            input.guests,
+            vault.seal(
+              { name: input.name, phone: input.phone, notes: input.notes, venue: input.venue, eventType: input.eventType },
+              "pitstop-catering:" + id,
+            ),
+          ],
+        );
+        await audit(c, "CUSTOMER", "CATERING_ENQUIRY", id);
         return { id };
       });
       setOwner(res, raw);
@@ -822,7 +895,9 @@ export function installPitstopStore(
           orders: orders.length,
           stays: stays.length,
         });
-        return { orders, stays };
+        const catering=(await c.query("SELECT * FROM pitstop_catering ORDER BY created_at DESC LIMIT 100")).rows.map(({contact,...row})=>({...row,contact:vault.open(contact,'pitstop-catering:'+row.id)}));
+        await audit(c,a.admin_id,'CATERING_RECORDS_VIEWED','2',{count:catering.length});
+        return { orders, stays, catering };
       });
     }),
   );
@@ -832,7 +907,7 @@ export function installPitstopStore(
       const a = await authority(req),
         input = z
           .object({
-            kind: z.enum(["ORDER", "STAY"]),
+            kind: z.enum(["ORDER", "STAY", "CATERING"]),
             id: z.string().uuid(),
             from: z.string(),
             to: z.string(),
@@ -859,7 +934,7 @@ export function installPitstopStore(
         fail(400, "Invalid status transition.");
       await withTransaction(async (c) => {
         const table =
-          input.kind === "ORDER" ? "pitstop_orders" : "pitstop_stays";
+          input.kind === "ORDER" ? "pitstop_orders" : input.kind === "CATERING" ? "pitstop_catering" : "pitstop_stays";
         if (input.kind === "ORDER") {
           const row = (
             await c.query(

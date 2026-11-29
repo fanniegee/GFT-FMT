@@ -142,11 +142,11 @@
       const v = await api("my-orders"),
         list = $("historyList");
       list.replaceChildren();
-      if (!v.orders.length && !v.stays.length)
+      if (!v.orders.length && !v.stays.length && !v.catering?.length)
         list.append(
           node(
             "p",
-            "No orders or stay enquiries are linked to this browser yet.",
+            "No orders, stay or catering enquiries are linked to this browser yet.",
           ),
         );
       for (const o of v.orders) {
@@ -173,6 +173,7 @@
         );
         list.append(card);
       }
+      for(const item of v.catering||[]){const card=node('article','','pit-record');card.append(node('h3','Event catering enquiry'),node('p',String(item.event_date).slice(0,10)+' · '+item.guests+' guests · '+item.status),node('small','Reference: '+item.id));list.append(card);}
       for (const s of v.stays) {
         const card = node("article", "", "pit-record");
         card.append(
@@ -393,6 +394,48 @@
       button.disabled = false;
     }
   };
+  let pendingCatering=null;
+  $("cateringForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget,
+      button = form.querySelector("button");
+    button.disabled = true;
+    try {
+      if (!pendingCatering) {
+        const f = new FormData(e.currentTarget);
+        pendingCatering = {
+          requestId: crypto.randomUUID(),
+          eventDate: f.get("eventDate"),
+          venue: f.get("venue"),
+          eventType: f.get("eventType"),
+          guests: +f.get("guests"),
+          name: f.get("name"),
+          phone: f.get("phone"),
+          notes: f.get("notes"),
+        };
+      }
+      const v = await api("catering", pendingCatering);
+      pendingCatering = null;
+      form.reset();
+      message(
+        "cateringStatus",
+        "Enquiry received. Reference: " +
+          v.id +
+          ". The team will contact you; this is not a confirmed booking.",
+      );
+      await history();
+    } catch (error) {
+      if ([400, 401, 403, 409, 415].includes(error.status)) pendingCatering = null;
+      message(
+        "cateringStatus",
+        error.message +
+          (pendingCatering ? " Retry to resend the same enquiry." : ""),
+        true,
+      );
+    } finally {
+      button.disabled = false;
+    }
+  };
   $("refreshHistory").onclick = history;
   window.addEventListener("pagehide", () => {
     pendingOrder = null;
@@ -425,3 +468,11 @@
     if(items.length)mount.replaceChildren(...items);
   }).catch(()=>{});
 })();
+
+// Public catering gallery; media can be added directly to assets/GPG-Catering.
+(()=>{const stage=document.getElementById('cateringMedia');if(!stage)return;let items=[],index=0,timer=null,paused=matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData;
+const pause=document.getElementById('cateringPause');
+function schedule(){clearTimeout(timer);if(items.length>1&&!paused&&!document.hidden)timer=setTimeout(()=>show(index+1),10000);pause.textContent=paused?'Start rotation':'Pause rotation';}
+function show(next){if(!items.length)return;index=(next+items.length)%items.length;const item=items[index],el=document.createElement(item.type==='video'?'video':'img');el.src=item.url;if(item.type==='video'){el.controls=true;el.muted=true;el.playsInline=true;el.preload='metadata';el.setAttribute('aria-label','Catering food preparation');if(!paused&&!document.hidden)el.autoplay=true;}else{el.alt='Event catering food inspiration';el.loading='lazy';}stage.replaceChildren(el);schedule();}
+document.getElementById('cateringPrev').onclick=()=>show(index-1);document.getElementById('cateringNext').onclick=()=>show(index+1);pause.onclick=()=>{paused=!paused;if(paused)stage.querySelector('video')?.pause();schedule();};document.addEventListener('visibilitychange',()=>{if(document.hidden)stage.querySelector('video')?.pause();schedule();});window.addEventListener('pagehide',()=>clearTimeout(timer));
+fetch('/api/public/media-galleries/gpg-catering',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(v?.ok){items=v.items;show(0);}}).catch(()=>{stage.textContent='Catering gallery is temporarily unavailable.';});})();

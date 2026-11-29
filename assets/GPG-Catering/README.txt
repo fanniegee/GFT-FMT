@@ -1,0 +1,1 @@
+Public catering inspiration media. Add licensed images or MP4/WebM videos here and push to publish. Files rotate in filename order. Do not upload private customer media without consent. Starter files reuse the project’s existing food reference media; source details are in docs/pitstop-photo-sources.md.
