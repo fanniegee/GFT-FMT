@@ -114,7 +114,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
-  '/pitstop-store.html','/pitstop-manage.html','/pitstop.css','/pitstop-store-client.js','/pitstop-manage-client.js','/pitstop-company-client.js','/pitstop-management-link.js',
+  '/pitstop-store.html','/pitstop-manage.html','/pitstop.css','/pitstop-store-client.js','/pitstop-manage-client.js','/pitstop-company-client.js','/pitstop-management-link.js','/pitstop-showcase.js',
   '/gpts-customer-controls.html',
   '/gpts-operations.html',
   '/gpts-controls.css',
@@ -225,7 +225,7 @@ app.get(publicFiles, (req, res) => res.sendFile(req.path.slice(1), { root: publi
 
 const publicImages = express.static(path.join(publicRoot, 'assets'), { dotfiles: 'deny', index: false, redirect: false });
 app.use('/assets', (req, res, next) => {
-  if (!/\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(req.path)) return next();
+  if (!/\.(?:avif|gif|jpe?g|png|svg|webp|mp4|webm)$/i.test(req.path)) return next();
   return publicImages(req, res, next);
 });
 

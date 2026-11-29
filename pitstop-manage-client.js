@@ -81,9 +81,104 @@
             : "");
     f.elements.available.checked = Boolean(p?.available);
   }
+  function editorItem(kind, value) {
+    const box = node("fieldset", "");
+    const fields =
+      kind === "offer"
+        ? [
+            ["title", "Title"],
+            ["text", "Description"],
+          ]
+        : [
+            ["type", "Type"],
+            ["src", "Photo or video URL"],
+            ["caption", "Caption"],
+          ];
+    for (const [key, label] of fields) {
+      const l = node("label", label),
+        i =
+          key === "type"
+            ? document.createElement("select")
+            : document.createElement(key === "text" ? "textarea" : "input");
+      if (key === "type") {
+        i.add(new Option("Photo", "image"));
+        i.add(new Option("Video", "video"));
+      }
+      i.dataset.key = key;
+      i.value = value[key] || "";
+      l.append(i);
+      box.append(l);
+    }
+    if (kind === "media") {
+      const upload = document.createElement("input");
+      upload.type = "file";
+      upload.accept = "image/jpeg,image/png,image/webp";
+      upload.setAttribute("aria-label", "Upload showcase photo");
+      upload.onchange = () =>
+        action(async () => {
+          const file = upload.files[0];
+          if (!file) return;
+          if (file.size > 10000000) throw Error("Choose an image under 10 MB.");
+          const bitmap = await createImageBitmap(file),
+            scale = Math.min(1, 1200 / bitmap.width, 1000 / bitmap.height),
+            canvas = document.createElement("canvas");
+          canvas.width = Math.round(bitmap.width * scale);
+          canvas.height = Math.round(bitmap.height * scale);
+          canvas
+            .getContext("2d")
+            .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          bitmap.close();
+          const data = canvas.toDataURL("image/jpeg", 0.8).split(",")[1];
+          if (data.length > 850000) throw Error("Choose a smaller image.");
+          const result = await api("/images", { data });
+          box.querySelector('[data-key="src"]').value = result.image;
+          box.querySelector('[data-key="type"]').value = "image";
+          status("Photo uploaded. Save settings to publish.");
+        });
+      box.append(upload);
+    }
+    for (const [label, action] of [
+      [
+        "Move up",
+        () => {
+          if (box.previousElementSibling)
+            box.parentElement.insertBefore(box, box.previousElementSibling);
+        },
+      ],
+      ["Remove", () => box.remove()],
+    ]) {
+      const b = node("button", label);
+      b.type = "button";
+      b.className = "secondary";
+      b.onclick = action;
+      box.append(b);
+    }
+    return box;
+  }
+  const values = (id) =>
+    [...$(id).children].map((box) =>
+      Object.fromEntries(
+        [...box.querySelectorAll("[data-key]")].map((i) => [
+          i.dataset.key,
+          i.value,
+        ]),
+      ),
+    );
+  $("addOffer").onclick = () =>
+    $("offerEditor").append(editorItem("offer", { title: "", text: "" }));
+  $("addWelcomeMedia").onclick = () =>
+    $("welcomeMediaEditor").append(
+      editorItem("media", { type: "image", src: "", caption: "" }),
+    );
   async function load() {
     data = await api("");
     $("manageContent").hidden = false;
+    $("offerEditor").replaceChildren(
+      ...(data.settings.offerSections || []).map((v) => editorItem("offer", v)),
+    );
+    $("welcomeMediaEditor").replaceChildren(
+      ...(data.settings.welcomeMedia || []).map((v) => editorItem("media", v)),
+    );
     const f = $("settingsForm");
     for (const [k, v] of Object.entries(data.settings))
       if (f.elements[k] && k !== "open") f.elements[k].value = v;
@@ -120,6 +215,9 @@
     action(async () => {
       const f = e.currentTarget,
         settings = {
+          offerIntro: f.elements.offerIntro.value,
+          offerSections: values("offerEditor"),
+          welcomeMedia: values("welcomeMediaEditor"),
           open: f.elements.open.checked,
           zones: [...$("zonesEditor").children].map((b) =>
             Object.fromEntries([

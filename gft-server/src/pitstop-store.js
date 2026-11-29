@@ -1,3 +1,4 @@
+import { pitstopShowcaseDefaults } from "./pitstop-showcase-defaults.js";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { z } from "zod";
 import rateLimit from "express-rate-limit";
@@ -34,6 +35,41 @@ const productInput = z
   .strict();
 const settingsInput = z
   .object({
+    offerIntro: z.string().trim().max(1500).optional(),
+    offerSections: z
+      .array(
+        z
+          .object({
+            title: z.string().trim().min(2).max(100),
+            text: z.string().trim().min(2).max(1000),
+          })
+          .strict(),
+      )
+      .max(12)
+      .optional(),
+    welcomeMedia: z
+      .array(
+        z
+          .object({
+            type: z.enum(["image", "video"]),
+            src: z
+              .string()
+              .max(2000)
+              .refine(
+                (value) =>
+                  (/^(?:assets\/[a-zA-Z0-9_./-]+\.(?:jpg|jpeg|png|webp|mp4|webm)|\/api\/pitstop\/images\/[a-f0-9-]{36})$/.test(
+                    value,
+                  ) &&
+                    !value.includes("..")) ||
+                  (/^https:\/\//.test(value) &&
+                    z.string().url().safeParse(value).success),
+              ),
+            caption: z.string().trim().max(160),
+          })
+          .strict(),
+      )
+      .max(20)
+      .optional(),
     open: z.boolean(),
     currency: z.enum(["USD", "ZWG", "ZAR"]),
     phone: z.string().trim().max(60),
@@ -152,6 +188,7 @@ export function installPitstopStore(
         "INSERT INTO pitstop_settings(id,data) VALUES(1,$1::jsonb) ON CONFLICT DO NOTHING",
         [
           JSON.stringify({
+            ...pitstopShowcaseDefaults,
             open: false,
             currency: "USD",
             phone: "",
@@ -167,6 +204,11 @@ export function installPitstopStore(
           }),
         ],
       );
+      for (const [field, value] of Object.entries(pitstopShowcaseDefaults))
+        await c.query(
+          "UPDATE pitstop_settings SET data=jsonb_set(data,ARRAY[$1],$2::jsonb),version=version+1 WHERE id=1 AND NOT data ? $1",
+          [field, JSON.stringify(value)],
+        );
       // Replace only shipped illustrations. Uploaded company photography is preserved.
       for (const [field, oldImage, newImage] of [
         [
@@ -599,6 +641,7 @@ export function installPitstopStore(
           .object({ version: z.number().int(), settings: settingsInput })
           .strict()
           .parse(req.body);
+      input.settings = { ...(await settings()).data, ...input.settings };
       if (
         input.settings.open &&
         (!vault.configured() ||

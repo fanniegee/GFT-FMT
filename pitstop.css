@@ -323,17 +323,180 @@
 }
 
 /* Pitstop identity: charcoal, grey, orange and yellow. */
-.pitstop .pit-hero{background:linear-gradient(135deg,#121212,#3c3c3c);border-top:5px solid #ffcc24;border-bottom:4px solid #f28a18}
-.pitstop .pit-card{border-top:3px solid #f28a18}
-.pitstop .pit-summary{border-left:4px solid #ffcc24}
-.pitstop .pit-heading img{padding:0;object-fit:cover;overflow:hidden}
-.pitstop-company-theme{background:#ededed;color:#202020}
-.pitstop-company-theme .banner-wrap{border-bottom-color:#ffcc24}
-.pitstop-company-theme .top-menu{background:#202020;border-bottom:3px solid #f28a18}
-.pitstop-company-theme .top-menu a{color:#f5f5f5}
-.pitstop-company-theme .top-menu a.active{background:#ffcc24;color:#161616;border-color:#f28a18}
-.pitstop-company-theme .header-text{background:linear-gradient(120deg,#fff,#e5e5e5);border-left:5px solid #f28a18}
-.pitstop-company-theme .welcome-card{background:linear-gradient(115deg,#202020,#3c3c3c);border-left:5px solid #ffcc24;color:white}
-.pitstop-company-theme .welcome-title,.pitstop-company-theme .welcome-text{color:#f7f7f7}
-.pitstop-company-theme .card{border-color:#d0d0d0;border-top:3px solid #f28a18}
-.pitstop-company-theme .back-btn{background:#ffcc24;color:#161616}
+.pitstop .pit-hero {
+  background: linear-gradient(135deg, #121212, #3c3c3c);
+  border-top: 5px solid #ffcc24;
+  border-bottom: 4px solid #f28a18;
+}
+.pitstop .pit-card {
+  border-top: 3px solid #f28a18;
+}
+.pitstop .pit-summary {
+  border-left: 4px solid #ffcc24;
+}
+.pitstop .pit-heading img {
+  padding: 0;
+  object-fit: cover;
+  overflow: hidden;
+}
+.pitstop-company-theme {
+  background: #ededed;
+  color: #202020;
+}
+.pitstop-company-theme .banner-wrap {
+  border-bottom-color: #ffcc24;
+}
+.pitstop-company-theme .top-menu {
+  background: #202020;
+  border-bottom: 3px solid #f28a18;
+}
+.pitstop-company-theme .top-menu a {
+  color: #f5f5f5;
+}
+.pitstop-company-theme .top-menu a.active {
+  background: #ffcc24;
+  color: #161616;
+  border-color: #f28a18;
+}
+.pitstop-company-theme .header-text {
+  background: linear-gradient(120deg, #fff, #e5e5e5);
+  border-left: 5px solid #f28a18;
+}
+.pitstop-company-theme .welcome-card {
+  background: linear-gradient(115deg, #202020, #3c3c3c);
+  border-left: 5px solid #ffcc24;
+  color: white;
+}
+.pitstop-company-theme .welcome-title,
+.pitstop-company-theme .welcome-text {
+  color: #f7f7f7;
+}
+.pitstop-company-theme .card {
+  border-color: #d0d0d0;
+  border-top: 3px solid #f28a18;
+}
+.pitstop-company-theme .back-btn {
+  background: #ffcc24;
+  color: #161616;
+}
+
+/* Company 2 showcase and complete gallery images. */
+.pitstop-company-theme .welcome-card {
+  padding: 28px;
+  overflow: hidden;
+}
+.pitstop-company-theme #galleryCountBadge {
+  display: none !important;
+}
+.pitstop-company-theme .card:has(#galleryGrid) > h3 {
+  display: none;
+}
+.pitstop-company-theme .gallery-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.pitstop-company-theme .gallery-item img {
+  width: 100%;
+  height: auto !important;
+  max-height: none;
+  object-fit: contain;
+  background: #303030;
+}
+.pitstop-company-theme .gallery-info {
+  font-size: 16px;
+  padding: 14px;
+}
+.pitstop-company-theme .lightbox img {
+  max-width: 96vw;
+  max-height: 86vh;
+  object-fit: contain;
+}
+.pitstop-company-theme .pit-offer-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 22px;
+}
+.pitstop-company-theme .pit-offer-details article {
+  background: linear-gradient(125deg, #fff7df, #eee);
+  border: 1px solid #ddd;
+  border-left: 4px solid #f28a18;
+  border-radius: 14px;
+  padding: 20px;
+}
+.pitstop-company-theme .pit-offer-details h4 {
+  font-size: 18px;
+  margin: 0 0 10px;
+  color: #202020;
+}
+.pitstop-company-theme .pit-offer-details p {
+  font-size: 14px;
+  color: #474747;
+  line-height: 1.75;
+  margin: 0;
+}
+.pitstop-company-theme #pitstopOfferLinks {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-weight: 700;
+}
+.pit-welcome-showcase {
+  position: relative;
+  z-index: 1;
+  margin-top: 24px;
+}
+.pit-showcase-stage {
+  height: clamp(300px, 48vw, 530px);
+  background: #171717;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.pit-showcase-stage img,
+.pit-showcase-stage video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.pit-showcase-caption {
+  margin: 12px 0;
+  color: #ffce47;
+  font-size: 16px;
+  font-weight: 700;
+}
+.pit-showcase-controls {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pit-showcase-controls button {
+  background: #ffcc24;
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 18px;
+  font:
+    700 13px Montserrat,
+    Arial,
+    sans-serif;
+  cursor: pointer;
+  color: #171717;
+}
+@media (max-width: 760px) {
+  .pitstop-company-theme .pit-offer-details {
+    grid-template-columns: 1fr;
+  }
+  .pitstop-company-theme .gallery-grid {
+    grid-template-columns: 1fr;
+  }
+  .pitstop-company-theme .welcome-card {
+    padding: 20px;
+  }
+  .pit-showcase-controls button {
+    flex: 1;
+    padding: 12px 10px;
+  }
+  .pit-showcase-stage {
+    height: 340px;
+  }
+}
