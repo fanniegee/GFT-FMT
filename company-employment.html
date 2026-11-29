@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>GFT · Company Employment</title>
+    <link rel="stylesheet" href="typography.css" />
+    <link rel="stylesheet" href="company-office.css" />
+    <script src="company-employment-client.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="https://guvazafamilytrust.com"
+        ><img src="assets/logo.png" alt="GFT" /><span
+          >GFT<small>EMPLOYMENT REGISTER</small></span
+        ></a
+      >
+      <nav>
+        <a href="company-office.html">Company offices</a
+        ><a id="adminReturn" href="admin.html">Trust Admin</a
+        ><button id="logout" type="button" hidden>
+          Sign out of company office
+        </button>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <p class="eyebrow">
+          COMPANY → CENTRAL MANAGEMENT → TRUST ADMIN → FOUNDER
+        </p>
+        <h1>Every appointment.<br />A lasting record.</h1>
+        <p id="identity">
+          The company employment register connects managers with the Trust’s
+          oversight offices.
+        </p>
+      </section>
+      <p id="status" role="status" aria-live="polite"></p>
+      <section id="signIn" class="panel" hidden>
+        <h2>Sign in to continue</h2>
+        <p>
+          Company managers use their company Management account. Central
+          Companies Management and Trust Admin use their existing Trust
+          accounts. Founder oversight uses the Founder account.
+        </p>
+        <nav>
+          <a href="company-office.html">Company manager sign-in</a
+          ><a href="admin.html">Trust Admin sign-in</a
+          ><a href="founder.html">Founder sign-in</a>
+        </nav>
+      </section>
+      <div id="content" hidden>
+        <section class="panel">
+          <h2>Reporting inbox</h2>
+          <p>
+            Pending reporting steps across the companies you are authorised to
+            oversee.
+          </p>
+          <div id="globalInbox"></div>
+        </section>
+        <section class="panel selectors">
+          <label>Company<select id="companySelect"></select></label
+          ><label
+            >Find an employee<input
+              id="search"
+              type="search"
+              placeholder="Name, number, job or department" /></label
+          ><button id="refresh" type="button">Refresh register</button>
+        </section>
+        <div class="stats">
+          <article>
+            <span>Employment records</span><strong id="employeeCount">0</strong>
+          </article>
+          <article>
+            <span>Active employees</span><strong id="activeCount">0</strong>
+          </article>
+          <article>
+            <span>Your pending acknowledgements</span
+            ><strong id="pendingCount">0</strong>
+          </article>
+        </div>
+        <nav class="tabs">
+          <a href="#reporting">Reporting channel</a
+          ><a href="#register">Employee register</a
+          ><a href="#appointment">Appointment &amp; amendments</a
+          ><a href="#changes">Employment changes</a
+          ><a href="#audit">Audit history</a><a href="#guide">How it works</a>
+        </nav>
+        <section id="reporting" class="panel">
+          <p class="eyebrow">PERSISTENT OVERSIGHT</p>
+          <h2>Reporting channel</h2>
+          <p>
+            Company records are visible to authorised oversight accounts as soon
+            as they are saved. Acknowledgements pass through central Companies
+            Management, Trust Admin and Founder in that order. These
+            acknowledgements confirm review and receipt; they do not replace
+            employment contracts or create payroll payments.
+          </p>
+          <div id="reportList"></div>
+        </section>
+        <section id="register" class="panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">COMPANY PERSONNEL</p>
+              <h2 id="companyTitle">Employee register</h2>
+            </div>
+            <button type="button" id="export">Export register as CSV</button>
+          </div>
+          <div id="employeeList"></div>
+          <div id="employeeHistory" aria-live="polite"></div>
+        </section>
+        <section id="appointment" class="panel" hidden>
+          <p class="eyebrow">RECORDED BY THE COMPANY MANAGER</p>
+          <h2 id="formTitle">Record an appointment</h2>
+          <form id="employeeForm" class="grid">
+            <label
+              >Company employee number<input
+                name="employeeNumber"
+                required
+                minlength="2"
+                maxlength="60" /></label
+            ><label
+              >Full name<input
+                name="fullName"
+                required
+                minlength="2"
+                maxlength="160"
+                autocomplete="off" /></label
+            ><label
+              >Job title<input
+                name="jobTitle"
+                required
+                minlength="2"
+                maxlength="160" /></label
+            ><label
+              >Department<input
+                name="department"
+                required
+                minlength="2"
+                maxlength="120" /></label
+            ><label
+              >Employment type<select name="employmentType">
+                <option value="PERMANENT">Permanent</option>
+                <option value="FIXED_TERM">Fixed term</option>
+                <option value="PART_TIME">Part time</option>
+                <option value="CASUAL">Casual</option>
+                <option value="CONTRACTOR">Contractor</option>
+              </select></label
+            ><label
+              >Start date<input type="date" name="startDate" required /></label
+            ><label
+              >Contract end date<input
+                type="date"
+                name="contractEndDate" /></label
+            ><label
+              >Supervisor / reporting manager<input
+                name="supervisor"
+                required
+                minlength="2"
+                maxlength="160" /></label
+            ><label
+              >Contract / appointment reference<input
+                name="contractReference"
+                required
+                minlength="2"
+                maxlength="180" /></label
+            ><label
+              >Email, if held<input
+                name="email"
+                type="email"
+                maxlength="254"
+                autocomplete="off" /></label
+            ><label
+              >Phone, if held<input
+                name="phone"
+                maxlength="40"
+                autocomplete="off" /></label
+            ><label class="wide"
+              >Reason / appointment note<textarea
+                name="reason"
+                required
+                minlength="5"
+                maxlength="1000"
+              ></textarea></label
+            ><label class="wide"
+              >Supporting document reference<textarea
+                name="evidence"
+                required
+                minlength="5"
+                maxlength="1000"
+                placeholder="Reference to the signed appointment, contract or authorised correction held in your controlled records"
+              ></textarea>
+            </label>
+            <p class="note wide">
+              Record necessary employment details only. Keep national identity
+              documents, banking credentials, medical information and source
+              documents in the appropriate controlled system. Employee
+              registration here does not grant a staff login or payment
+              authority.
+            </p>
+            <button>Save and send through reporting channel</button
+            ><button type="button" id="cancelAmendment">
+              Start a new appointment
+            </button>
+          </form>
+        </section>
+        <section id="changes" class="panel" hidden>
+          <h2>Record an employment change</h2>
+          <p>
+            Record changes when they take effect. Every change creates a new
+            permanent event and a fresh reporting channel. The earlier record
+            remains in the employee’s history.
+          </p>
+          <form id="changeForm" class="grid">
+            <label
+              >Employee<select
+                name="employeeId"
+                id="changeEmployee"
+                required
+              ></select></label
+            ><label
+              >Change<select name="action">
+                <option value="STARTED">Confirm commencement</option>
+                <option value="ON_LEAVE">Begin leave</option>
+                <option value="RETURNED_TO_WORK">Return from leave</option>
+                <option value="SUSPENDED">Record suspension</option>
+                <option value="REINSTATED">Record reinstatement</option>
+                <option value="ENDED">Record end of employment</option>
+                <option value="CANCELLED">Cancel a future appointment</option>
+              </select></label
+            ><label
+              >Effective date<input
+                name="effectiveDate"
+                type="date"
+                required /></label
+            ><label class="wide"
+              >Reason<textarea
+                name="reason"
+                required
+                minlength="5"
+                maxlength="1000"
+              ></textarea></label
+            ><label class="wide"
+              >Supporting document reference<textarea
+                name="evidence"
+                required
+                minlength="5"
+                maxlength="1000"
+              ></textarea></label
+            ><button>Record employment change</button>
+          </form>
+          <p class="note">
+            When employment ends or access is suspended, review any separate
+            system accounts with their central office. The employment register
+            does not grant or silently remove Accounting or Finance permissions.
+          </p>
+        </section>
+        <section id="audit" class="panel">
+          <h2>Employment audit history</h2>
+          <div id="auditList"></div>
+        </section>
+        <section id="guide" class="panel">
+          <h2>One permanent channel</h2>
+          <div class="grid">
+            <article>
+              <h3>1 · Company manager records</h3>
+              <p>
+                The assigned company manager records the employee and source
+                reference. Future starters are marked Appointed until
+                commencement is confirmed. There is no delete action.
+              </p>
+            </article>
+            <article>
+              <h3>2 · Central Companies Management</h3>
+              <p>
+                The central Companies Manager receives the first pending
+                acknowledgement. Their review note and identity are permanently
+                recorded.
+              </p>
+            </article>
+            <article>
+              <h3>3 · Trust Admin</h3>
+              <p>
+                A separately authorised Trust Admin with employment review
+                permission receives the next step. The same person cannot
+                acknowledge multiple stages.
+              </p>
+            </article>
+            <article>
+              <h3>4 · Founder</h3>
+              <p>
+                The Founder can see the record immediately and receives the
+                final pending acknowledgement after the preceding offices have
+                reviewed it.
+              </p>
+            </article>
+          </div>
+          <p>
+            Company managers can see only their own company. Central oversight
+            is limited to authorised Trust officers. If details change before
+            acknowledgement, the incomplete older channel is marked Superseded
+            and the latest event starts a new chain; completed acknowledgements
+            remain in history. Use employee history to inspect all versions and
+            the reporting progress for each version.
+          </p>
+        </section>
+      </div>
+    </main>
+    <footer>
+      Guvaza Family Trust · Company Employment ·
+      <a href="https://guvazafamilytrust.com">guvazafamilytrust.com</a>
+    </footer>
+  </body>
+</html>

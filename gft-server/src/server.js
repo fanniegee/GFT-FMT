@@ -1,3 +1,4 @@
+import { installCompanyEmployment } from './company-employment.js';
 import { installCompanyOffices } from './company-offices.js';
 import {installCompanyAppOrigins} from './company-app-origins.js';
 import {installPitstopStore} from './pitstop-store.js';
@@ -116,6 +117,7 @@ let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
   '/company-office.html','/company-office.css','/company-office-client.js','/company-office-link.js',
+  '/company-employment.html','/company-employment-client.js','/company-employment-link.js',
   '/pitstop-store.html','/pitstop-manage.html','/pitstop.css','/pitstop-store-client.js','/pitstop-manage-client.js','/pitstop-company-client.js','/pitstop-management-link.js','/pitstop-showcase.js',
   '/gpts-customer-controls.html',
   '/gpts-operations.html',
@@ -5029,7 +5031,7 @@ async function createAdminSession(req, res, adminId) {
 }
 
 const deploymentModules = ['dashboard','pending','members','aboutEdit','familyRoot','homeEdit','secondEmail',
-  'finances','bookkeeping','funeral','school','companies','approval','lawyer','library','communications','audit'];
+  'finances','bookkeeping','funeral','school','companies','approval','lawyer','library','communications','audit','employment'];
 const deploymentActions = ['view','create','edit','delete','approve','export','manage','configure','review','verify','recommend'];
 
 function validDeploymentPermission(permission){
@@ -8012,6 +8014,7 @@ if(gptsPaymentEngine.adapters.size){
   },15000);
   queueTimer.unref();
 }
+installCompanyEmployment(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getStaff:companyOffices.getStaff,ensureOffices:companyOffices.ensureSchema});
 installCompanyContributions(app, {query,withTransaction,requireAdmin:companyOffices.contributionAuth});
 installLibrary(app,{query,withTransaction,getCookie,sha256,createPasswordHash,verifyPassword,rateLimit});
 installVirtualCardRequests(app,{query,withTransaction,getAuthenticatedBeneficiary,requireAdmin});

@@ -113,6 +113,7 @@
     }
     window.GFT_COMPANY_OFFICE_CONTEXT = { companyId: cid() };
     $("companyContributionContent").replaceChildren();
+    $('employmentEntry').hidden=line()!=='MANAGEMENT';$('employmentEntry').querySelector('a').href='company-employment.html?company='+cid();
     $("officeTitle").textContent =
       company.name + " · " + context.lines[line()].title;
     document.documentElement.style.setProperty(
