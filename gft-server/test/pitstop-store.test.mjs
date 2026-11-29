@@ -39,6 +39,7 @@ test("Pitstop store: PostgreSQL authority, exact quotes, orders, secure images, 
         .map((s) => s.trim())
         .find((s) => s.startsWith(name + "="))
         ?.slice(name.length + 1),
+    getCompanyManager: async req => req.get('x-company-manager')==='assigned-company-2'?{admin_id:'SCOPED-MANAGER',role:'COMPANY_MANAGEMENT'}:null,
     getAdmin: async (req) => {
       const id = req.get("x-admin");
       if (!["F", "M", "OTHER", "CENTRAL"].includes(id)) return null;
@@ -389,6 +390,10 @@ test("Pitstop store: PostgreSQL authority, exact quotes, orders, secure images, 
       const management=await (await req('manage/orders',null,'F')).json();assert.equal(management.catering[0].contact.venue,p.venue);
       assert.equal((await req('manage/status',{kind:'CATERING',id:first.id,from:'ENQUIRY',to:'CONTACTED',reason:'Called organiser'},'F')).status,200);
       assert.equal((await req('manage/status',{kind:'CATERING',id:first.id,from:'ENQUIRY',to:'CONTACTED',reason:'Repeat update'},'F')).status,409);
+    });
+    await t.test('Assigned company office managers enter store operations without central staff-grant authority',async()=>{
+      const data=await fetch(base+'/api/pitstop/manage',{headers:{'x-company-manager':'assigned-company-2'}});assert.equal(data.status,200);assert.equal((await data.json()).central,false);
+      assert.equal((await fetch(base+'/api/pitstop/manage',{headers:{'x-company-manager':'other-company'}})).status,401);
     });
     await t.test(
       "merchant adapter only: verified exact settlement, replay protection, refund and fulfillment separation",

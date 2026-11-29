@@ -11,9 +11,10 @@ const amount = value => (value / 100n) + '.' + String(value % 100n).padStart(2, 
 export function installCompanyContributions(app, { query, withTransaction, requireAdmin }) {
   const base = '/api/admin/company-contributions';
   const founder = admin => String(admin.role).toUpperCase() === 'FOUNDER';
+  const centralReader = admin => ({Accountant:'bookkeeping:manage','Finance Admin':'finances:manage','Companies Admin':'companies:manage'}[admin.role] && admin.deployment?.permissions?.includes({Accountant:'bookkeeping:manage','Finance Admin':'finances:manage','Companies Admin':'companies:manage'}[admin.role]));
   const auditor = admin => !founder(admin) && Array.isArray(admin.deployment?.permissions)
     && admin.deployment.permissions.includes('audit:verify');
-  const accounts = (admin, company) => !founder(admin) && company.details?.trustAccountsAdminId === admin.admin_id;
+  const accounts = (admin, company) => !founder(admin) && (company.details?.trustAccountsAdminId === admin.admin_id || (admin.companyOffice?.line === 'ACCOUNTING' && admin.companyOffice.companyId === company.company_id));
   const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 
   const endpoint = action => [requireAdmin, async (req, res) => {
@@ -48,8 +49,8 @@ export function installCompanyContributions(app, { query, withTransaction, requi
     const { rows } = await query(
       "SELECT company_id,name,details FROM companies WHERE UPPER(status)='ACTIVE' ORDER BY name,company_id"
     );
-    const visible = rows.filter(row => founder(admin) || auditor(admin) || accounts(admin,row));
-    if (!visible.length && !founder(admin) && !auditor(admin)) fail(403, 'Company contribution access required.');
+    const visible = rows.filter(row => founder(admin) || centralReader(admin) || auditor(admin) || accounts(admin,row));
+    if (!visible.length && !founder(admin) && !centralReader(admin) && !auditor(admin)) fail(403, 'Company contribution access required.');
     const ids = visible.map(row => row.company_id);
     const reports = ids.length ? (await query(
       "SELECT workflow_id,status,subject FROM workflows WHERE workflow_type='COMPANY_CONTRIBUTION' AND subject->>'companyId'=ANY($1::text[]) ORDER BY created_at DESC LIMIT 100",

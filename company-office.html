@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>GFT Company Offices</title>
+    <link rel="stylesheet" href="typography.css" />
+    <link rel="stylesheet" href="company-office.css" />
+    <script src="company-office-client.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="https://guvazafamilytrust.com"
+        ><img src="assets/logo.png" alt="GFT" /><span
+          >GFT <small>COMPANY OFFICES</small></span
+        ></a
+      >
+      <nav>
+        <a id="trustReturn" href="admin.html">Trust Admin</a
+        ><a href="companies.html">Companies</a
+        ><button id="logout" type="button">Sign out of company office</button>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <p class="eyebrow">ONE COMPANY · THREE CONNECTED OFFICES</p>
+        <h1 id="officeTitle">
+          Built for the business<br />you are responsible for.
+        </h1>
+        <p id="identity">
+          Management, Accounting and Finance. Each office works within its
+          assigned company, with central oversight and permanent records.
+        </p>
+      </section>
+      <p id="status" role="status" aria-live="polite"></p>
+      <section id="auth" class="panel" hidden>
+        <h2>Company office sign-in</h2>
+        <p>
+          Use the company and office shown on your invitation. Central Trust
+          officers enter through their existing Trust Admin sign-in.
+        </p>
+        <form id="loginForm" class="grid">
+          <label
+            >Company<select
+              name="companyId"
+              id="loginCompany"
+              required
+            ></select></label
+          ><label
+            >Office<select name="line" id="loginLine">
+              <option value="MANAGEMENT">Management</option>
+              <option value="ACCOUNTING">Accounting</option>
+              <option value="FINANCE">Finance</option>
+            </select></label
+          ><label
+            >Email<input
+              name="email"
+              type="email"
+              autocomplete="username"
+              required /></label
+          ><label
+            >Password<input
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              maxlength="128" /></label
+          ><button>Sign in</button>
+        </form>
+      </section>
+      <section id="accept" class="panel" hidden>
+        <h2>Accept your company office invitation</h2>
+        <p>
+          Create your own password. Invitation links expire after 48 hours and
+          work once.
+        </p>
+        <form id="acceptForm">
+          <label
+            >Your new password<input
+              type="password"
+              name="password"
+              autocomplete="new-password"
+              minlength="12"
+              maxlength="128"
+              required /></label
+          ><button>Activate my account</button>
+        </form>
+      </section>
+      <div id="workspace" hidden>
+        <section class="panel selectors">
+          <label>Company<select id="companySelect"></select></label
+          ><label>Office<select id="lineSelect"></select></label
+          ><button id="refresh" type="button">Refresh workspace</button>
+        </section>
+        <div class="stats">
+          <article>
+            <span>Office team</span><strong id="teamCount">0</strong>
+          </article>
+          <article>
+            <span>Open tasks</span><strong id="taskCount">0</strong>
+          </article>
+          <article>
+            <span>Awaiting review</span><strong id="recordCount">0</strong>
+          </article>
+        </div>
+        <nav class="tabs" aria-label="Office sections">
+          <a href="#team">People &amp; invitations</a><a href="#tasks">Tasks</a
+          ><a href="#records">Office records</a
+          ><a href="#contributions">Monthly contributions</a
+          ><a href="#trail">Audit history</a><a href="#guide">Office guide</a>
+        </nav>
+        <section id="cataloguePanel" class="panel" hidden>
+          <h2>Connect the official company catalogue</h2>
+          <p>
+            Link an existing financial company whenever it represents the same
+            business. Create a company record only if it does not exist. This
+            creates three offices without creating money or wallets.
+          </p>
+          <form id="catalogueForm" class="grid">
+            <label
+              >Official company<select
+                name="publicId"
+                id="catalogueSelect"
+              ></select></label
+            ><label
+              >Existing financial company<select
+                name="companyId"
+                id="linkCompany"
+              ></select></label
+            ><button>Connect company offices</button>
+          </form>
+        </section>
+        <section id="team" class="panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">PEOPLE &amp; RESPONSIBILITY</p>
+              <h2>Your office team</h2>
+            </div>
+            <a id="storeManagement" href="pitstop-manage.html" hidden
+              >Open Pitstop store management →</a
+            >
+          </div>
+          <div id="staffList"></div>
+          <form id="inviteForm" class="grid" hidden>
+            <h3>Invite company staff to this office</h3>
+            <label
+              >Full name<input
+                name="name"
+                required
+                minlength="2"
+                maxlength="120" /></label
+            ><label
+              >Email<input
+                type="email"
+                name="email"
+                required
+                maxlength="254" /></label
+            ><button>Create invitation</button>
+          </form>
+          <div id="inviteResult" role="status"></div>
+        </section>
+        <section id="profilePanel" class="panel" hidden>
+          <h2>Company public profile</h2>
+          <p>
+            Update only this company’s public description, colours and logo. Its
+            registered financial identity remains unchanged.
+          </p>
+          <form id="profileForm" class="grid">
+            <label
+              >Short introduction<input name="info" maxlength="300" /></label
+            ><label>Brand colour<input name="color" type="color" /></label
+            ><label class="wide"
+              >Description<textarea
+                name="description"
+                maxlength="4000"
+              ></textarea></label
+            ><label class="wide"
+              >Logo image address<input
+                name="logo"
+                maxlength="2000"
+                placeholder="assets/company2.png or https://…" /></label
+            ><button>Save company profile</button>
+          </form>
+          <p id="profileNote"></p>
+        </section>
+        <section id="ledgerPanel" class="panel" hidden>
+          <h2>Recorded company funds</h2>
+          <p>
+            Balances below come from the PostgreSQL ledger, not office forms or
+            payment requests. No wallet or missing entries are shown explicitly.
+          </p>
+          <div id="walletList"></div>
+          <details>
+            <summary>Recent ledger entries</summary>
+            <div id="ledgerList"></div>
+          </details>
+          <div id="trialBalance"></div>
+        </section>
+        <section id="tasks" class="panel">
+          <p class="eyebrow">CLEAR ASSIGNMENTS</p>
+          <h2>Tasks &amp; deadlines</h2>
+          <form id="taskForm" class="grid" hidden>
+            <label
+              >Assigned staff<select
+                name="assignee"
+                id="taskAssignee"
+                required
+              ></select></label
+            ><label
+              >Task title<input
+                name="title"
+                required
+                minlength="2"
+                maxlength="160" /></label
+            ><label>Due date<input name="dueDate" type="date" required /></label
+            ><label class="wide"
+              >Instructions<textarea
+                name="instructions"
+                required
+                minlength="2"
+                maxlength="3000"
+              ></textarea></label
+            ><button>Assign task</button>
+          </form>
+          <div id="taskList"></div>
+        </section>
+        <section id="records" class="panel">
+          <p class="eyebrow">SOURCE DOCUMENTS &amp; REVIEW</p>
+          <h2 id="recordTitle">Office records</h2>
+          <p id="recordHelp"></p>
+          <form id="recordForm" class="grid" hidden>
+            <label
+              >Record type<select name="kind" id="recordKind"></select></label
+            ><label
+              >Title<input
+                name="title"
+                required
+                minlength="2"
+                maxlength="180" /></label
+            ><label>Record date<input name="date" type="date" required /></label
+            ><label
+              >Document reference<input
+                name="reference"
+                required
+                minlength="2"
+                maxlength="160" /></label
+            ><label
+              >Currency<input
+                name="currency"
+                pattern="[A-Z]{3}"
+                maxlength="3"
+                placeholder="USD" /></label
+            ><label
+              >Amount<input
+                name="amount"
+                inputmode="decimal"
+                pattern="[0-9]+(\.[0-9]{1,2})?"
+                placeholder="Exact document amount" /></label
+            ><label
+              >Customer / supplier / payee reference<input
+                name="counterparty"
+                maxlength="160" /></label
+            ><label
+              >Related company record ID<input
+                name="relatedRecordId"
+                placeholder="Optional reference to an earlier record" /></label
+            ><label class="wide"
+              >Supporting document reference<textarea
+                name="evidence"
+                required
+                minlength="5"
+                maxlength="1000"
+                placeholder="Reference to the statement, invoice or approved document in your organisation’s document system"
+              ></textarea></label
+            ><label class="wide"
+              >Details &amp; requirements<textarea
+                name="notes"
+                required
+                minlength="2"
+                maxlength="4000"
+              ></textarea></label
+            ><label class="wide" id="journalField" hidden
+              >Journal lines — one account, debit, credit per line<textarea
+                name="journalLines"
+                placeholder="Bank,100.00,0.00&#10;Sales,0.00,100.00"
+              ></textarea>
+            </label>
+            <p class="wide note">
+              Use business references, not passwords, card credentials or
+              unnecessary personal details. Returned records can be corrected
+              through a new submission linked to the original ID.
+            </p>
+            <button>Submit for central office review</button>
+          </form>
+          <button type="button" id="exportRecords">
+            Export visible records as CSV
+          </button>
+          <div id="recordList"></div>
+        </section>
+        <section id="contributions" class="panel">
+          <p id="contributionRate"></p>
+          <form id="contributionRateForm" class="grid" hidden>
+            <label
+              >Founder-designated monthly profit percentage<input
+                name="rate"
+                inputmode="decimal"
+                required
+                pattern="[0-9]+(\.[0-9]{1,2})?" /></label
+            ><label
+              >Reason / Trust decision reference<input
+                name="reason"
+                minlength="5"
+                maxlength="500"
+                required /></label
+            ><button>Save contribution percentage</button>
+          </form>
+          <div id="companyContributions">
+            <h2>Monthly company contributions</h2>
+            <p>
+              Company Accounting submits the profit report. Independent Trust
+              Audit verifies it, company Accounting approves it, and the Founder
+              posts the approved contribution.
+            </p>
+            <button type="button" id="refreshCompanyContributions">
+              Open reports
+            </button>
+            <div id="companyContributionContent" aria-live="polite"></div>
+          </div>
+        </section>
+        <section id="trail" class="panel">
+          <h2>Office audit history</h2>
+          <div id="auditList"></div>
+        </section>
+        <section id="guide" class="panel">
+          <p class="eyebrow">HOW THE OFFICES WORK TOGETHER</p>
+          <h2>Responsibility at every level</h2>
+          <div class="grid">
+            <article>
+              <h3>Management</h3>
+              <p>
+                The Trust Companies Manager appoints company managers and
+                assigns operational tasks. Company managers maintain customer
+                and supplier records, purchase requests, asset records, staff
+                plans and operational reports.
+              </p>
+            </article>
+            <article>
+              <h3>Accounting</h3>
+              <p>
+                The Trust Accountant appoints company accountants. They submit
+                invoices, receipts, expenses, balanced journals, reconciliation
+                evidence and monthly close reports for independent central
+                review, and handle the company’s contribution reports.
+              </p>
+            </article>
+            <article>
+              <h3>Finance</h3>
+              <p>
+                The Trust Finance Admin appoints company finance officers. They
+                prepare budgets, cash forecasts, funding reports and payment
+                requests. Central Finance reviews payment requests before the
+                Founder can authorise them.
+              </p>
+            </article>
+          </div>
+          <p class="note">
+            Reviewed records are office records. Authorised payment requests are
+            not paid transactions. Balances and settlement history continue to
+            come from the existing ledger and confirmed payment channels; these
+            forms do not create funds or claim payment completion. The Founder
+            oversees all three lines; central officers handle company
+            invitations and assignments.
+          </p>
+          <p>
+            Each login belongs to one company and one office. An individual
+            assigned to several offices accepts separate invitations and chooses
+            the relevant office when signing in. Source documents remain in your
+            organisation’s controlled document system; record their references
+            here.
+          </p>
+        </section>
+      </div>
+    </main>
+    <footer>
+      Guvaza Family Trust · Company Offices ·
+      <a href="https://guvazafamilytrust.com/">guvazafamilytrust.com</a>
+    </footer>
+  </body>
+</html>

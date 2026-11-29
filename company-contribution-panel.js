@@ -47,7 +47,7 @@
           await load();
         });
       }
-      for(const company of companies){
+      for(const company of companies.filter(row=>!window.GFT_COMPANY_OFFICE_CONTEXT||row.id===window.GFT_COMPANY_OFFICE_CONTEXT.companyId)){
         const card=document.createElement('section');
         const heading=document.createElement('h3');
         heading.textContent=company.name;

@@ -1,0 +1,723 @@
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id),
+    node = (tag, value) => {
+      const n = document.createElement(tag);
+      if (value !== undefined) n.textContent = value;
+      return n;
+    };
+  let context,
+    workspace,
+    requestId = null,
+    pendingRecord = null;
+  const params = new URLSearchParams(location.search),
+    invitation = new URLSearchParams(location.hash.slice(1)).get("invite");
+  if (invitation)
+    history.replaceState(null, "", location.pathname + location.search);
+  const message = (value, error = false) => {
+    $("status").textContent = value;
+    $("status").classList.toggle("error", error);
+  };
+  async function api(path = "", body) {
+    const r = await fetch("/api/company-offices" + path, {
+      cache: "no-store",
+      headers: body ? { "Content-Type": "application/json" } : {},
+      ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
+    });
+    const v = await r.json();
+    if (r.status === 401) {
+      $("workspace").hidden = true;
+      $("auth").hidden = false;
+      for (const id of [
+        "staffList",
+        "taskList",
+        "recordList",
+        "auditList",
+        "walletList",
+        "ledgerList",
+      ])
+        $(id).replaceChildren();
+    }
+    if (!r.ok || !v.ok)
+      throw Object.assign(Error(v.error || "Unable to complete this action."), {
+        status: r.status,
+      });
+    return v;
+  }
+  async function action(fn) {
+    try {
+      await fn();
+    } catch (e) {
+      message(e.message, true);
+    }
+  }
+  const cid = () => $("companySelect").value,
+    line = () => $("lineSelect").value;
+  const path = () => "/companies/" + encodeURIComponent(cid());
+  function options(select, rows, value, label) {
+    select.replaceChildren(...rows.map((r) => new Option(label(r), value(r))));
+  }
+  const label = (v) =>
+    v
+      .replaceAll("_", " ")
+      .toLowerCase()
+      .replace(/^./, (c) => c.toUpperCase());
+  function button(parent, title, fn) {
+    const b = node("button", title);
+    b.type = "button";
+    b.onclick = () =>
+      action(async () => {
+        b.disabled = true;
+        try {
+          await fn();
+        } finally {
+          b.disabled = false;
+        }
+      });
+    parent.append(b);
+  }
+  function card(parent, title, status) {
+    const n = node("article");
+    n.className = "record";
+    n.append(node("h3", title));
+    if (status) {
+      const badge = node("span", label(status));
+      badge.className = "badge";
+      n.append(badge);
+    }
+    parent.append(n);
+    return n;
+  }
+  function invitationLink(v) {
+    const a = node("a", "Open invitation");
+    a.href = new URL(v.acceptPath, location.origin).href;
+    $("inviteResult").replaceChildren(
+      node(
+        "p",
+        "Share this invitation privately with the named staff member. It expires in 48 hours.",
+      ),
+      a,
+    );
+    const input = node("input");
+    input.readOnly = true;
+    input.value = a.href;
+    input.setAttribute("aria-label", "Private invitation link");
+    $("inviteResult").append(input);
+  }
+  async function load() {
+    const company = context.companies.find((c) => c.company_id === cid());
+    if (!company) {
+      $("workspace").hidden = true;
+      message("Connect an official company before opening its office.");
+      return;
+    }
+    window.GFT_COMPANY_OFFICE_CONTEXT = { companyId: cid() };
+    $("companyContributionContent").replaceChildren();
+    $("officeTitle").textContent =
+      company.name + " · " + context.lines[line()].title;
+    document.documentElement.style.setProperty(
+      "--accent",
+      { MANAGEMENT: "#ad681b", ACCOUNTING: "#237766", FINANCE: "#6a4ba0" }[
+        line()
+      ],
+    );
+    workspace = await api(path() + "/workspace?line=" + line());
+    $("teamCount").textContent = workspace.staff.filter(
+      (s) => s.active && s.accepted,
+    ).length;
+    $("taskCount").textContent = workspace.tasks.filter(
+      (t) => t.status !== "COMPLETED",
+    ).length;
+    $("recordCount").textContent = workspace.records.filter(
+      (r) => r.status === "SUBMITTED",
+    ).length;
+    const central = context.actor.central,
+      founder = context.actor.founder;
+    $("inviteForm").hidden = !central || founder;
+    $("taskForm").hidden = !central || founder;
+    $("recordForm").hidden = central;
+    $("recordTitle").textContent = context.lines[line()].title + " records";
+    $("recordHelp").textContent =
+      line() === "FINANCE"
+        ? "Prepare budgets, cash forecasts and payment requests. Central Finance review precedes Founder authorisation. Authorisation does not represent settlement."
+        : line() === "ACCOUNTING"
+          ? "Submit source-backed accounting records and balanced journal proposals. Keep reconciliation evidence and monthly close reports linked to their source documents."
+          : "Keep company operations, counterparties, purchasing, assets and staff plans organised for central review.";
+    options($("recordKind"), context.lines[line()].kinds, (x) => x, label);
+    $("recordKind").dispatchEvent(new Event("change"));
+    $("storeManagement").hidden = !(
+      company.public_id === "2" &&
+      line() === "MANAGEMENT" &&
+      !central
+    );
+    $("staffList").replaceChildren();
+    for (const s of workspace.staff) {
+      const n = card(
+        $("staffList"),
+        s.name,
+        s.active ? (s.accepted ? "ACTIVE" : "INVITED") : "SUSPENDED",
+      );
+      n.append(node("p", s.email));
+      if (central) {
+        const controls = node("div");
+        controls.className = "actions";
+        button(
+          controls,
+          s.active ? "Suspend access" : "Restore access",
+          async () => {
+            await api(path() + "/staff/" + s.id, {
+              line: line(),
+              active: !s.active,
+            });
+            await load();
+          },
+        );
+        if (!founder && s.active && s.accepted)
+          button(controls, "Reset staff password", async () => {
+            if (
+              confirm(
+                "End this staff member’s sessions and issue a new password invitation?",
+              )
+            )
+              invitationLink(
+                await api(path() + "/staff/" + s.id + "/reset-password", {
+                  line: line(),
+                }),
+              );
+          });
+        if (!founder && s.active && !s.accepted)
+          button(controls, "Reissue invitation", async () =>
+            invitationLink(
+              await api(path() + "/staff/" + s.id + "/reinvite", {
+                line: line(),
+              }),
+            ),
+          );
+        n.append(controls);
+      }
+    }
+    if (!workspace.staff.length)
+      $("staffList").append(
+        node(
+          "p",
+          "The office exists and is awaiting its first staff invitation.",
+        ),
+      );
+    options(
+      $("taskAssignee"),
+      workspace.staff.filter((s) => s.active),
+      (s) => s.id,
+      (s) => s.name,
+    );
+    $("taskList").replaceChildren();
+    for (const t of workspace.tasks) {
+      const n = card($("taskList"), t.title, t.status);
+      n.append(
+        node(
+          "p",
+          "Due " +
+            String(t.due_date).slice(0, 10) +
+            " · " +
+            (workspace.staff.find((s) => s.id === t.assignee)?.name ||
+              t.assignee),
+        ),
+        node("p", t.instructions),
+      );
+      if (t.response) n.append(node("p", "Response: " + t.response));
+      const transitions = central
+        ? founder
+          ? []
+          : t.status === "SUBMITTED"
+            ? ["COMPLETED", "RETURNED"]
+            : []
+        : t.assignee === context.actor.id
+          ? {
+              OPEN: ["IN_PROGRESS", "SUBMITTED"],
+              RETURNED: ["IN_PROGRESS", "SUBMITTED"],
+              IN_PROGRESS: ["SUBMITTED"],
+            }[t.status] || []
+          : [];
+      const controls = node("div");
+      controls.className = "actions";
+      for (const to of transitions)
+        button(controls, label(to), async () => {
+          const response = prompt("Work completed / response / review note:");
+          if (!response) return;
+          await api(path() + "/tasks/" + t.id, {
+            line: line(),
+            from: t.status,
+            to,
+            response,
+          });
+          await load();
+        });
+      n.append(controls);
+    }
+    if (!workspace.tasks.length)
+      $("taskList").append(node("p", "No tasks assigned yet."));
+    $("recordList").replaceChildren();
+    for (const r of workspace.records) {
+      const n = card(
+        $("recordList"),
+        label(r.kind) + " · " + r.title,
+        r.status,
+      );
+      n.append(
+        node("p", "Record ID: " + r.id),
+        node(
+          "p",
+          r.details.date +
+            " · " +
+            r.details.reference +
+            (r.amount ? " · " + r.currency + " " + r.amount : ""),
+        ),
+        node("p", r.details.notes),
+        node("p", "Source: " + r.details.evidence),
+      );
+      if (r.details.counterparty)
+        n.append(node("p", "Counterparty: " + r.details.counterparty));
+      if (r.details.relatedRecordId)
+        n.append(node("p", "Related record: " + r.details.relatedRecordId));
+      if (r.details.lines)
+        n.append(
+          node(
+            "pre",
+            r.details.lines
+              .map(
+                (l) =>
+                  l.account + " · Debit " + l.debit + " · Credit " + l.credit,
+              )
+              .join("\n"),
+          ),
+        );
+      if (r.review_note) n.append(node("p", "Review: " + r.review_note));
+      const controls = node("div");
+      controls.className = "actions";
+      let transitions = [];
+      if (
+        central &&
+        r.status === "SUBMITTED" &&
+        !(founder && r.kind === "PAYMENT_REQUEST")
+      )
+        transitions = ["REVIEWED", "RETURNED"];
+      if (founder && r.kind === "PAYMENT_REQUEST" && r.status === "REVIEWED")
+        transitions = ["AUTHORISED", "REJECTED"];
+      for (const to of transitions)
+        button(controls, label(to), async () => {
+          const reason = prompt(
+            "Reason and supporting reference (at least five characters):",
+          );
+          if (!reason) return;
+          await api(path() + "/records/" + r.id + "/review", {
+            line: line(),
+            from: r.status,
+            to,
+            reason,
+          });
+          await load();
+        });
+      n.append(controls);
+    }
+    if (!workspace.records.length)
+      $("recordList").append(
+        node("p", "No records submitted for this office."),
+      );
+    $("auditList").replaceChildren();
+    for (const e of workspace.events) {
+      const p = node(
+        "p",
+        new Date(e.created_at).toLocaleString() +
+          " · " +
+          label(e.action) +
+          " · " +
+          e.actor,
+      );
+      $("auditList").append(p);
+    }
+    if (!workspace.events.length)
+      $("auditList").append(node("p", "No office audit events yet."));
+    $("contributions").hidden = line() !== "ACCOUNTING";
+    $("contributionRateForm").hidden = !founder;
+    if (line() === "ACCOUNTING") {
+      const settings = await api(path() + "/contribution-settings");
+      $("contributionRate").textContent =
+        settings.rate === null
+          ? "Monthly contribution percentage is awaiting the Founder’s assignment."
+          : "Designated monthly net profit contribution: " +
+            settings.rate +
+            "%";
+    }
+    $("profilePanel").hidden = line() !== "MANAGEMENT";
+    if (!$("profilePanel").hidden) {
+      const { profile } = await api(path() + "/profile");
+      $("profileForm").hidden = !profile;
+      $("profileNote").textContent = profile
+        ? ""
+        : "Link this company to the official catalogue to edit its public profile.";
+      if (profile)
+        for (const key of ["info", "description", "color", "logo"])
+          $("profileForm").elements[key].value = profile[key];
+    }
+    $("ledgerPanel").hidden = !["ACCOUNTING", "FINANCE"].includes(line());
+    if (!$("ledgerPanel").hidden) {
+      const funds = await api(path() + "/ledger?line=" + line());
+      $("walletList").replaceChildren();
+      for (const w of funds.wallets)
+        $("walletList").append(
+          node(
+            "p",
+            w.currency +
+              " · " +
+              (w.balance === null ? "No ledger balance recorded" : w.balance) +
+              " · Wallet " +
+              w.wallet_id,
+          ),
+        );
+      if (!funds.wallets.length)
+        $("walletList").append(node("p", "No active company wallet assigned."));
+      $("ledgerList").replaceChildren(
+        ...funds.entries.map((e) =>
+          node(
+            "p",
+            new Date(e.created_at).toLocaleDateString() +
+              " · " +
+              e.entry_type +
+              " · " +
+              e.currency +
+              " " +
+              e.amount +
+              " · " +
+              (e.reference || "No reference"),
+          ),
+        ),
+      );
+      if (!funds.entries.length)
+        $("ledgerList").append(node("p", "No ledger entries recorded."));
+      $("trialBalance").replaceChildren();
+      if (line() === "ACCOUNTING") {
+        const result = await api(path() + "/trial-balance");
+        $("trialBalance").append(
+          node("h3", "Reviewed office journal trial balance"),
+          node(
+            "p",
+            "This report includes centrally reviewed company journals. It does not change wallet balances.",
+          ),
+        );
+        for (const row of result.rows)
+          $("trialBalance").append(
+            node(
+              "p",
+              row.currency +
+                " · " +
+                row.account +
+                " · Debit " +
+                row.debit +
+                " · Credit " +
+                row.credit +
+                " · Net " +
+                row.net,
+            ),
+          );
+        if (!result.rows.length)
+          $("trialBalance").append(node("p", "No reviewed journals yet."));
+      }
+    }
+    message("Workspace refreshed.");
+  }
+  async function start() {
+    context = await api("/me");
+    $("auth").hidden = true;
+    $("logout").hidden = context.actor.central;
+    $("workspace").hidden = false;
+    $("identity").textContent =
+      context.actor.name +
+      " · " +
+      (context.actor.founder
+        ? "Founder oversight"
+        : context.actor.central
+          ? "Central office"
+          : "Company staff");
+    $("trustReturn").href = context.actor.founder
+      ? "founder.html"
+      : "admin.html";
+    $("trustReturn").textContent = context.actor.founder
+      ? "Founder platform"
+      : "Trust Admin";
+    $("trustReturn").hidden = !context.actor.central;
+    options(
+      $("companySelect"),
+      context.companies,
+      (c) => c.company_id,
+      (c) => c.name,
+    );
+    if (context.companies.some((c) => c.company_id === params.get("company")))
+      $("companySelect").value = params.get("company");
+    options(
+      $("lineSelect"),
+      context.actor.lines,
+      (l) => l,
+      (l) => context.lines[l].title,
+    );
+    if (context.actor.lines.includes(params.get("line")))
+      $("lineSelect").value = params.get("line");
+    $("cataloguePanel").hidden = !(
+      context.actor.central && context.actor.lines.includes("MANAGEMENT")
+    );
+    if (!$("cataloguePanel").hidden) {
+      const v = await api("/catalogue");
+      options(
+        $("catalogueSelect"),
+        v.companies.filter(
+          (c) => !context.companies.some((x) => x.public_id === c.id),
+        ),
+        (c) => c.id,
+        (c) => c.name,
+      );
+      options(
+        $("linkCompany"),
+        [
+          {
+            company_id: "",
+            name: "Create a company record (no existing match)",
+          },
+          ...context.companies.filter((c) => !c.public_id),
+        ],
+        (c) => c.company_id,
+        (c) => c.name,
+      );
+    }
+    if (context.companies.length) await load();
+    else
+      message(
+        "Connect the official catalogue below to create the three company offices.",
+      );
+  }
+  $("contributionRateForm").onsubmit = (e) => {
+    e.preventDefault();
+    action(async () => {
+      await api(
+        path() + "/contribution-settings",
+        Object.fromEntries(new FormData(e.target)),
+      );
+      e.target.reset();
+      await load();
+    });
+  };
+  $("profileForm").onsubmit = (e) => {
+    e.preventDefault();
+    action(async () => {
+      await api(
+        path() + "/profile",
+        Object.fromEntries(new FormData(e.target)),
+      );
+      message("Company public profile saved.");
+    });
+  };
+  $("recordKind").onchange = () =>
+    ($("journalField").hidden = $("recordKind").value !== "JOURNAL");
+  $("companySelect").onchange = () => action(load);
+  $("lineSelect").onchange = () => action(load);
+  $("refresh").onclick = () => action(load);
+  $("inviteForm").onsubmit = (e) => {
+    e.preventDefault();
+    action(async () => {
+      const f = Object.fromEntries(new FormData(e.target));
+      invitationLink(await api(path() + "/invites", { ...f, line: line() }));
+      e.target.reset();
+      await load();
+    });
+  };
+  $("taskForm").onsubmit = (e) => {
+    e.preventDefault();
+    action(async () => {
+      await api(path() + "/tasks", {
+        ...Object.fromEntries(new FormData(e.target)),
+        line: line(),
+      });
+      e.target.reset();
+      await load();
+    });
+  };
+  $("catalogueForm").onsubmit = (e) => {
+    e.preventDefault();
+    action(async () => {
+      const f = Object.fromEntries(new FormData(e.target));
+      if (!f.companyId) delete f.companyId;
+      await api("/catalogue", f);
+      await start();
+    });
+  };
+  $("recordForm").onsubmit = (e) => {
+    e.preventDefault();
+    action(async () => {
+      const button = e.target.querySelector("button");
+      button.disabled = true;
+      try {
+        if (!pendingRecord) {
+          const f = Object.fromEntries(new FormData(e.target));
+          const details = {
+            date: f.date,
+            reference: f.reference,
+            evidence: f.evidence,
+            notes: f.notes,
+          };
+          for (const k of ["counterparty", "relatedRecordId"])
+            if (f[k]) details[k] = f[k];
+          if (f.kind === "JOURNAL") {
+            details.lines = f.journalLines
+              .trim()
+              .split("\n")
+              .map((row) => {
+                const [account, debit, credit] = row
+                  .split(",")
+                  .map((v) => v.trim());
+                return { account, debit, credit };
+              });
+          }
+          pendingRecord = {
+            line: line(),
+            requestId: requestId || crypto.randomUUID(),
+            kind: f.kind,
+            title: f.title,
+            details,
+          };
+          if (f.currency) pendingRecord.currency = f.currency;
+          if (f.amount) pendingRecord.amount = f.amount;
+          pendingRecord.companyId = cid();
+        }
+        if (pendingRecord.companyId !== cid() || pendingRecord.line !== line())
+          throw Error(
+            "Return to the original company and office to retry the pending submission.",
+          );
+        const { companyId, ...body } = pendingRecord;
+        await api(path() + "/records", body);
+        pendingRecord = null;
+        requestId = null;
+        e.target.reset();
+        await load();
+        message("Record submitted for review.");
+      } catch (error) {
+        if ([400, 401, 403, 409, 415].includes(error.status)) {
+          pendingRecord = null;
+          requestId = null;
+        } else if (pendingRecord) requestId = pendingRecord.requestId;
+        throw error;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  };
+  $("loginForm").onsubmit = (e) => {
+    e.preventDefault();
+    action(async () => {
+      await api("/login", Object.fromEntries(new FormData(e.target)));
+      e.target.reset();
+      await start();
+    });
+  };
+  $("acceptForm").onsubmit = (e) => {
+    e.preventDefault();
+    action(async () => {
+      await api("/accept", {
+        token: invitation,
+        password: new FormData(e.target).get("password"),
+      });
+      e.target.reset();
+      $("accept").hidden = true;
+      message("Invitation accepted. Sign in to your assigned company office.");
+    });
+  };
+  $("logout").onclick = () =>
+    action(async () => {
+      await api("/logout", {});
+      location.replace("company-office.html");
+    });
+  $("exportRecords").onclick = () => {
+    const cell = (v) =>
+      '"' +
+      String(v ?? "")
+        .replace(/^[=+@\-]/, "'$&")
+        .replaceAll('"', '""') +
+      '"';
+    const rows = [
+      [
+        "Record ID",
+        "Kind",
+        "Title",
+        "Date",
+        "Currency",
+        "Amount",
+        "Status",
+        "Source",
+      ],
+      ...workspace.records.map((r) => [
+        r.id,
+        r.kind,
+        r.title,
+        r.details.date,
+        r.currency,
+        r.amount,
+        r.status,
+        r.details.evidence,
+      ]),
+    ];
+    const url = URL.createObjectURL(
+      new Blob([rows.map((row) => row.map(cell).join(",")).join("\r\n")], {
+        type: "text/csv;charset=utf-8",
+      }),
+    );
+    const a = node("a");
+    a.href = url;
+    a.download = "company-office-records.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  action(async () => {
+    const v = await api("/directory");
+    options(
+      $("loginCompany"),
+      v.companies,
+      (c) => c.company_id,
+      (c) => c.name,
+    );
+    if (params.get("company")) $("loginCompany").value = params.get("company");
+    if (params.get("line")) $("loginLine").value = params.get("line");
+    if (invitation) {
+      $("accept").hidden = false;
+      $("auth").hidden = false;
+      return;
+    }
+    try {
+      await start();
+    } catch (e) {
+      if (e.status === 401) {
+        $("auth").hidden = false;
+        message(
+          "Sign in to your company office, or use Trust Admin for a central office.",
+        );
+      } else throw e;
+    }
+  });
+  window.addEventListener("pagehide", () => {
+    for (const id of [
+      "staffList",
+      "taskList",
+      "recordList",
+      "auditList",
+      "walletList",
+      "ledgerList",
+      "inviteResult",
+      "companyContributionContent",
+    ])
+      $(id).replaceChildren();
+    document.querySelectorAll("form").forEach((f) => f.reset());
+    pendingRecord = null;
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) location.reload();
+  });
+  // The contribution panel is loaded after the office page has established its DOM.
+  const script = document.createElement("script");
+  script.src = "company-contribution-panel.js";
+  document.body.append(script);
+})();

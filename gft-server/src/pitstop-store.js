@@ -148,6 +148,7 @@ export function installPitstopStore(
     query,
     withTransaction,
     getAdmin,
+    getCompanyManager,
     getCookie,
     key = process.env.PITSTOP_DATA_KEY,
     providers,
@@ -294,7 +295,7 @@ export function installPitstopStore(
     a?.deployment?.permissions?.includes("companies:manage");
   async function authority(req) {
     const a = await getAdmin(req);
-    if (!a) fail(401, "Sign in to your Trust Admin account.");
+    if (!a) {const companyManager=await getCompanyManager?.(req);if(companyManager)return {...companyManager,central:false};fail(401, "Sign in to your Trust Admin or assigned company Management account.");}
     if (root(a)) return { ...a, central: true };
     const result = await query(
       "SELECT admin_id FROM pitstop_managers WHERE admin_id=$1",

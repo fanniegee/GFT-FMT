@@ -1,3 +1,4 @@
+import { installCompanyOffices } from './company-offices.js';
 import {installCompanyAppOrigins} from './company-app-origins.js';
 import {installPitstopStore} from './pitstop-store.js';
 import { createGptsPaymentEngine } from './gpts-payment-engine.js';
@@ -114,6 +115,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
+  '/company-office.html','/company-office.css','/company-office-client.js','/company-office-link.js',
   '/pitstop-store.html','/pitstop-manage.html','/pitstop.css','/pitstop-store-client.js','/pitstop-manage-client.js','/pitstop-company-client.js','/pitstop-management-link.js','/pitstop-showcase.js',
   '/gpts-customer-controls.html',
   '/gpts-operations.html',
@@ -7993,7 +7995,8 @@ app.get('/api/spotlight/health', async (_req, res) => {
 });
 
 
-installPitstopStore(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCookie});
+const companyOffices=installCompanyOffices(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCookie,createPasswordHash,verifyPassword});
+installPitstopStore(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCookie,getCompanyManager:req=>companyOffices.getCompanyManager(req,'2')});
 installGptsExchangeRates(app, { query });
 gptsCustomers.installApi(app);
 const gptsPaymentFoundation=installGptsPayments(app, { query, withTransaction, getBeneficiary: getAuthenticatedBeneficiary, getAdmin: getAuthenticatedAdmin,
@@ -8009,7 +8012,7 @@ if(gptsPaymentEngine.adapters.size){
   },15000);
   queueTimer.unref();
 }
-installCompanyContributions(app, {query,withTransaction,requireAdmin});
+installCompanyContributions(app, {query,withTransaction,requireAdmin:companyOffices.contributionAuth});
 installLibrary(app,{query,withTransaction,getCookie,sha256,createPasswordHash,verifyPassword,rateLimit});
 installVirtualCardRequests(app,{query,withTransaction,getAuthenticatedBeneficiary,requireAdmin});
 installFamilyCorrections(app, {query,withTransaction,requireAdmin});
