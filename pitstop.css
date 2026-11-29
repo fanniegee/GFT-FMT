@@ -35,7 +35,7 @@
 }
 .pitstop .pit-hero img {
   width: 100%;
-  height: 340px;
+  height: 280px;
   object-fit: cover;
   border-radius: 18px;
 }
@@ -382,7 +382,7 @@
 
 /* Company 2 showcase and complete gallery images. */
 .pitstop-company-theme .welcome-card {
-  padding: 28px;
+  padding: 24px;
   overflow: hidden;
 }
 .pitstop-company-theme #galleryCountBadge {
@@ -447,7 +447,7 @@
   margin-top: 24px;
 }
 .pit-showcase-stage {
-  height: clamp(300px, 48vw, 530px);
+  height: clamp(260px, 38vw, 420px);
   background: #171717;
   border-radius: 18px;
   overflow: hidden;
