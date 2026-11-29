@@ -508,3 +508,16 @@
 .pit-contact-row{display:flex;align-items:flex-start;gap:10px;text-align:left}.pit-contact-row svg{width:19px;height:19px;flex:0 0 19px;color:#ffb55c;margin-top:2px}.pit-footer-website{display:inline-flex;align-items:center;gap:10px}.pit-footer-website svg{width:19px;height:19px;flex:0 0 19px}
 
 .pit-catering-media{background:#171717;border-radius:18px;overflow:hidden;margin:20px 0;aspect-ratio:16/10}.pit-catering-media img,.pit-catering-media video{width:100%;height:100%;object-fit:cover}
+/* Fill the welcome card; preserve the complete frame in fullscreen playback. */
+.pit-showcase-stage video {
+  object-fit: cover;
+  object-position: center;
+}
+.pit-showcase-stage video:fullscreen {
+  object-fit: contain;
+  background: #000;
+}
+.pit-showcase-stage video:-webkit-full-screen {
+  object-fit: contain;
+  background: #000;
+}
