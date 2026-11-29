@@ -195,7 +195,7 @@ export function installPitstopStore(
             address: "",
             hours: "",
             deliveryNote: "",
-            restaurantImage: "assets/pitstop-dining.jpg",
+            restaurantImage: "assets/GPG-Slides/pitstop-dining.jpg",
             deliveryImage: "assets/pitstop-pantry.jpg",
             stayImage: "assets/pitstop-stay.jpg",
             stayRoomImage: "assets/pitstop-bedroom.jpg",
@@ -214,7 +214,7 @@ export function installPitstopStore(
         [
           "restaurantImage",
           "assets/pitstop-dining.svg",
-          "assets/pitstop-dining.jpg",
+          "assets/GPG-Slides/pitstop-dining.jpg",
         ],
         [
           "deliveryImage",
@@ -233,7 +233,7 @@ export function installPitstopStore(
         await c.query(
           "UPDATE pitstop_products SET image=$1,updated_at=NOW() WHERE image=$2",
           [
-            "assets/pitstop-" + name + ".jpg",
+            (["dining","drinks"].includes(name)?"assets/GPG-Slides/":"assets/")+"pitstop-"+name+".jpg",
             "assets/pitstop-" + name + ".svg",
           ],
         );
@@ -242,13 +242,13 @@ export function installPitstopStore(
           "Kitchen favourites",
           "Add your restaurant’s dishes and portion details.",
           "MEALS",
-          "assets/pitstop-dining.jpg",
+          "assets/GPG-Slides/pitstop-dining.jpg",
         ],
         [
           "Drinks & refreshments",
           "Add the drinks available for delivery.",
           "DRINKS",
-          "assets/pitstop-drinks.jpg",
+          "assets/GPG-Slides/pitstop-drinks.jpg",
         ],
         [
           "From our pastures",

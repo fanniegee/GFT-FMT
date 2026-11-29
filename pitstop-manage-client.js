@@ -77,7 +77,7 @@
         (key === "category"
           ? "MEALS"
           : key === "image"
-            ? "assets/pitstop-dining.jpg"
+            ? "assets/GPG-Slides/pitstop-dining.jpg"
             : "");
     f.elements.available.checked = Boolean(p?.available);
   }

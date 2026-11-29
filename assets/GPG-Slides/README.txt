@@ -17,5 +17,7 @@ Only public marketing media belongs here. Do not add private customer details.
 README and other non-media files are not displayed.
 
 Existing management-selected slides remain in place; folder files are appended
-in filename order. Remove a folder file and push again to remove that slide.
+in filename order. Duplicate starter entries are shown only once.
+Remove additional folder files and push again to remove those slides.
+For a management-selected slide, also remove its entry in management.
 Do not remove this README: it keeps the folder tracked even when it is empty.

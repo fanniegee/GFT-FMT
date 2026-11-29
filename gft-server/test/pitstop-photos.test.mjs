@@ -16,8 +16,8 @@ test('reference photo migration preserves custom photography, prices and availab
   await query("UPDATE pitstop_products SET price=12.50,available=TRUE,image='assets/pitstop-dining.svg' WHERE category='MEALS'");
   await init();const row=(await query('SELECT data,version FROM pitstop_settings')).rows[0];
   assert.equal(row.data.restaurantImage,custom);assert.equal(row.data.stayImage,'assets/pitstop-stay.jpg');assert.equal(row.data.stayRoomImage,'assets/pitstop-bedroom.jpg');assert.equal(row.data.stayLoungeImage,'assets/pitstop-lounge.jpg');
-  const p=(await query("SELECT * FROM pitstop_products WHERE category='MEALS'")).rows[0];assert.equal(p.image,'assets/pitstop-dining.jpg');assert.equal(p.price,'12.50');assert.equal(p.available,true);
+  const p=(await query("SELECT * FROM pitstop_products WHERE category='MEALS'")).rows[0];assert.equal(p.image,'assets/GPG-Slides/pitstop-dining.jpg');assert.equal(p.price,'12.50');assert.equal(p.available,true);
   await init();assert.equal((await query('SELECT version FROM pitstop_settings')).rows[0].version,row.version);
-  const root=fileURLToPath(new URL('../../',import.meta.url));for(const name of ['dining','drinks','pantry','stay','bedroom','lounge']){const meta=await sharp(root+'assets/pitstop-'+name+'.jpg').metadata();assert.equal(meta.format,'jpeg');assert.ok(meta.width>=900);}
+  const root=fileURLToPath(new URL('../../',import.meta.url));for(const name of ['dining','drinks','pantry','stay','bedroom','lounge']){const meta=await sharp(root+(['dining','drinks'].includes(name)?'assets/GPG-Slides/':'assets/')+'pitstop-'+name+'.jpg').metadata();assert.equal(meta.format,'jpeg');assert.ok(meta.width>=900);}
  }finally{await db.close();}
 });

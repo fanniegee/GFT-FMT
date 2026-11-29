@@ -8,12 +8,12 @@ test('showcase defaults are additive, editable only by authorised managers and s
  try{
   const current=(await query('SELECT data,version FROM pitstop_settings')).rows[0];assert.equal(current.data.welcomeMedia.length,5);assert.equal(current.data.welcomeMedia.filter(m=>m.type==='video').length,2);assert.equal(current.data.offerSections.length,6);
   assert.equal((await save({version:current.version,settings:current.data},false)).status,401);
-  const changed={...current.data,offerIntro:'A custom company introduction',welcomeMedia:[{type:'image',src:'assets/pitstop-breakfast.jpg',caption:'Our breakfast selection'}]};
+  const changed={...current.data,offerIntro:'A custom company introduction',welcomeMedia:[{type:'image',src:'assets/GPG-Slides/pitstop-breakfast.jpg',caption:'Our breakfast selection'}]};
   assert.equal((await save({version:current.version,settings:changed})).status,200);
   let saved=(await query('SELECT data,version FROM pitstop_settings')).rows[0];const legacy={...saved.data};delete legacy.offerIntro;delete legacy.welcomeMedia;delete legacy.offerSections;
   assert.equal((await save({version:saved.version,settings:legacy})).status,200);
   await init(express()).ensureSchema();saved=(await query('SELECT data,version FROM pitstop_settings')).rows[0];assert.equal(saved.data.offerIntro,changed.offerIntro);assert.deepEqual(saved.data.welcomeMedia,changed.welcomeMedia);
   const invalid={...saved.data,welcomeMedia:[{type:'video',src:'javascript:alert(1)',caption:'Invalid'}]};assert.equal((await save({version:saved.version,settings:invalid})).status,400);
-  for(const name of ['grill','salad']){const file=await readFile(new URL('../../assets/pitstop-'+name+'.mp4',import.meta.url));assert.equal(file.subarray(4,8).toString(),'ftyp');}
+  for(const name of ['grill','salad']){const file=await readFile(new URL('../../assets/GPG-Slides/pitstop-'+name+'.mp4',import.meta.url));assert.equal(file.subarray(4,8).toString(),'ftyp');}
  }finally{await new Promise(r=>server.close(r));await db.close();}
 });

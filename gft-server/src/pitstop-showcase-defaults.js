@@ -30,27 +30,27 @@ export const pitstopShowcaseDefaults = {
   welcomeMedia: [
     {
       type: "image",
-      src: "assets/pitstop-dining.jpg",
+      src: "assets/GPG-Slides/pitstop-dining.jpg",
       caption: "From the grill to your table",
     },
     {
       type: "video",
-      src: "assets/pitstop-grill.mp4",
+      src: "assets/GPG-Slides/pitstop-grill.mp4",
       caption: "The flavour of the grill",
     },
     {
       type: "image",
-      src: "assets/pitstop-breakfast.jpg",
+      src: "assets/GPG-Slides/pitstop-breakfast.jpg",
       caption: "Breakfast & lighter moments",
     },
     {
       type: "video",
-      src: "assets/pitstop-salad.mp4",
+      src: "assets/GPG-Slides/pitstop-salad.mp4",
       caption: "Freshly prepared sides",
     },
     {
       type: "image",
-      src: "assets/pitstop-drinks.jpg",
+      src: "assets/GPG-Slides/pitstop-drinks.jpg",
       caption: "Drinks & refreshments",
     },
   ],
