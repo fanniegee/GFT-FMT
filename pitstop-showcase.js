@@ -180,11 +180,14 @@
       if (d?.textContent !== state.offerIntro) mount(state);
     });
   };
+  let folderSlides=[];
+  function mergeSlides(managed,folder){const seen=new Set();return [...(managed||[]),...folder].filter(item=>{const url=safe(item.src);if(!url||seen.has(url))return false;seen.add(url);return true;});}
+  fetch('/api/public/media-galleries/gpg-slides',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v?.ok)return;folderSlides=v.items.map(item=>({type:item.type,src:item.url,caption:item.name.replace(/\.[^.]+$/,'').replace(/^[0-9]+[-_ ]*/, '').replace(/[-_]+/g,' ')}));if(state){state={...state,welcomeMedia:mergeSlides(state.welcomeMedia,folderSlides)};mount(state);}}).catch(()=>{});
   fetch("/api/pitstop/public", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
     .then((v) => {
       if (!v?.ok) return;
-      state = v.settings;
+      state = {...v.settings,welcomeMedia:mergeSlides(v.settings.welcomeMedia,folderSlides)};
       mount(state);
       const d = document.getElementById("compDesc");
       if (d)
