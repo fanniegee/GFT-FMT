@@ -137,7 +137,10 @@
 
         const address = safe(contact.address, "");
         if (address) {
-            const addressLine = createEl("p", "gft-footer-address", address);
+            const addressLine = createEl("div", "gft-footer-link gft-footer-address");
+            const icon = createEl("span", "material-icons-round", "location_on");
+            icon.setAttribute("aria-hidden", "true");
+            addressLine.append(icon, document.createTextNode(address));
             connect.appendChild(addressLine);
         }
         connect.appendChild(makeLink("https://guvazafamilytrust.com/", "guvazafamilytrust.com", "language"));

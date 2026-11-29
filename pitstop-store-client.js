@@ -415,10 +415,13 @@
     if(!v?.ok||!v.config?.contact)return;
     const c=v.config.contact, items=[];
     const email=typeof v.config.email==='string'&&v.config.email.trim()?v.config.email:c.email;
-    function add(value,href){if(typeof value!=='string'||!value.trim())return;const el=document.createElement(href?'a':'span');el.textContent=value;if(href)el.href=href;items.push(el);}
-    add(c.address);if(typeof c.phone==='string')add(c.phone,'tel:'+c.phone.replace(/[^+0-9]/g,''));
-    if(typeof email==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))add(email,'mailto:'+email);
-    if(typeof c.whatsapp==='string'&&c.whatsapp.replace(/\D/g,'')){const a=document.createElement('a');a.textContent='WhatsApp';a.href='https://wa.me/'+c.whatsapp.replace(/\D/g,'');items.push(a);}
+    function add(value,href,kind){if(typeof value!=='string'||!value.trim())return;const el=document.createElement(href?'a':'span');el.className='pit-contact-row';
+      const paths={location:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',phone:'M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3.1 5.2 2 2 0 0 1 5.1 3h3l2 5-2 2a16 16 0 0 0 6 6l2-2Z',email:'M3 5h18v14H3Z M3 5l9 8 9-8',chat:'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-3 3V11.5a10 10 0 0 1 20 0Z'};
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',paths[kind]);svg.append(p);el.append(svg,document.createTextNode(value));if(href)el.href=href;items.push(el);}
+
+    add(c.address,null,'location');if(typeof c.phone==='string')add(c.phone,'tel:'+c.phone.replace(/[^+0-9]/g,''),'phone');
+    if(typeof email==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))add(email,'mailto:'+email,'email');
+    if(typeof c.whatsapp==='string'&&c.whatsapp.replace(/\D/g,'')){add('WhatsApp','https://wa.me/'+c.whatsapp.replace(/\D/g,''),'chat');}
     if(items.length)mount.replaceChildren(...items);
   }).catch(()=>{});
 })();
