@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>GFT · Companies settings</title>
+    <link rel="stylesheet" href="typography.css" />
+    <link rel="stylesheet" href="company-office.css" />
+    <script src="companies-settings-client.js" defer></script>
+    <style>
+      .company-site-settings form,
+      .company-site-settings label,
+      .company-site-settings input,
+      .company-site-settings select,
+      .company-site-settings textarea,
+      .company-site-settings button {
+        font-family: Montserrat, Arial, sans-serif;
+      }
+      .company-site-settings input[type="color"] {
+        height: 44px;
+        padding: 4px;
+      }
+    </style>
+  </head>
+  <body class="company-site-settings">
+    <header>
+      <a class="brand" href="https://guvazafamilytrust.com"
+        ><img src="assets/logo.png" alt="GFT" /><span
+          >GFT<small>COMPANIES SETTINGS</small></span
+        ></a
+      >
+      <nav>
+        <a id="returnLink" href="founder.html#company-site-settings"
+          >Back to Site Settings</a
+        ><a href="company-office.html">Company offices</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <p class="eyebrow">ONE PLACE FOR EVERY COMPANY WEBSITE</p>
+        <h1>Companies settings</h1>
+        <p>
+          Manage company branding, welcome media, services, gallery and public
+          contact details. Orders, staffing, finance and delivery controls
+          remain in company management.
+        </p>
+      </section>
+      <p id="status" role="status" aria-live="polite"></p>
+      <section class="panel selectors">
+        <label>Company<select id="companySelect"></select></label
+        ><button id="reload" type="button">Reload saved settings</button
+        ><a id="preview" href="companies.html" target="_blank" rel="noopener"
+          >Open company website ↗</a
+        >
+      </section>
+      <form id="siteForm" hidden>
+        <section class="panel">
+          <h2>Identity &amp; branding</h2>
+          <div class="grid">
+            <label
+              >Public company name<input
+                name="name"
+                required
+                minlength="2"
+                maxlength="180" /></label
+            ><label
+              >Short introduction<input name="info" maxlength="300" /></label
+            ><label
+              >Brand colour<input name="color" type="color" required /></label
+            ><label
+              >Logo image<input name="logo" maxlength="750000" /><input
+                type="file"
+                data-upload="logo"
+                accept="image/jpeg,image/png,image/webp" /></label
+            ><label class="wide"
+              >Top banner image<input name="banner" maxlength="750000" /><input
+                type="file"
+                data-upload="banner"
+                accept="image/jpeg,image/png,image/webp" /></label
+            ><label class="wide"
+              >Company description<textarea
+                name="description"
+                maxlength="4000"
+              ></textarea>
+            </label>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Welcome card</h2>
+          <div class="grid">
+            <label
+              >Welcome heading<input
+                name="welcomeTitle"
+                maxlength="200" /></label
+            ><label
+              >Feature image<input name="featureImage" /><input
+                type="file"
+                data-upload="featureImage"
+                accept="image/jpeg,image/png,image/webp" /></label
+            ><label class="wide"
+              >Welcome message<textarea
+                name="welcomeText"
+                maxlength="2000"
+              ></textarea>
+            </label>
+          </div>
+          <h3>Rotating images &amp; videos</h3>
+          <p>
+            Upload images or enter your public asset paths and HTTPS MP4/WebM
+            addresses. Items play in the order below.
+          </p>
+          <div id="mediaEditor"></div>
+          <button id="addMedia" type="button">Add welcome media</button>
+          <p id="gpgFolderNote" class="note" hidden>
+            GPG also includes files from assets/GPG-Slides. Add or remove those
+            folder files and push to change those entries.
+          </p>
+        </section>
+        <section class="panel">
+          <h2>What we offer</h2>
+          <label
+            >Introduction<textarea
+              name="offerIntro"
+              maxlength="1500"
+            ></textarea>
+          </label>
+          <div id="offerEditor"></div>
+          <button id="addOffer" type="button">Add service section</button>
+        </section>
+        <section class="panel">
+          <h2>Company contacts</h2>
+          <p>
+            These are this company’s public contacts. The shared GFT footer
+            continues to use the Trust’s Contact &amp; Social settings.
+          </p>
+          <div class="grid">
+            <label>Phone<input name="phone" maxlength="60" /></label
+            ><label
+              >Email<input name="email" type="email" maxlength="254" /></label
+            ><label>WhatsApp<input name="whatsapp" maxlength="40" /></label
+            ><label>Opening hours<input name="hours" maxlength="200" /></label
+            ><label class="wide"
+              >Address<textarea name="address" maxlength="300"></textarea>
+            </label>
+          </div>
+        </section>
+        <section class="panel" id="gpgFeatures" hidden>
+          <h2>GPG delivery &amp; BnB feature photos</h2>
+          <div class="grid">
+            <label
+              >Delivery image<input name="deliveryImage" /><input
+                type="file"
+                data-upload="deliveryImage"
+                accept="image/jpeg,image/png,image/webp" /></label
+            ><label
+              >BnB exterior<input name="stayImage" /><input
+                type="file"
+                data-upload="stayImage"
+                accept="image/jpeg,image/png,image/webp" /></label
+            ><label
+              >BnB bedroom<input name="stayRoomImage" /><input
+                type="file"
+                data-upload="stayRoomImage"
+                accept="image/jpeg,image/png,image/webp" /></label
+            ><label
+              >BnB lounge<input name="stayLoungeImage" /><input
+                type="file"
+                data-upload="stayLoungeImage"
+                accept="image/jpeg,image/png,image/webp"
+            /></label>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Company gallery</h2>
+          <div id="galleryEditor"></div>
+          <button id="addGallery" type="button">Add gallery image</button>
+        </section>
+        <section class="panel">
+          <button id="save" type="submit">
+            Save this company’s website settings
+          </button>
+          <p class="note">
+            Only the selected company’s public website content changes.
+            Registered financial identities, wallets, product prices, order
+            status, trading switches and delivery charges are preserved.
+          </p>
+        </section>
+      </form>
+    </main>
+    <footer>
+      Guvaza Family Trust · Companies settings ·
+      <a href="https://guvazafamilytrust.com">guvazafamilytrust.com</a>
+    </footer>
+  </body>
+</html>

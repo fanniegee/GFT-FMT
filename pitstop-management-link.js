@@ -13,7 +13,7 @@
   title.textContent = "Guvaza Pitstop Grill";
   const text = document.createElement("p");
   text.textContent =
-    "Restaurant menu, delivery orders, BnB enquiries, images and company management access.";
+    "Products, delivery orders, stay and catering enquiries. Public website content is managed in Companies settings.";
   const link = document.createElement("a");
   link.href = "pitstop-manage.html";
   link.textContent = "Open company management →";

@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="typography.css" />
     <link rel="stylesheet" href="pitstop.css" />
     <script src="pitstop-manage-client.js" defer></script>
+  <script src="company-site-contacts.js" data-company="2" defer></script>
   </head>
   <body class="pitstop pitstop-app">
     <header>
@@ -33,106 +34,7 @@
         aria-live="polite"
       ></p>
       <div id="manageContent" hidden>
-        <section class="pit-card">
-          <h2>Store settings &amp; homepage images</h2>
-          <p id="storageStatus" class="pit-note"></p>
-          <form id="settingsForm">
-            <label
-              ><input type="checkbox" name="open" /> Accept orders · Pay on
-              delivery</label
-            >
-            <div class="pit-grid">
-              <label
-                >Currency<select name="currency">
-                  <option>USD</option>
-                  <option>ZWG</option>
-                  <option>ZAR</option>
-                </select></label
-              ><label>Company phone<input name="phone" maxlength="60" /></label
-              ><label
-                >Restaurant address<textarea
-                  name="address"
-                  maxlength="300"
-                ></textarea></label
-              ><label>Opening hours<input name="hours" maxlength="200" /></label
-              ><label
-                >Delivery information<textarea
-                  name="deliveryNote"
-                  maxlength="500"
-                ></textarea>
-              </label>
-            </div>
-            <div class="pit-grid">
-              <label
-                >Restaurant image<input name="restaurantImage" required /><input
-                  type="file"
-                  data-image-target="restaurantImage"
-                  accept="image/jpeg,image/png,image/webp" /></label
-              ><label
-                >BnB exterior image<input name="stayImage" required /><input
-                  type="file"
-                  data-image-target="stayImage"
-                  accept="image/jpeg,image/png,image/webp"
-              /></label>
-            </div>
-            <label
-              >Delivery feature image<input
-                name="deliveryImage"
-                required /><input
-                type="file"
-                data-image-target="deliveryImage"
-                accept="image/jpeg,image/png,image/webp"
-            /></label>
-            <div class="pit-grid">
-              <label
-                >BnB bedroom image<input name="stayRoomImage" required /><input
-                  type="file"
-                  data-image-target="stayRoomImage"
-                  accept="image/jpeg,image/png,image/webp" /></label
-              ><label
-                >BnB lounge image<input name="stayLoungeImage" required /><input
-                  type="file"
-                  data-image-target="stayLoungeImage"
-                  accept="image/jpeg,image/png,image/webp"
-              /></label>
-            </div>
-            <h3>What We Offer</h3>
-            <label
-              >Introduction<textarea
-                name="offerIntro"
-                maxlength="1500"
-              ></textarea>
-            </label>
-            <div id="offerEditor"></div>
-            <button type="button" id="addOffer" class="secondary">
-              Add service section
-            </button>
-            <h3>Welcome food showcase</h3>
-            <p>
-              These items rotate in the order below. Images may be uploaded
-              here. For videos, enter a public MP4/WebM link or an assets path
-              after uploading through the company media workflow.
-            </p>
-            <div id="welcomeMediaEditor"></div>
-            <button type="button" id="addWelcomeMedia" class="secondary">
-              Add showcase item
-            </button>
-            <h3>Delivery areas</h3>
-            <p class="pit-muted">
-              Use explicit area names and actual delivery charges/minimums. Zero
-              is allowed only when delivery/minimum is intentionally free.
-            </p>
-            <div id="zonesEditor"></div>
-            <button type="button" id="addZone" class="secondary">
-              Add delivery area
-            </button>
-            <p class="pit-note">
-              Online payment is not connected. A reviewed merchant provider
-              integration must be added before clients can choose it.
-            </p>
-            <button>Save store settings</button>
-          </form>
-        </section>
+        <section class="pit-card"><h2>Trading &amp; delivery controls</h2><p id="storageStatus" class="pit-note"></p><p id="storeContactSummary"></p><p>Website content and feature images are managed in <a href="companies-settings.html?company=2">Companies settings</a>.</p><form id="settingsForm"><label><input type="checkbox" name="open">Accept orders · Pay on delivery</label><label>Currency<select name="currency"><option>USD</option><option>ZWG</option><option>ZAR</option></select></label><label>Delivery information<textarea name="deliveryNote" maxlength="500"></textarea></label><h3>Delivery areas</h3><div id="zonesEditor"></div><button type="button" id="addZone" class="secondary">Add delivery area</button><p class="pit-note">Online payment remains dependent on an authorised merchant provider.</p><button>Save trading &amp; delivery controls</button></form></section>
         <section class="pit-card">
           <h2>Menu &amp; products</h2>
           <p>

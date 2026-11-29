@@ -164,21 +164,16 @@
         ]),
       ),
     );
-  $("addOffer").onclick = () =>
-    $("offerEditor").append(editorItem("offer", { title: "", text: "" }));
-  $("addWelcomeMedia").onclick = () =>
-    $("welcomeMediaEditor").append(
-      editorItem("media", { type: "image", src: "", caption: "" }),
-    );
   async function load() {
     data = await api("");
     $("manageContent").hidden = false;
-    $("offerEditor").replaceChildren(
-      ...(data.settings.offerSections || []).map((v) => editorItem("offer", v)),
-    );
-    $("welcomeMediaEditor").replaceChildren(
-      ...(data.settings.welcomeMedia || []).map((v) => editorItem("media", v)),
-    );
+    $("storeContactSummary").textContent = [
+      data.settings.phone,
+      data.settings.address,
+      data.settings.hours,
+    ]
+      .filter(Boolean)
+      .join(" · ");
     const f = $("settingsForm");
     for (const [k, v] of Object.entries(data.settings))
       if (f.elements[k] && k !== "open") f.elements[k].value = v;
@@ -215,9 +210,7 @@
     action(async () => {
       const f = e.currentTarget,
         settings = {
-          offerIntro: f.elements.offerIntro.value,
-          offerSections: values("offerEditor"),
-          welcomeMedia: values("welcomeMediaEditor"),
+          ...data.settings,
           open: f.elements.open.checked,
           zones: [...$("zonesEditor").children].map((b) =>
             Object.fromEntries([
@@ -229,18 +222,7 @@
             ]),
           ),
         };
-      for (const k of [
-        "currency",
-        "phone",
-        "address",
-        "hours",
-        "deliveryNote",
-        "restaurantImage",
-        "deliveryImage",
-        "stayImage",
-        "stayRoomImage",
-        "stayLoungeImage",
-      ])
+      for (const k of ["currency", "deliveryNote"])
         settings[k] = f.elements[k].value;
       await api("/settings", { version: data.version, settings });
       await load();
@@ -333,15 +315,20 @@
         card.append(
           node(
             "h3",
-            (kind === "ORDER" ? "Order " : kind === "CATERING" ? "Catering enquiry " : "Stay enquiry ") +
-              r.id.slice(0, 8).toUpperCase(),
+            (kind === "ORDER"
+              ? "Order "
+              : kind === "CATERING"
+                ? "Catering enquiry "
+                : "Stay enquiry ") + r.id.slice(0, 8).toUpperCase(),
           ),
           node(
             "p",
             r.status +
               (kind === "ORDER"
                 ? ` · ${r.currency} ${r.total} · ${r.payment_method} · ${r.payment_status}`
-                : kind === "CATERING" ? ` · ${String(r.event_date).slice(0,10)} · ${r.guests} guests · ${r.contact.eventType} · ${r.contact.venue}` : ` · ${String(r.arrival).slice(0, 10)} → ${String(r.departure).slice(0, 10)}`),
+                : kind === "CATERING"
+                  ? ` · ${String(r.event_date).slice(0, 10)} · ${r.guests} guests · ${r.contact.eventType} · ${r.contact.venue}`
+                  : ` · ${String(r.arrival).slice(0, 10)} → ${String(r.departure).slice(0, 10)}`),
           ),
           node("p", r.contact.name + " · " + r.contact.phone),
           node("p", r.contact.address || r.contact.notes || ""),
@@ -381,7 +368,11 @@
         if (select.options.length > 1) card.append(select, reason, button);
         list.append(card);
       }
-    if (!result.orders.length && !result.stays.length && !result.catering?.length)
+    if (
+      !result.orders.length &&
+      !result.stays.length &&
+      !result.catering?.length
+    )
       list.append(node("p", "No orders, stay or catering enquiries yet."));
   }
   $("refreshOrders").onclick = () => action(orders);

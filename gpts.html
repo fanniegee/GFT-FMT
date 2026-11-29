@@ -487,6 +487,9 @@ body{
 <link rel="apple-touch-icon" href="/assets/gpts-app-192.png">
 <link rel="stylesheet" href="/install-app.css">
 <script src="/install-app.js" data-app="gpts" defer></script>
+<link rel="stylesheet" href="pitstop.css">
+<script src="pitstop-showcase.js" data-company="7" defer></script>
+<script src="company-site-contacts.js" data-company="7" defer></script>
 </head>
 
 <body>
@@ -828,6 +831,7 @@ function isSafeImageSource(value){
         source.startsWith("./assets/") ||
         source.startsWith("../assets/") ||
         source.startsWith("https://") ||
+        /^\/api\/company-site-images\/[a-f0-9-]{36}$/i.test(source) ||
         source.startsWith("data:image/")
     );
 }
@@ -1099,7 +1103,7 @@ function setupWelcome(company){
 
     setText(
         "welcomeTitle",
-        `Welcome to ${name}`
+        company.siteSettings?.welcomeTitle || `Welcome to ${name}`
     );
 
     /*

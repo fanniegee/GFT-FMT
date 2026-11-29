@@ -19,7 +19,7 @@ const decimal = (n) => `${n / 100n}.${String(n % 100n).padStart(2, "0")}`;
 const image = z
   .string()
   .regex(
-    /^(?:\/api\/pitstop\/images\/[a-f0-9-]{36}|assets\/[a-zA-Z0-9_./-]+\.(?:svg|png|jpg|jpeg|webp))$/,
+    /^(?:\/api\/(?:pitstop\/images|company-site-images)\/[a-f0-9-]{36}|assets\/[a-zA-Z0-9_./-]+\.(?:svg|png|jpg|jpeg|webp))$/,
   )
   .refine((s) => !s.includes(".."));
 const productInput = z
@@ -57,7 +57,7 @@ const settingsInput = z
               .max(2000)
               .refine(
                 (value) =>
-                  (/^(?:assets\/[a-zA-Z0-9_./-]+\.(?:jpg|jpeg|png|webp|mp4|webm)|\/api\/pitstop\/images\/[a-f0-9-]{36})$/.test(
+                  (/^(?:assets\/[a-zA-Z0-9_./-]+\.(?:jpg|jpeg|png|webp|mp4|webm)|\/api\/(?:pitstop\/images|company-site-images)\/[a-f0-9-]{36})$/.test(
                     value,
                   ) &&
                     !value.includes("..")) ||

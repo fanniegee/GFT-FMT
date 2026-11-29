@@ -349,16 +349,7 @@
             "%";
     }
     $("profilePanel").hidden = line() !== "MANAGEMENT";
-    if (!$("profilePanel").hidden) {
-      const { profile } = await api(path() + "/profile");
-      $("profileForm").hidden = !profile;
-      $("profileNote").textContent = profile
-        ? ""
-        : "Link this company to the official catalogue to edit its public profile.";
-      if (profile)
-        for (const key of ["info", "description", "color", "logo"])
-          $("profileForm").elements[key].value = profile[key];
-    }
+    if (!$("profilePanel").hidden) {$("profileForm").hidden=true;const link=document.createElement('a');link.href='companies-settings.html?company='+encodeURIComponent(company.public_id||'');link.textContent='Open Companies settings →';$("profileNote").replaceChildren(link);}
     $("ledgerPanel").hidden = !["ACCOUNTING", "FINANCE"].includes(line());
     if (!$("ledgerPanel").hidden) {
       const funds = await api(path() + "/ledger?line=" + line());

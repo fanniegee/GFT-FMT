@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  if (new URLSearchParams(location.search).get("id") !== "2") return;
+  const companyId=document.currentScript?.dataset.company||new URLSearchParams(location.search).get("id");if(!companyId)return;
   const node = (tag, text, cls) => {
     const n = document.createElement(tag);
     if (text) n.textContent = text;
@@ -54,7 +54,7 @@
       el.defaultMuted = true;
       el.playsInline = true;
       el.preload = "none";
-      el.setAttribute("aria-label", item.caption || "Food preparation");
+      el.setAttribute("aria-label", item.caption || "Company showcase video");
       el.src = url;
       el.addEventListener(
         "error",
@@ -66,7 +66,7 @@
       );
     } else {
       el.src = url;
-      el.alt = item.caption || "Food reference photograph";
+      el.alt = item.caption || "Company showcase image";
     }
     stage.replaceChildren(el);
     caption.textContent = item.caption || "";
@@ -153,7 +153,7 @@
         return card;
       }),
     );
-    if (!document.getElementById("pitstopOfferLinks")) {
+    if (companyId === "2" && !document.getElementById("pitstopOfferLinks")) {
       const links = node("p");
       links.id = "pitstopOfferLinks";
       for (const [label, href] of [
@@ -182,11 +182,12 @@
   };
   let folderSlides=[];
   function mergeSlides(managed,folder){const seen=new Set();return [...(managed||[]),...folder].filter(item=>{let url=safe(item.src);if(!url)return false;const key=new URL(url);if(key.origin===location.origin){key.pathname=key.pathname.replace('/public-gallery/gpg-slides/','/assets/GPG-Slides/');if(["/assets/pitstop-dining.jpg","/assets/pitstop-drinks.jpg","/assets/pitstop-breakfast.jpg","/assets/pitstop-grill.mp4","/assets/pitstop-salad.mp4"].includes(key.pathname))key.pathname='/assets/GPG-Slides/'+key.pathname.split('/').pop();}url=key.origin+key.pathname;if(seen.has(url))return false;seen.add(url);return true;});}
-  fetch('/api/public/media-galleries/gpg-slides',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v?.ok)return;folderSlides=v.items.map(item=>({type:item.type,src:item.url,caption:item.name.replace(/\.[^.]+$/,'').replace(/^[0-9]+[-_ ]*/, '').replace(/[-_]+/g,' ')}));if(state){state={...state,welcomeMedia:mergeSlides(state.welcomeMedia,folderSlides)};mount(state);}}).catch(()=>{});
-  fetch("/api/pitstop/public", { cache: "no-store" })
+  if(companyId==='2')fetch('/api/public/media-galleries/gpg-slides',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v?.ok)return;folderSlides=v.items.map(item=>({type:item.type,src:item.url,caption:item.name.replace(/\.[^.]+$/,'').replace(/^[0-9]+[-_ ]*/, '').replace(/[-_]+/g,' ')}));if(state){state={...state,welcomeMedia:mergeSlides(state.welcomeMedia,folderSlides)};mount(state);}}).catch(()=>{});
+  fetch(companyId === "2" ? "/api/pitstop/public" : "/api/public/company-sites/"+encodeURIComponent(companyId), { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
     .then((v) => {
-      if (!v?.ok) return;
+      if (!v?.ok || (companyId!=="2" && !v.configured)) return;
+      if(companyId!=="2"&&!v.settings.welcomeMedia.length&&v.settings.featureImage)v.settings.welcomeMedia=[{type:"image",src:v.settings.featureImage,caption:""}];
       state = {...v.settings,welcomeMedia:mergeSlides(v.settings.welcomeMedia,folderSlides)};
       mount(state);
       const d = document.getElementById("compDesc");

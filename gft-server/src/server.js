@@ -1,3 +1,4 @@
+import { installCompanySites } from './company-sites.js';
 import { installCompanyEmployment } from './company-employment.js';
 import { installCompanyOffices } from './company-offices.js';
 import {installCompanyAppOrigins} from './company-app-origins.js';
@@ -116,6 +117,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
+  '/companies-settings.html','/companies-settings-client.js','/companies-settings-link.js','/company-site-contacts.js',
   '/company-office.html','/company-office.css','/company-office-client.js','/company-office-link.js',
   '/company-employment.html','/company-employment-client.js','/company-employment-link.js',
   '/pitstop-store.html','/pitstop-manage.html','/pitstop.css','/pitstop-store-client.js','/pitstop-manage-client.js','/pitstop-company-client.js','/pitstop-management-link.js','/pitstop-showcase.js',
@@ -7998,7 +8000,8 @@ app.get('/api/spotlight/health', async (_req, res) => {
 
 
 const companyOffices=installCompanyOffices(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCookie,createPasswordHash,verifyPassword});
-installPitstopStore(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCookie,getCompanyManager:req=>companyOffices.getCompanyManager(req,'2')});
+const pitstopStore=installPitstopStore(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCookie,getCompanyManager:req=>companyOffices.getCompanyManager(req,'2')});
+installCompanySites(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getStaff:companyOffices.getStaff,ensurePitstop:pitstopStore.ensureSchema});
 installGptsExchangeRates(app, { query });
 gptsCustomers.installApi(app);
 const gptsPaymentFoundation=installGptsPayments(app, { query, withTransaction, getBeneficiary: getAuthenticatedBeneficiary, getAdmin: getAuthenticatedAdmin,

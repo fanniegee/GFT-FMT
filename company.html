@@ -475,6 +475,7 @@ body{
 <link rel="stylesheet" href="pitstop.css">
 <script src="pitstop-company-client.js" defer></script>
 <script src="pitstop-showcase.js" defer></script>
+<script src="company-site-contacts.js" defer></script>
 </head>
 
 <body>
@@ -846,6 +847,7 @@ function isSafeImageSource(value){
         source.startsWith("./assets/") ||
         source.startsWith("../assets/") ||
         source.startsWith("https://") ||
+        /^\/api\/company-site-images\/[a-f0-9-]{36}$/i.test(source) ||
         source.startsWith("data:image/")
     );
 }
@@ -1117,7 +1119,7 @@ function setupWelcome(company){
 
     setText(
         "welcomeTitle",
-        `Welcome to ${name}`
+        company.siteSettings?.welcomeTitle || `Welcome to ${name}`
     );
 
     /*
@@ -1126,7 +1128,7 @@ function setupWelcome(company){
     */
     setText(
         "welcomeText",
-        `Welcome to ${name}, a company within the Guvaza Family Trust. Explore our profile, what we offer, and the activities represented in our gallery.`
+        company.siteSettings?.welcomeText || `Welcome to ${name}, a company within the Guvaza Family Trust. Explore our profile, what we offer, and the activities represented in our gallery.`
     );
 }
 

@@ -340,7 +340,7 @@ input,select,textarea{background:#0f172a;border:1px solid var(--border);color:#f
 </div>
 </div>
 
-<div class="card" style="margin-top:16px;border-left:4px solid #ec4899">
+<div class="card" id="legacyCompanySiteEditor" hidden style="margin-top:16px;border-left:4px solid #ec4899">
 <h2><span class="mi">business</span> <span class="title-main">Companies Manager - 12 Companies + Banner + Description + Gallery Tagging (NEW v4)</span> <span class="badge ok" id="companyCountBadge">0 Companies</span></h2>
 <p style="font-size:11px;color:var(--muted)">Add banner, description (what company offers), and upload images with tags. This updates companies.html + company.html detail page. Clickable cards.</p>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;background:#020617;padding:12px;border-radius:10px">
@@ -3083,6 +3083,8 @@ loadFounderAdmins();
 <script src="company-contribution-panel.js"></script>
 
 <script>window.addEventListener('load',()=>{if(location.hash==='#gpts-payments')showSec('gptsPayments')});</script>
+<script src="companies-settings-link.js" defer></script>
+<script>window.addEventListener("pageshow",e=>{if(e.persisted)loadServerConfig()});</script>
 <script src="company-office-link.js" defer></script>
 <script src="company-employment-link.js" defer></script>
 <script src="pitstop-management-link.js" defer></script>
