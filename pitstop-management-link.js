@@ -1,6 +1,8 @@
 // The link does not confer authority; every management API checks the session.
 (() => {
+  const overview = document.getElementById("accountsGrid");
   const anchor =
+    overview ||
     document.getElementById("companyContributions") ||
     document.querySelector("main") ||
     document.querySelector(".content");
@@ -19,5 +21,6 @@
   link.textContent = "Open company management →";
   link.style.color = "#ffd19b";
   card.append(title, text, link);
-  anchor.append(card);
+  const employment = overview?.querySelector('a[href="company-employment.html"]')?.closest(".card");
+  if (employment) employment.after(card); else anchor.append(card);
 })();
