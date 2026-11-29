@@ -1,3 +1,4 @@
+import {installCompanyAppOrigins} from './company-app-origins.js';
 import {installPitstopStore} from './pitstop-store.js';
 import { createGptsPaymentEngine } from './gpts-payment-engine.js';
 import { installGptsPaymentOperations } from './gpts-payment-operations.js';
@@ -203,6 +204,7 @@ const publicFiles = [
   '/gpts-app-client.js',
   '/install-app.css',
 ];
+installCompanyAppOrigins(app);
 installDepartmentApps(app, publicRoot);
 app.get('/', (_req, res) => res.sendFile(path.join(publicRoot, 'index.html')));
 installAdminPortalAccess(app, getAuthenticatedAdmin);
@@ -236,7 +238,7 @@ const allowedOrigins = String(
   .map(v => v.trim())
   .filter(Boolean);
 
-allowedOrigins.push('https://library.guvazafamilytrust.com', 'https://clinic.guvazafamilytrust.com');
+allowedOrigins.push('https://gpts.guvazafamilytrust.com','https://gpg.guvazafamilytrust.com','https://library.guvazafamilytrust.com', 'https://clinic.guvazafamilytrust.com');
 
 app.use(helmet());
 
