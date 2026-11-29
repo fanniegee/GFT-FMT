@@ -502,6 +502,7 @@ app.get('/api/beneficiaries/lineage', async (_req, res) => {
 // ------------------------------------------------------------
 
 app.get('/api/config/public', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
   try {
     const result = await query(
       `SELECT config_key, config_value, version, updated_at

@@ -45,8 +45,9 @@
         if (!mount || mount.dataset.rendered === "true") return;
 
         const CFG = getConfig();
-        const contact = CFG.contact || {};
-        const social = Array.isArray(CFG.social) ? Object.fromEntries(CFG.social.map(item => [String(item.platform || '').toLowerCase(), item.url])) : (CFG.social || {});
+        const contact = serverFooterConfig?.contact || {};
+        const savedSocial = serverFooterConfig?.social || {};
+        const social = Array.isArray(savedSocial) ? Object.fromEntries(savedSocial.map(item => [String(item.platform || '').toLowerCase(), item.url])) : savedSocial;
         const year = new Date().getFullYear();
 
         const footer = createEl("footer", "gft-public-footer");
@@ -134,6 +135,13 @@
             );
         }
 
+        const address = safe(contact.address, "");
+        if (address) {
+            const addressLine = createEl("p", "gft-footer-address", address);
+            connect.appendChild(addressLine);
+        }
+        connect.appendChild(makeLink("https://guvazafamilytrust.com/", "guvazafamilytrust.com", "language"));
+
         /* Social links */
         const socialWrap = createEl("div", "gft-footer-social");
 
@@ -203,7 +211,7 @@
     async function boot() {
         renderFooter();
         try {
-            const response = await fetch(configEndpoint, { credentials: 'omit', signal: AbortSignal.timeout(8000) });
+            const response = await fetch(configEndpoint, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(8000) });
             const result = await response.json();
             if (!response.ok || !result.ok || !result.config) return;
             serverFooterConfig = result.config;
@@ -218,6 +226,9 @@
     } else {
         boot();
     }
+
+    window.addEventListener('pageshow', event => { if (event.persisted) boot(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') boot(); });
 
     window.GFT_PUBLIC_FOOTER = {
         render: renderFooter
