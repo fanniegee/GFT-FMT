@@ -780,7 +780,7 @@ function saveCustomConfig(){
 
   return configSaveChain;
 }
-function saveIdentitySettings(){customConfig.name=document.getElementById('setTrustName').value.trim()||customConfig.name;customConfig.tagline=document.getElementById('setTagline').value.trim()||customConfig.tagline;customConfig.email=document.getElementById('setEmail').value.trim()||customConfig.email;customConfig.logo=document.getElementById('setLogo').value.trim()||customConfig.logo;customConfig.footerText=document.getElementById('setFooter').value.trim()||customConfig.footerText;saveCustomConfig();renderSiteSettings();alert('Identity saved!');}
+function saveIdentitySettings(){customConfig.name=document.getElementById('setTrustName').value.trim()||customConfig.name;customConfig.tagline=document.getElementById('setTagline').value.trim()||customConfig.tagline;customConfig.email=document.getElementById('setEmail').value.trim()||customConfig.email;customConfig.contact=customConfig.contact||{};customConfig.contact.email=customConfig.email;customConfig.logo=document.getElementById('setLogo').value.trim()||customConfig.logo;customConfig.footerText=document.getElementById('setFooter').value.trim()||customConfig.footerText;saveCustomConfig();renderSiteSettings();alert('Identity saved!');}
 function saveAboutBannerSettings(){
  customConfig.about=customConfig.about||{};
  let fileInp=document.getElementById('setAboutBannerImageFile');

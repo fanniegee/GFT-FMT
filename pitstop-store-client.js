@@ -414,9 +414,10 @@
   fetch('/api/config/public',{credentials:'omit'}).then(r=>r.ok?r.json():null).then(v=>{
     if(!v?.ok||!v.config?.contact)return;
     const c=v.config.contact, items=[];
+    const email=typeof v.config.email==='string'&&v.config.email.trim()?v.config.email:c.email;
     function add(value,href){if(typeof value!=='string'||!value.trim())return;const el=document.createElement(href?'a':'span');el.textContent=value;if(href)el.href=href;items.push(el);}
     add(c.address);if(typeof c.phone==='string')add(c.phone,'tel:'+c.phone.replace(/[^+0-9]/g,''));
-    if(typeof c.email==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email))add(c.email,'mailto:'+c.email);
+    if(typeof email==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))add(email,'mailto:'+email);
     if(typeof c.whatsapp==='string'&&c.whatsapp.replace(/\D/g,'')){const a=document.createElement('a');a.textContent='WhatsApp';a.href='https://wa.me/'+c.whatsapp.replace(/\D/g,'');items.push(a);}
     if(items.length)mount.replaceChildren(...items);
   }).catch(()=>{});

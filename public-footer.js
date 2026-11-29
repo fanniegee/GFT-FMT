@@ -106,7 +106,7 @@
         const connect = createEl("div", "gft-footer-column");
         connect.appendChild(createEl("h3", "", "Connect"));
 
-        const email = safe(contact.email, "");
+        const email = safe(serverFooterConfig?.email, safe(contact.email, ""));
         const phone = safe(contact.phone, "");
         const whatsapp = safe(contact.whatsapp, "");
 
