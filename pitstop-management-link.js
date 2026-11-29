@@ -8,7 +8,7 @@
   const card = document.createElement("div");
   card.className = "card";
   card.style.cssText =
-    "margin:16px 0;padding:20px;border-left:4px solid #f28a18;background:#183528;color:#fff;border-radius:14px";
+    "margin:16px 0;padding:20px;border-left:4px solid #f28a18;background:#262626;color:#fff;border-radius:14px";
   const title = document.createElement("h2");
   title.textContent = "Guvaza Pitstop Grill";
   const text = document.createElement("p");

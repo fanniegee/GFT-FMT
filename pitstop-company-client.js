@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   if (new URLSearchParams(location.search).get("id") !== "2") return;
+  document.body.classList.add('pitstop-company-theme');
   const section = document.createElement("section");
   section.className = "content pitstop";
   section.id = "pitstopServices";

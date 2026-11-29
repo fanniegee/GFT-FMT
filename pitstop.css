@@ -1,9 +1,9 @@
 :root {
-  --pit-ink: #20251f;
+  --pit-ink: #202020;
   --pit-orange: #f28a18;
-  --pit-green: #234b38;
-  --pit-paper: #fff8ec;
-  --pit-line: #ead9be;
+  --pit-green: #303030;
+  --pit-paper: #f3f3f3;
+  --pit-line: #d6d6d6;
 }
 * {
   box-sizing: border-box;
@@ -26,7 +26,7 @@
   grid-template-columns: 1.1fr 1fr;
   gap: 30px;
   align-items: center;
-  background: #203c2c;
+  background: #202020;
   color: white;
   border-radius: 24px;
   overflow: hidden;
@@ -40,7 +40,7 @@
   border-radius: 18px;
 }
 .pitstop .eyebrow {
-  color: #f8b95e;
+  color: #ffcc24;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 2px;
@@ -68,7 +68,7 @@
   border-radius: 10px;
   padding: 12px 18px;
   background: #f28a18;
-  color: #18251d;
+  color: #161616;
   font:
     700 13px Montserrat,
     Arial,
@@ -81,8 +81,8 @@
   cursor: not-allowed;
 }
 .pitstop .secondary {
-  background: #e8efe8;
-  color: #234b38;
+  background: #e5e5e5;
+  color: #303030;
 }
 .pitstop .pit-grid {
   display: grid;
@@ -105,11 +105,11 @@
   margin: -22px -22px 18px;
 }
 .pitstop .pit-muted {
-  color: #58645b;
+  color: #606060;
   font-size: 13px;
 }
 .pitstop .pit-note {
-  background: #fef0d8;
+  background: #fff0b8;
   border-left: 4px solid #f28a18;
   border-radius: 10px;
   padding: 14px 18px;
@@ -121,10 +121,10 @@
   width: 100%;
   font: inherit;
   padding: 12px;
-  border: 1px solid #c7cfc5;
+  border: 1px solid #bdbdbd;
   border-radius: 9px;
   background: white;
-  color: #203126;
+  color: #262626;
   min-width: 0;
 }
 .pitstop input[type="checkbox"] {
@@ -140,7 +140,7 @@
   min-height: 85px;
 }
 .pitstop fieldset {
-  border: 1px solid #d8dfd5;
+  border: 1px solid #d2d2d2;
   border-radius: 12px;
   padding: 16px;
   margin: 16px 0;
@@ -153,7 +153,7 @@
   margin: 20px 0;
 }
 .pitstop .pit-tabs button[aria-pressed="true"] {
-  background: #234b38;
+  background: #303030;
   color: white;
 }
 .pitstop .price {
@@ -165,7 +165,7 @@
   grid-template-columns: 1fr 70px auto;
   gap: 10px;
   align-items: center;
-  border-bottom: 1px solid #e6e9df;
+  border-bottom: 1px solid #dedede;
   padding: 12px 0;
 }
 .pitstop .pit-cart-row button {
@@ -178,7 +178,7 @@
   align-items: start;
 }
 .pitstop .pit-summary {
-  background: #203c2c;
+  background: #202020;
   color: white;
   padding: 20px;
   border-radius: 16px;
@@ -190,7 +190,7 @@
   display: none !important;
 }
 .pitstop .pit-record {
-  border: 1px solid #d8dfd5;
+  border: 1px solid #d2d2d2;
   padding: 16px;
   border-radius: 12px;
   margin: 14px 0;
@@ -221,12 +221,12 @@
   font-size: 30px;
 }
 .pitstop-app {
-  background: #fff8ec;
+  background: #f3f3f3;
   margin: 0;
 }
 .pitstop-app header {
   background: #fff;
-  border-bottom: 1px solid #ead9be;
+  border-bottom: 1px solid #d6d6d6;
 }
 .pitstop-app header > div,
 .pitstop-app main {
@@ -248,7 +248,7 @@
   padding: 24px;
   text-align: center;
   font-size: 12px;
-  background: #234b38;
+  background: #303030;
   color: white;
 }
 .pitstop-app .pit-steps {
@@ -321,3 +321,19 @@
     height: 230px;
   }
 }
+
+/* Pitstop identity: charcoal, grey, orange and yellow. */
+.pitstop .pit-hero{background:linear-gradient(135deg,#121212,#3c3c3c);border-top:5px solid #ffcc24;border-bottom:4px solid #f28a18}
+.pitstop .pit-card{border-top:3px solid #f28a18}
+.pitstop .pit-summary{border-left:4px solid #ffcc24}
+.pitstop .pit-heading img{padding:0;object-fit:cover;overflow:hidden}
+.pitstop-company-theme{background:#ededed;color:#202020}
+.pitstop-company-theme .banner-wrap{border-bottom-color:#ffcc24}
+.pitstop-company-theme .top-menu{background:#202020;border-bottom:3px solid #f28a18}
+.pitstop-company-theme .top-menu a{color:#f5f5f5}
+.pitstop-company-theme .top-menu a.active{background:#ffcc24;color:#161616;border-color:#f28a18}
+.pitstop-company-theme .header-text{background:linear-gradient(120deg,#fff,#e5e5e5);border-left:5px solid #f28a18}
+.pitstop-company-theme .welcome-card{background:linear-gradient(115deg,#202020,#3c3c3c);border-left:5px solid #ffcc24;color:white}
+.pitstop-company-theme .welcome-title,.pitstop-company-theme .welcome-text{color:#f7f7f7}
+.pitstop-company-theme .card{border-color:#d0d0d0;border-top:3px solid #f28a18}
+.pitstop-company-theme .back-btn{background:#ffcc24;color:#161616}
