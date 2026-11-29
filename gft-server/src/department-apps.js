@@ -13,6 +13,7 @@ export function installDepartmentApps(app, publicRoot) {
     const config=departmentApps[name];
     res.type('application/manifest+json').set('Cache-Control','no-cache').json({
       id:'/apps/'+name, name:config.name, short_name:config.name, description:config.name+' official app',
+      related_applications:[{platform:'webapp',url:'/apps/'+name+'.webmanifest',id:'/apps/'+name}],prefer_related_applications:false,
       start_url:'/'+config.page, scope:'/', display:'standalone', theme_color:config.color, background_color:config.color,
       icons:[192,512].map(size=>({src:name === 'clinic' ? `/api/clinic/public/icon/${size}` : `/assets/${name}-app-${size}.png${name === 'gft' ? '?v=maroon-grey-1' : name === 'pitstop' ? '?v=full-logo-2' : ''}`,sizes:`${size}x${size}`,type:'image/png',purpose:'any'})).concat(name==='pitstop'?[{src:'/assets/pitstop-app-maskable-512.png?v=full-logo-2',sizes:'512x512',type:'image/png',purpose:'maskable'}]:[])
     });
