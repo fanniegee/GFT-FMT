@@ -30,7 +30,9 @@
   const a = document.createElement("a");
   a.textContent = "Open office communications →";
   const count = document.createElement("p");
-  card.append(h, p, a, count);
+  const accountHelp = document.createElement("p");
+  accountHelp.style.fontSize = "12px";
+  card.append(h, p, a, count, accountHelp);
   if (anchor.id === "accountsGrid") anchor.append(card);
   else anchor.prepend(card);
   let running = false,
@@ -53,6 +55,11 @@
       if (v?.actor?.founder)
         p.textContent =
           "Review suggestions and queries submitted by Trust offices, reply and address them, and inspect their reporting history.";
+      if (v?.ok)
+        accountHelp.textContent =
+          context === "trust"
+            ? "Keep Trust Admin / Founder selected to read cases directed to your Trust office, including queries from company offices you supervise. You do not need their company login. Selecting another office checks its separate session and does not switch your account."
+            : "Use your own signed-in office account to view its cases. Switching the office environment checks for a separate session; it does not grant access to another company or your supervisor’s inbox. Follow replies in your sent conversation.";
       card.hidden = !v?.ok;
       card.style.display = v?.ok ? "block" : "none";
       if (v?.ok)
