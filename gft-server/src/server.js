@@ -1,3 +1,4 @@
+import { installTrustBranding } from './trust-branding.js';
 import { installOfficeMessages } from './office-messages.js';
 import { installCompanySites } from './company-sites.js';
 import { installCompanyEmployment } from './company-employment.js';
@@ -118,6 +119,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
+  '/trust-branding-client.js',
   '/office-communications.html','/office-communications-client.js','/office-communications-link.js',
   '/companies-settings.html','/companies-settings-client.js','/companies-settings-link.js','/company-site-contacts.js',
   '/company-office.html','/company-office.css','/company-office-client.js','/company-office-link.js',
@@ -509,6 +511,7 @@ app.get('/api/beneficiaries/lineage', async (_req, res) => {
 // PUBLIC CONFIGURATION API
 // ------------------------------------------------------------
 
+installTrustBranding(app,{query});
 app.get('/api/config/public', async (_req, res) => {
   res.set('Cache-Control', 'no-store');
   try {

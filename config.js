@@ -47,7 +47,7 @@ const TRUST_CONFIG = {
         "contact@guvazafamilytrust.org",
 
     logo:
-        "assets/logo.png",
+        "assets/gf_trust.png",
 
     footerText:
         "© 2026 The Guvaza Family Trust - All Rights Reserved",
