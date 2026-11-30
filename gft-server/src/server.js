@@ -8005,7 +8005,7 @@ app.get('/api/spotlight/health', async (_req, res) => {
 });
 
 
-const companyOffices=installCompanyOffices(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCookie,createPasswordHash,verifyPassword});
+const companyOffices=installCompanyOffices(app,{deliverInvitation:createInvitationDelivery({resend}),query,withTransaction,getAdmin:getAuthenticatedAdmin,getCookie,createPasswordHash,verifyPassword});
 const pitstopStore=installPitstopStore(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCookie,getCompanyManager:req=>companyOffices.getCompanyManager(req,'2')});
 installCompanySites(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getStaff:companyOffices.getStaff,ensurePitstop:pitstopStore.ensureSchema});
 installGptsExchangeRates(app, { query });

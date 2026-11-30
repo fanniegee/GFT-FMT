@@ -76,6 +76,7 @@ export function installCompanyOffices(
     getCookie,
     createPasswordHash,
     verifyPassword,
+    deliverInvitation,
     secure = process.env.NODE_ENV === "production",
   },
 ) {
@@ -92,6 +93,7 @@ export function installCompanyOffices(
     (ready ??= withTransaction(async (c) => {
       await c.query(`CREATE TABLE IF NOT EXISTS company_offices(company_id UUID NOT NULL REFERENCES companies(company_id),line TEXT NOT NULL CHECK(line IN('MANAGEMENT','ACCOUNTING','FINANCE')),PRIMARY KEY(company_id,line));
       CREATE TABLE IF NOT EXISTS company_office_staff(id UUID PRIMARY KEY,company_id UUID NOT NULL,line TEXT NOT NULL,name TEXT NOT NULL,email TEXT NOT NULL,password_hash TEXT,invite_hash TEXT UNIQUE,invite_expires TIMESTAMPTZ,active BOOLEAN NOT NULL DEFAULT TRUE,invited_by TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),FOREIGN KEY(company_id,line) REFERENCES company_offices(company_id,line),UNIQUE(company_id,line,email));
+      ALTER TABLE company_office_staff ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS invitation_delivery JSONB NOT NULL DEFAULT '{}'::jsonb;
       CREATE TABLE IF NOT EXISTS company_office_sessions(token_hash TEXT PRIMARY KEY,staff_id UUID NOT NULL REFERENCES company_office_staff(id),expires_at TIMESTAMPTZ NOT NULL);
       CREATE TABLE IF NOT EXISTS company_office_tasks(id UUID PRIMARY KEY,company_id UUID NOT NULL,line TEXT NOT NULL,assignee UUID NOT NULL REFERENCES company_office_staff(id),title TEXT NOT NULL,instructions TEXT NOT NULL,due_date DATE NOT NULL,status TEXT NOT NULL DEFAULT 'OPEN' CHECK(status IN('OPEN','IN_PROGRESS','SUBMITTED','COMPLETED','RETURNED')),response TEXT NOT NULL DEFAULT '',assigned_by TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),FOREIGN KEY(company_id,line) REFERENCES company_offices(company_id,line));
       CREATE TABLE IF NOT EXISTS company_office_records(id UUID PRIMARY KEY,company_id UUID NOT NULL,line TEXT NOT NULL,request_id UUID NOT NULL,payload_hash TEXT NOT NULL,kind TEXT NOT NULL,title TEXT NOT NULL,currency TEXT,amount NUMERIC(16,2),details JSONB NOT NULL,status TEXT NOT NULL DEFAULT 'SUBMITTED' CHECK(status IN('SUBMITTED','REVIEWED','RETURNED','AUTHORISED','REJECTED')),created_by TEXT NOT NULL,reviewed_by TEXT,review_note TEXT,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),FOREIGN KEY(company_id,line) REFERENCES company_offices(company_id,line),UNIQUE(company_id,created_by,request_id));
@@ -392,12 +394,25 @@ export function installCompanyOffices(
       return { id };
     });
   });
+  async function sendStaffInvitation(companyId, line, staffId, token) {
+    const {rows:[recipient]} = await query('SELECT s.name,s.email,s.phone,c.name AS company_name FROM company_office_staff s JOIN companies c ON c.company_id=s.company_id WHERE s.id=$1 AND s.company_id=$2 AND s.line=$3 AND s.invite_hash=$4', [staffId,companyId,line,digest(token)]);
+    const acceptPath='/company-office.html?company='+companyId+'&line='+line+'#invite='+token;
+    if(!recipient) return {acceptPath,delivery:{email:{status:'FAILED'},whatsapp:{status:'FAILED'}}};
+    let delivery;
+    try {
+      delivery=deliverInvitation ? await deliverInvitation({...recipient,role:OFFICE_LINES[line].title+' · '+recipient.company_name,notes:'',path:acceptPath})
+        : {email:{status:'NOT_CONFIGURED'},whatsapp:{status:recipient.phone?'NOT_CONFIGURED':'NOT_REQUESTED'}};
+    } catch { delivery={email:{status:'FAILED'},whatsapp:{status:'FAILED'}}; }
+    await query('UPDATE company_office_staff SET invitation_delivery=$1::jsonb WHERE id=$2 AND invite_hash=$3', [JSON.stringify(delivery),staffId,digest(token)]);
+    return {acceptPath,delivery,recipient:{name:recipient.name,email:recipient.email,phone:recipient.phone}};
+  }
   route("post", "/companies/:companyId/invites", async (req) => {
     const input = z
         .object({
           line: lineSchema,
           name: text(2, 120),
           email: z.string().trim().email().max(254),
+          phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/).optional(),
         })
         .strict()
         .parse(req.body),
@@ -412,7 +427,7 @@ export function installCompanyOffices(
       await provision(c);
       const sid = randomUUID();
       await c.query(
-        "INSERT INTO company_office_staff(id,company_id,line,name,email,invite_hash,invite_expires,invited_by) VALUES($1,$2,$3,$4,$5,$6,NOW()+INTERVAL '48 hours',$7)",
+        "INSERT INTO company_office_staff(id,company_id,line,name,email,invite_hash,invite_expires,invited_by,phone) VALUES($1,$2,$3,$4,$5,$6,NOW()+INTERVAL '48 hours',$7,$8)",
         [
           sid,
           id,
@@ -421,6 +436,7 @@ export function installCompanyOffices(
           input.email.toLowerCase(),
           digest(token),
           a.id,
+          input.phone || "",
         ],
       );
       await audit(c, a.id, id, input.line, "STAFF_INVITED", {
@@ -429,16 +445,7 @@ export function installCompanyOffices(
       });
       return sid;
     });
-    return {
-      id: saved,
-      acceptPath:
-        "/company-office.html?company=" +
-        id +
-        "&line=" +
-        input.line +
-        "#invite=" +
-        token,
-    };
+    return {id:saved,...await sendStaffInvitation(id,input.line,saved,token)};
   });
   route(
     "post",
@@ -739,7 +746,7 @@ export function installCompanyOffices(
       await withTransaction(async (c) => {
         const row = (
           await c.query(
-            "UPDATE company_office_staff SET invite_hash=$1,invite_expires=NOW()+INTERVAL '48 hours' WHERE id=$2 AND company_id=$3 AND line=$4 AND active AND password_hash IS NULL RETURNING id",
+            "UPDATE company_office_staff SET invitation_delivery='{}'::jsonb,invite_hash=$1,invite_expires=NOW()+INTERVAL '48 hours' WHERE id=$2 AND company_id=$3 AND line=$4 AND active AND password_hash IS NULL RETURNING id",
             [
               digest(token),
               z.string().uuid().parse(req.params.staffId),
@@ -754,15 +761,7 @@ export function installCompanyOffices(
           staffId: row.id,
         });
       });
-      return {
-        acceptPath:
-          "/company-office.html?company=" +
-          id +
-          "&line=" +
-          input.line +
-          "#invite=" +
-          token,
-      };
+      return await sendStaffInvitation(id,input.line,req.params.staffId,token);
     },
   );
   route(
@@ -780,7 +779,7 @@ export function installCompanyOffices(
       await withTransaction(async (c) => {
         const row = (
           await c.query(
-            "UPDATE company_office_staff SET password_hash=NULL,invite_hash=$1,invite_expires=NOW()+INTERVAL '48 hours' WHERE id=$2 AND company_id=$3 AND line=$4 AND active RETURNING id",
+            "UPDATE company_office_staff SET invitation_delivery='{}'::jsonb,password_hash=NULL,invite_hash=$1,invite_expires=NOW()+INTERVAL '48 hours' WHERE id=$2 AND company_id=$3 AND line=$4 AND active RETURNING id",
             [
               digest(token),
               z.string().uuid().parse(req.params.staffId),
@@ -797,15 +796,7 @@ export function installCompanyOffices(
           staffId: row.id,
         });
       });
-      return {
-        acceptPath:
-          "/company-office.html?company=" +
-          id +
-          "&line=" +
-          input.line +
-          "#invite=" +
-          token,
-      };
+      return await sendStaffInvitation(id,input.line,req.params.staffId,token);
     },
   );
   route("post", "/companies/:companyId/tasks", async (req) => {

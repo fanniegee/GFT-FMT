@@ -103,6 +103,15 @@
     input.value = a.href;
     input.setAttribute("aria-label", "Private invitation link");
     $("inviteResult").append(input);
+    const statuses={ACCEPTED:'accepted by the service; receipt not confirmed',FAILED:'failed or not confirmed',NOT_CONFIGURED:'automatic sending not configured',NOT_REQUESTED:'no number saved'};
+    $("inviteResult").append(node('p',`Email: ${statuses[v.delivery?.email?.status]||'not confirmed'}. WhatsApp: ${statuses[v.delivery?.whatsapp?.status]||'not confirmed'}.`));
+    if(v.recipient){
+      const text=`Hello ${v.recipient.name}, accept your private GFT company office invitation within 48 hours and create your own password: ${a.href}`;
+      const drafts=[['Open addressed email draft','mailto:'+encodeURIComponent(v.recipient.email)+'?subject='+encodeURIComponent('GFT company office invitation')+'&body='+encodeURIComponent(text)]];
+      if(v.recipient.phone)drafts.push(['Open addressed WhatsApp message','https://wa.me/'+v.recipient.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(text)]);
+      for(const [title,url] of drafts){const link=node('a',title);link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.style.cssText='display:inline-block;margin:10px';$("inviteResult").append(link);}
+      $("inviteResult").append(node('p','Draft buttons require you to press Send. Use them if automatic sending is unavailable. Reissuing replaces the previous link.'));
+    }
   }
   async function load() {
     const company = context.companies.find((c) => c.company_id === cid());
@@ -512,11 +521,16 @@
   $("refresh").onclick = () => action(load);
   $("inviteForm").onsubmit = (e) => {
     e.preventDefault();
+    const submit=e.target.querySelector('button');
+    if(submit.disabled)return;
+    submit.disabled=true;
     action(async () => {
-      const f = Object.fromEntries(new FormData(e.target));
-      invitationLink(await api(path() + "/invites", { ...f, line: line() }));
-      e.target.reset();
-      await load();
+      try {
+        const f = Object.fromEntries(new FormData(e.target));
+        invitationLink(await api(path() + "/invites", { ...f, line: line() }));
+        e.target.reset();
+        await load();
+      } finally {submit.disabled=false;}
     });
   };
   $("taskForm").onsubmit = (e) => {

@@ -26,3 +26,7 @@ Each channel reports ACCEPTED, NOT_CONFIGURED, FAILED or NOT_REQUESTED. These re
 If automatic sending is unavailable, use the addressed email draft or WhatsApp message buttons and press Send in that application. These contain the same private link. Creating another invitation invalidates the previous link, so share the most recent one. Contact details are stored on the server and are not embedded in the URL.
 
 Verification uses isolated provider fixtures and a temporary PostgreSQL-compatible test database, never real recipients. No live message delivery is claimed by these tests.
+
+## Company offices
+
+The Companies Admin, Accountant and Finance Admin use the same delivery connection in Company Offices → People & invitations. The form includes a WhatsApp number, saved against the company officer. New invitations, reissued invitations and password-reset invitations send to the saved officer email and number, and persist each channel's result. Existing staff without a saved number receive email attempts; WhatsApp is reported as no number saved. Their supervising office can suspend and replace an outdated assignment when necessary. Changing the browser's selected company or office never changes the saved recipient of a reissue or reset. Company-office permissions and one-time activation remain enforced by the server.

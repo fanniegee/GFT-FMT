@@ -119,7 +119,9 @@ test("Company offices: scoped invitations, operations, accounts, finance, tasks 
   const getAdmin = async (req) => admins[req.get("x-admin")] || null;
   const app = express();
   app.use(express.json());
+  const deliveries=[];
   const service = installCompanyOffices(app, {
+    deliverInvitation:async value=>{deliveries.push(value);return {email:{status:'ACCEPTED',providerId:'fixture'},whatsapp:{status:value.phone?'ACCEPTED':'NOT_REQUESTED'}};},
     query,
     withTransaction,
     getAdmin,
@@ -164,7 +166,7 @@ test("Company offices: scoped invitations, operations, accounts, finance, tasks 
   async function invite(line, admin, email) {
     return json(
       scoped(A, "/invites"),
-      { line, name: line + " Officer", email },
+      { line, name: line + " Officer", email, phone:"+263771234567" },
       admin,
     );
   }
@@ -224,6 +226,9 @@ test("Company offices: scoped invitations, operations, accounts, finance, tasks 
         };
         assert.equal((await req(scoped(A, "/invites"), body, "M")).status, 403);
         assert.equal((await req(scoped(A, "/invites"), body, "F")).status, 403);
+        assert.equal(deliveries.length,0);
+        assert.equal((await req(scoped(A,"/invites"),{line:"MANAGEMENT",name:"Bad number",email:"bad@isolated.test",phone:"077123"},"M")).status,400);
+        assert.equal(deliveries.length,0);
         manager = await invite("MANAGEMENT", "M", "manager@isolated.test");
         accountant = await invite(
           "ACCOUNTING",
@@ -231,6 +236,16 @@ test("Company offices: scoped invitations, operations, accounts, finance, tasks 
           "accountant@isolated.test",
         );
         finance = await invite("FINANCE", "N", "finance@isolated.test");
+        assert.equal(deliveries.length,3);
+        for(const invitation of [manager,accountant,finance]){
+          assert.equal(invitation.delivery.email.status,'ACCEPTED');
+          assert.equal(invitation.delivery.whatsapp.status,'ACCEPTED');
+          const saved=(await query('SELECT phone,invitation_delivery FROM company_office_staff WHERE id=$1',[invitation.id])).rows[0];
+          assert.equal(saved.phone,'+263771234567');assert.equal(saved.invitation_delivery.email.status,'ACCEPTED');
+        }
+        assert.equal(deliveries[0].email,'manager@isolated.test');
+        assert.match(deliveries[0].role,/Company Management.*Company A/);
+        assert.equal(deliveries[0].path,manager.acceptPath);
         mc = await acceptLogin(manager, "MANAGEMENT", "manager@isolated.test");
         ac = await acceptLogin(
           accountant,
@@ -850,12 +865,18 @@ test("Company offices: scoped invitations, operations, accounts, finance, tasks 
           ).status,
           400,
         );
+        assert.equal(replacement.delivery.email.status,'ACCEPTED');
+        assert.equal(deliveries.at(-1).email,'expired@isolated.test');
+        assert.equal(deliveries.at(-1).path,replacement.acceptPath);
         await acceptLogin(replacement, "MANAGEMENT", "expired@isolated.test");
         const reset = await json(
           scoped(A, "/staff/" + finance.id + "/reset-password"),
           { line: "FINANCE" },
           "N",
         );
+        assert.equal(reset.delivery.whatsapp.status,'ACCEPTED');
+        assert.equal(deliveries.at(-1).email,'finance@isolated.test');
+        assert.equal(deliveries.at(-1).phone,'+263771234567');
         assert.equal((await req("/me", null, null, fc)).status, 401);
         fc = await acceptLogin(reset, "FINANCE", "finance@isolated.test");
       },
