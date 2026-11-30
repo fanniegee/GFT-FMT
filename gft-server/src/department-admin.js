@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 
 export function installDepartmentAdmin(app, services) {
-  const { query, withTransaction, getAuthenticatedAdmin, getCookie, sha256, createPasswordHash, verifyPassword } = services;
+  const { query, withTransaction, getAuthenticatedAdmin, getCookie, sha256, createPasswordHash, verifyPassword, deliverInvitation } = services;
   const departments = ['tv', 'spotlight', 'library', 'trust'];
   const trustRoles = new Set(['Trustees','Family Council','Lawyer','Witness',"Founder's Executive Assistant",'Accountant','Secretary','Employee','Super Admin','Finance Admin','Companies Admin','Support']);
   const base = '/api/staff-admin/:department';
@@ -21,6 +21,7 @@ export function installDepartmentAdmin(app, services) {
       try {
         schema ??= withTransaction(async client => {
           await client.query("CREATE TABLE IF NOT EXISTS gft_department_staff (id TEXT PRIMARY KEY, department TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL , password_hash TEXT, invite_hash TEXT UNIQUE, invite_expires TIMESTAMPTZ, invited_by TEXT NOT NULL, UNIQUE (department,email)); CREATE TABLE IF NOT EXISTS gft_department_sessions (token_hash TEXT PRIMARY KEY, staff_id TEXT NOT NULL REFERENCES gft_department_staff ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL)");
+          await client.query("ALTER TABLE gft_department_staff ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS invitation_notes TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS invitation_delivery JSONB NOT NULL DEFAULT '{}'::jsonb");
           await client.query("ALTER TABLE gft_department_staff DROP CONSTRAINT IF EXISTS gft_department_staff_role_check");
           await client.query("CREATE TABLE IF NOT EXISTS gft_admin_password_resets (admin_id TEXT PRIMARY KEY REFERENCES gft_admin_accounts(admin_id) ON DELETE CASCADE, token_hash TEXT NOT NULL UNIQUE, expires_at TIMESTAMPTZ NOT NULL)");
         }).catch(error => {
@@ -110,13 +111,24 @@ export function installDepartmentAdmin(app, services) {
     if (department === 'trust' && (await query('SELECT 1 FROM gft_admin_accounts WHERE LOWER(email) = $1', [email])).rows.length) {
       return res.status(409).json({ error: 'A Trust Admin account already exists for this email.' });
     }
+    const phone = String(req.body?.phone || '').trim();
+    const notes = String(req.body?.notes || '').trim();
+    if ((phone && !/^\+[1-9]\d{7,14}$/.test(phone)) || notes.length > 2000 || (department === 'trust' && !phone)) {
+      return res.status(400).json({error:'Enter a WhatsApp number with country code (for example +263...) and notes of at most 2000 characters.'});
+    }
     const invitation = secret();
     const result = await query(
-      "INSERT INTO gft_department_staff (id, department, email, name, role, invite_hash, invite_expires, invited_by) VALUES ($1,$2,$3,$4,$5,$6,NOW() + INTERVAL '48 hours',$7) ON CONFLICT (department,email) DO UPDATE SET name = EXCLUDED.name, role = EXCLUDED.role, invite_hash = EXCLUDED.invite_hash, invite_expires = EXCLUDED.invite_expires, invited_by = EXCLUDED.invited_by WHERE gft_department_staff.password_hash IS NULL AND gft_department_staff.role = EXCLUDED.role RETURNING id",
-      [secret(), department, email, name, role, sha256(invitation), inviter]
+      "INSERT INTO gft_department_staff (id, department, email, name, role, invite_hash, invite_expires, invited_by,phone,invitation_notes,invitation_delivery) VALUES ($1,$2,$3,$4,$5,$6,NOW() + INTERVAL '48 hours',$7,$8,$9,'{}'::jsonb) ON CONFLICT (department,email) DO UPDATE SET name = EXCLUDED.name, role = EXCLUDED.role, invite_hash = EXCLUDED.invite_hash, invite_expires = EXCLUDED.invite_expires, invited_by = EXCLUDED.invited_by, phone = EXCLUDED.phone, invitation_notes = EXCLUDED.invitation_notes, invitation_delivery = '{}'::jsonb WHERE gft_department_staff.password_hash IS NULL AND gft_department_staff.role = EXCLUDED.role RETURNING id",
+      [secret(), department, email, name, role, sha256(invitation), inviter, phone, notes]
     );
     if (!result.rows.length) return res.status(409).json({ error: 'An account or invitation already exists for this email.' });
-    return res.status(201).json({ path: (department === 'trust' ? '/admin.html#invite=' : '/staff-admin.html?department=' + department + '#invite=') + invitation });
+    const path = (department === 'trust' ? '/admin.html#invite=' : '/staff-admin.html?department=' + department + '#invite=') + invitation;
+    let delivery;
+    try { delivery = await deliverInvitation({email,phone,name,role,notes,path}); }
+    catch { delivery = {email:{status:'FAILED'},whatsapp:{status:'FAILED'}}; }
+    await query('UPDATE gft_department_staff SET invitation_delivery=$1::jsonb WHERE id=$2 AND invite_hash=$3',
+      [JSON.stringify(delivery),result.rows[0].id,sha256(invitation)]);
+    return res.status(201).json({ path, delivery });
   });
 
   route('post', '/password-reset', async (req,res,department)=>{
@@ -163,7 +175,7 @@ export function installDepartmentAdmin(app, services) {
         }
       }
       const match = await client.query(
-        'SELECT id, name, email, role FROM gft_department_staff WHERE department = $1 AND invite_hash = $2 AND invite_expires > NOW() AND password_hash IS NULL FOR UPDATE',
+        'SELECT id, name, email, role, phone, invitation_notes FROM gft_department_staff WHERE department = $1 AND invite_hash = $2 AND invite_expires > NOW() AND password_hash IS NULL FOR UPDATE',
         [department, sha256(invitation)]
       );
       if (!match.rows.length) return false;
@@ -172,6 +184,10 @@ export function installDepartmentAdmin(app, services) {
         if (!trustRoles.has(role)) return false;
         await client.query("INSERT INTO gft_admin_accounts (admin_id,name,email,role,permissions,tasks,deployment,password_hash,password_algorithm,status,active,invited_at,activated_at) VALUES ($1,$2,$3,$4,'[]','[]','{\"modules\":[\"dashboard\"],\"permissions\":[]}', $5,'scrypt','ACTIVE',TRUE,NOW(),NOW())",
           [id, name, email, role, await createPasswordHash(password)]);
+        const notes = match.rows[0].invitation_notes;
+        const tasks = notes ? [{id:secret(),title:'Invitation assignment',description:notes,dueDate:'',priority:'Normal',status:'ASSIGNED'}] : [];
+        await client.query('UPDATE gft_admin_accounts SET deployment=$1::jsonb WHERE admin_id=$2',
+          [JSON.stringify({modules:['dashboard'],permissions:[],invitationPhone:match.rows[0].phone,tasks}),id]);
         await client.query('DELETE FROM gft_department_staff WHERE id = $1', [id]);
         return true;
       }

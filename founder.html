@@ -523,7 +523,7 @@ input,select,textarea{background:#0f172a;border:1px solid var(--border);color:#f
 </select>
 <input id="adminTask" placeholder="Task / Notes e.g. Manage Harare region, Bookkeeping, Home site edits" style="grid-column:span 2">
 </div>
-<button class="primary" onclick="addAdminInvite()" style="margin-top:10px;background:#f59e0b;color:#000;width:100%;justify-content:center"><span class="mi">person_add</span> Invite Admin - Server controlled</button>
+<button class="primary" id="sendAdminInvite" onclick="addAdminInvite()" style="margin-top:10px;background:#f59e0b;color:#000;width:100%;justify-content:center"><span class="mi">person_add</span> Invite Admin - Server controlled</button>
 </div>
 <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
 <span class="badge ok" id="adminCountBadge">0 Admins</span>
@@ -2973,17 +2973,30 @@ function renderAdminDeploymentOverrides(admin){
 // are added to server.js.
 
 async function addAdminInvite(){
-  const name = document.getElementById("adminName").value.trim();
-  const email = document.getElementById("adminEmail").value.trim();
-  const role = document.getElementById("adminRole").value;
+  const button=document.getElementById('sendAdminInvite');
+  if(button.disabled)return;
+  const name=document.getElementById('adminName').value.trim();
+  const email=document.getElementById('adminEmail').value.trim();
+  const phone=document.getElementById('adminPhone').value.trim();
+  const notes=document.getElementById('adminTask').value.trim();
+  const role=document.getElementById('adminRole').value;
+  let output=document.getElementById('adminInvitationDelivery');
+  if(!output){output=document.createElement('div');output.id='adminInvitationDelivery';output.setAttribute('role','status');button.after(output);}
+  output.replaceChildren();button.disabled=true;
   try {
-    const response = await fetch("/api/staff-admin/trust/invitations", {
-      method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name,email,role})
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "Unable to create the Trust Admin invitation.");
-    prompt("Share this private link with the invitee. It expires in 48 hours.", new URL(data.path,location.origin).href);
-  } catch (error) { alert(error.message); }
+    const response=await fetch('/api/staff-admin/trust/invitations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,phone,notes,role})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw Error(data.error||'Unable to create the invitation.');
+    const link=new URL(data.path,location.origin).href;
+    const text=`Hello ${name}, you are invited as ${role} at Guvaza Family Trust. Accept your private invitation within 48 hours and create your own password: ${link}`;
+    const statuses={ACCEPTED:'accepted by the messaging service; receipt is not confirmed',NOT_CONFIGURED:'automatic sending is not configured',FAILED:'sending failed or could not be confirmed',NOT_REQUESTED:'no recipient provided'};
+    const p=document.createElement('p');p.textContent=`Invitation created. Email: ${statuses[data.delivery?.email?.status]||'not confirmed'}. WhatsApp: ${statuses[data.delivery?.whatsapp?.status]||'not confirmed'}.`;output.append(p);
+    const input=document.createElement('input');input.readOnly=true;input.value=link;input.setAttribute('aria-label','Private invitation link');output.append(input);
+    for(const [label,url] of [['Open addressed email draft','mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent('Your GFT Admin invitation')+'&body='+encodeURIComponent(text)],['Open addressed WhatsApp message','https://wa.me/'+phone.replace(/\D/g,'')+'?text='+encodeURIComponent(text)]]){
+      const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:inline-block;margin:10px;padding:10px;color:#fde68a';output.append(a);
+    }
+    const note=document.createElement('p');note.textContent='Draft buttons require you to press Send. Use them if automatic delivery is unavailable. Creating another invitation replaces the previous link. The recipient sets their own password; contact details are saved securely and are not included in the link.';output.append(note);
+  }catch(error){output.textContent=error.message;}finally{button.disabled=false;}
 }
 async function resetAdminPw(){
   const admin=admins[document.getElementById('controlAdminSelect').value];

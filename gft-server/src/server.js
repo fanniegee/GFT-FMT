@@ -1,3 +1,4 @@
+import { createInvitationDelivery } from './invitation-delivery.js';
 import { installTrustBranding } from './trust-branding.js';
 import { installOfficeMessages } from './office-messages.js';
 import { installCompanySites } from './company-sites.js';
@@ -8034,6 +8035,7 @@ const beneficiaryTransfers = installBeneficiaryTransfers(app, {
 installPayoutAccounting(app, {withTransaction,requireAdmin,ensureTransfers:beneficiaryTransfers.ensureSchema});
 
 installDepartmentAdmin(app, {
+  deliverInvitation: createInvitationDelivery({resend}),
   query, withTransaction, getAuthenticatedAdmin, getCookie, sha256,
   createPasswordHash, verifyPassword
 });
