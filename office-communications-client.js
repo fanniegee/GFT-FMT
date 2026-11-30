@@ -386,6 +386,17 @@
       throw Error("Choose a valid office environment.");
     me = await api("/me");
     $("workspace").hidden = false;
+    $("roleInboxGuide").textContent = me.actor.founder
+      ? "Your inbox receives submissions from Trust admins, including Trust Super Admin, and cases escalated through the office hierarchy. Open a conversation to review it, reply and address it."
+      : me.actor.central
+        ? "As Trust Super Admin, you receive submissions from other Trust admins and cases escalated to central review. Your own submissions go to Founder only."
+        : context === "trust"
+          ? "Your inbox contains your own submissions and queries sent by offices you supervise. You can reply to your team or escalate a received case to your supervising office. Your own submissions go to Founder and are also received by Trust Super Admin."
+          : "Your inbox contains your own submissions and cases directed to you by offices you supervise. Your submissions go to " +
+            me.destination.label +
+            ". Open your sent case to read replies and follow its escalation history.";
+    $("founderInboxGuide").hidden = !me.actor.founder;
+
     $("composeForm").closest("section").hidden = me.actor.founder;
     $("identity").textContent = me.actor.name + " · " + me.actor.office;
     $("destination").textContent =

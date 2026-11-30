@@ -55,6 +55,42 @@
         ><button id="refresh" type="button">Refresh inbox</button>
       </section>
       <div id="workspace" hidden>
+        <section class="panel" aria-labelledby="inboxGuideTitle">
+          <p class="eyebrow">HELP FOR YOUR SIGNED-IN OFFICE</p>
+          <h2 id="inboxGuideTitle">How to view and answer your queries</h2>
+          <p id="roleInboxGuide"></p>
+          <ol>
+            <li>Go to <a href="#inbox">Inbox &amp; sent cases</a> below.</li>
+            <li>
+              Under <strong>Show</strong>, choose
+              <strong>Awaiting my office</strong> for incoming open cases, or
+              <strong>All cases</strong> to include your submissions and
+              previous conversations.
+            </li>
+            <li>
+              Click <strong>Refresh inbox</strong>, then
+              <strong>Open conversation</strong> on a case.
+            </li>
+            <li>
+              Read the conversation and reporting route. Use
+              <strong>Send reply</strong> to respond. Status and escalation
+              buttons appear according to your authority for that case.
+            </li>
+          </ol>
+          <p id="founderInboxGuide" class="note" hidden>
+            As Founder, tick
+            <strong>Include un-escalated office cases</strong> in the inbox to
+            inspect cases still with supervising offices. Leave it unticked to
+            focus on cases submitted or escalated to your central inbox.
+          </p>
+          <p class="note">
+            A zero count means no cases were returned for the current view. Try
+            <strong>All cases</strong>, clear the search box and refresh. Use
+            <strong>Load older cases</strong> when available. The
+            office-environment dropdown selects your existing signed-in office
+            session; it does not open another person’s account or inbox.
+          </p>
+        </section>
         <div class="stats">
           <article>
             <span>Unread cases</span><strong id="unreadCount">0</strong>
