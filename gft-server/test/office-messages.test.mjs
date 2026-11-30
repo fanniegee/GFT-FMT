@@ -231,6 +231,103 @@ test("Office suggestions and queries: hierarchy, permissions, persistence and sa
       },
     );
     await t.test(
+      "Trust Super Admin submits only to Founder and receives other Trust Admin cases",
+      async () => {
+        await query(
+          "INSERT INTO gft_admin_accounts(admin_id,name,role) VALUES('MAIN2','Second main office','Super Admin')",
+        );
+        const created = await create(
+          "trust",
+          { trust: "MAIN" },
+          payload("Super Admin query to Founder"),
+        );
+        assert.equal(
+          (await view("trust", created.id, { trust: "F" })).ticket
+            .current_target,
+          "FOUNDER",
+        );
+        assert.equal(
+          (
+            await req("trust", "/tickets/" + created.id, null, {
+              trust: "MAIN2",
+            })
+          ).status,
+          403,
+        );
+        assert.ok(
+          !(await list("trust", { trust: "MAIN2" })).tickets.some(
+            (t) => t.id === created.id,
+          ),
+        );
+        assert.equal(
+          (
+            await req(
+              "trust",
+              "/tickets/" + created.id + "/recover",
+              {
+                requestId: randomUUID(),
+                version: 1,
+                reason: "Cannot broaden a private Super Admin submission",
+              },
+              { trust: "F" },
+            )
+          ).status,
+          409,
+        );
+        await query(
+          "UPDATE office_message_tickets SET current_target='CENTRAL' WHERE id=$1",
+          [created.id],
+        );
+        await query(
+          "INSERT INTO office_message_participants VALUES($1,'CENTRAL') ON CONFLICT DO NOTHING",
+          [created.id],
+        );
+        assert.equal(
+          (
+            await req("trust", "/tickets/" + created.id, null, {
+              trust: "MAIN2",
+            })
+          ).status,
+          403,
+        );
+        assert.equal(
+          (await view("trust", created.id, { trust: "F" })).ticket
+            .current_target,
+          "FOUNDER",
+        );
+        const ordinary = await create(
+          "trust",
+          { trust: "LAW" },
+          payload("Trust Admin query"),
+        );
+        assert.equal(
+          (await view("trust", ordinary.id, { trust: "MAIN" })).ticket
+            .current_target,
+          "CENTRAL",
+        );
+        assert.equal(
+          (await view("trust", ordinary.id, { trust: "F" })).ticket
+            .current_target,
+          "CENTRAL",
+        );
+        assert.equal(
+          (await req("trust", "/tickets", payload(), { trust: "F" })).status,
+          403,
+        );
+        await query(
+          "UPDATE gft_admin_accounts SET deployment='{\"permissions\":[\"communications:manage\"]}' WHERE admin_id='OTHER'",
+        );
+        assert.equal(
+          (
+            await req("trust", "/tickets/" + ordinary.id, null, {
+              trust: "OTHER",
+            })
+          ).status,
+          403,
+        );
+      },
+    );
+    await t.test(
       "Company submissions go only to their actual supervising head before escalation",
       async () => {
         companyCase = (await create("company", { company: manager })).id;

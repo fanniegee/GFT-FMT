@@ -57,10 +57,7 @@ export function installOfficeMessages(
       office: founder ? "Founder" : row.role,
       top: true,
       founder,
-      central:
-        founder ||
-        row.role === "Super Admin" ||
-        row.deployment?.permissions?.includes("communications:manage"),
+      central: founder || row.role === "Super Admin",
     };
   }
   function departmental(row) {
@@ -171,8 +168,14 @@ export function installOfficeMessages(
     return trust(row);
   }
   async function parent(a, run = query) {
+    if (a.kind === "trust" && a.office === "Super Admin")
+      return { key: "FOUNDER", label: "Founder", issue: "" };
     if (a.top)
-      return { key: "CENTRAL", label: "Main Admin & Founder", issue: "" };
+      return {
+        key: "CENTRAL",
+        label: "Founder & Trust Super Admin",
+        issue: "",
+      };
     let p;
     if (a.kind === "company") p = await trustParent(a.invitedBy, run);
     if (a.kind === "department") {
@@ -204,12 +207,16 @@ export function installOfficeMessages(
     if (!p || p.key === a.key)
       return {
         key: "CENTRAL",
-        label: "Main Admin & Founder",
+        label: "Founder & Trust Super Admin",
         issue:
           "Recorded supervising office is unavailable or invalid; central routing review required.",
       };
     if (p.founder)
-      return { key: "CENTRAL", label: "Main Admin & Founder", issue: "" };
+      return {
+        key: "CENTRAL",
+        label: "Founder & Trust Super Admin",
+        issue: "",
+      };
     return { key: p.key, label: p.name + " · " + p.office, issue: "" };
   }
   const audit = (c, a, id, action, details = {}) =>
@@ -228,8 +235,17 @@ export function installOfficeMessages(
       "INSERT INTO office_message_participants VALUES($1,$2) ON CONFLICT DO NOTHING",
       [id, key],
     );
+  const present = (t) =>
+    t.current_target === "CENTRAL" && t.creator.office === "Super Admin"
+      ? { ...t, current_target: "FOUNDER", target_label: "Founder" }
+      : t;
+  const groups = (a) =>
+    a.founder ? ["CENTRAL", "FOUNDER"] : a.central ? ["CENTRAL"] : [];
   const recipient = (a, t) =>
-    t.current_target === a.key || (t.current_target === "CENTRAL" && a.central);
+    t.current_target === a.key ||
+    (t.current_target === "FOUNDER" && a.founder) ||
+    (t.current_target === "CENTRAL" &&
+      (a.founder || (a.central && t.creator.office !== "Super Admin")));
   async function ticket(c, a, id, lock = false) {
     const row = (
       await c.query(
@@ -243,12 +259,16 @@ export function installOfficeMessages(
       a.founder ||
       (
         await c.query(
-          "SELECT 1 FROM office_message_participants WHERE ticket_id=$1 AND (actor_key=$2 OR ($3::boolean AND actor_key='CENTRAL'))",
-          [id, a.key, Boolean(a.central)],
+          "SELECT 1 FROM office_message_participants WHERE ticket_id=$1 AND (actor_key=$2 OR actor_key=ANY($3::text[]))",
+          [
+            id,
+            a.key,
+            row.creator.office === "Super Admin" && !a.founder ? [] : groups(a),
+          ],
         )
       ).rows.length;
     if (!visible) fail(403, "This case belongs to another office.");
-    return row;
+    return present(row);
   }
   async function mutate(a, input, action, fn) {
     return withTransaction(async (c) => {
@@ -318,8 +338,8 @@ export function installOfficeMessages(
   route("get", "/me", async (req, a) => {
     const unread = (
       await query(
-        "SELECT COUNT(*)::int AS count FROM office_message_tickets t LEFT JOIN office_message_reads r ON r.ticket_id=t.id AND r.actor_key=$1 WHERE COALESCE(r.version,0)<t.version AND EXISTS(SELECT 1 FROM office_message_participants p WHERE p.ticket_id=t.id AND (p.actor_key=$1 OR ($2::boolean AND p.actor_key='CENTRAL')))",
-        [a.key, Boolean(a.central)],
+        "SELECT COUNT(*)::int AS count FROM office_message_tickets t LEFT JOIN office_message_reads r ON r.ticket_id=t.id AND r.actor_key=$1 WHERE COALESCE(r.version,0)<t.version AND EXISTS(SELECT 1 FROM office_message_participants p WHERE p.ticket_id=t.id AND (p.actor_key=$1 OR (p.actor_key=ANY($2::text[]) AND (t.creator->>'office'<>'Super Admin' OR 'FOUNDER'=ANY($2::text[])))))",
+        [a.key, groups(a)],
       )
     ).rows[0].count;
     return {
@@ -345,21 +365,27 @@ export function installOfficeMessages(
         .parse(req.query.limit || 100);
     const rows = (
       await query(
-        "SELECT t.*,COALESCE(r.version,0)<t.version AS unread FROM office_message_tickets t LEFT JOIN office_message_reads r ON r.ticket_id=t.id AND r.actor_key=$1 WHERE $2::boolean OR EXISTS(SELECT 1 FROM office_message_participants p WHERE p.ticket_id=t.id AND (p.actor_key=$1 OR ($3::boolean AND p.actor_key='CENTRAL'))) ORDER BY t.updated_at DESC,t.id DESC LIMIT $4 OFFSET $5",
-        [a.key, oversight, Boolean(a.central), limit, offset],
+        "SELECT t.*,COALESCE(r.version,0)<t.version AS unread FROM office_message_tickets t LEFT JOIN office_message_reads r ON r.ticket_id=t.id AND r.actor_key=$1 WHERE $2::boolean OR EXISTS(SELECT 1 FROM office_message_participants p WHERE p.ticket_id=t.id AND (p.actor_key=$1 OR (p.actor_key=ANY($3::text[]) AND (t.creator->>'office'<>'Super Admin' OR 'FOUNDER'=ANY($3::text[]))))) ORDER BY t.updated_at DESC,t.id DESC LIMIT $4 OFFSET $5",
+        [a.key, oversight, groups(a), limit, offset],
       )
     ).rows;
     return {
       tickets: rows.map((t) => ({
-        ...t,
+        ...present(t),
         canManage: recipient(a, t),
-        canEscalate: recipient(a, t) && t.current_target !== "CENTRAL",
+        canEscalate:
+          recipient(a, t) && !["CENTRAL", "FOUNDER"].includes(t.current_target),
         mine: t.creator_key === a.key,
       })),
       nextOffset: rows.length === limit ? offset + limit : null,
     };
   });
   route("post", "/tickets", async (req, a) => {
+    if (a.founder)
+      fail(
+        403,
+        "Founder reviews and addresses submitted cases; the Founder does not submit office queries.",
+      );
     const input = z
       .object({
         requestId: z.string().uuid(),
@@ -449,7 +475,9 @@ export function installOfficeMessages(
         routes,
         events,
         canManage: recipient(a, row),
-        canEscalate: recipient(a, row) && row.current_target !== "CENTRAL",
+        canEscalate:
+          recipient(a, row) &&
+          !["CENTRAL", "FOUNDER"].includes(row.current_target),
         mine: row.creator_key === a.key,
       };
     }),
@@ -500,7 +528,10 @@ export function installOfficeMessages(
       id = z.string().uuid().parse(req.params.id);
     return mutate(a, { ...input, ticketId: id }, "ESCALATE", async (c) => {
       const row = await ticket(c, a, id, true);
-      if (!recipient(a, row) || row.current_target === "CENTRAL")
+      if (
+        !recipient(a, row) ||
+        ["CENTRAL", "FOUNDER"].includes(row.current_target)
+      )
         fail(
           403,
           "Only the receiving office can escalate to its supervising office.",
@@ -517,7 +548,7 @@ export function installOfficeMessages(
       if (previous.some((r) => r.to_key === target.key)) {
         target = {
           key: "CENTRAL",
-          label: "Main Admin & Founder",
+          label: "Founder & Trust Super Admin",
           issue: "Reporting loop detected; central routing review required.",
         };
       }
@@ -615,7 +646,7 @@ export function installOfficeMessages(
       if (
         row.version !== input.version ||
         row.status === "CLOSED" ||
-        row.current_target === "CENTRAL"
+        ["CENTRAL", "FOUNDER"].includes(row.current_target)
       )
         fail(
           409,
@@ -629,7 +660,7 @@ export function installOfficeMessages(
         )
       ).rows[0].step;
       await c.query(
-        "INSERT INTO office_message_routes(ticket_id,step,from_key,to_key,to_label,reason,actor) VALUES($1,$2,$3,'CENTRAL','Main Admin & Founder',$4,$5::jsonb)",
+        "INSERT INTO office_message_routes(ticket_id,step,from_key,to_key,to_label,reason,actor) VALUES($1,$2,$3,'CENTRAL','Founder & Trust Super Admin',$4,$5::jsonb)",
         [
           id,
           step,
@@ -639,7 +670,7 @@ export function installOfficeMessages(
         ],
       );
       await c.query(
-        "UPDATE office_message_tickets SET current_target='CENTRAL',target_label='Main Admin & Founder',status='OPEN',version=version+1,updated_at=NOW() WHERE id=$1",
+        "UPDATE office_message_tickets SET current_target='CENTRAL',target_label='Founder & Trust Super Admin',status='OPEN',version=version+1,updated_at=NOW() WHERE id=$1",
         [id],
       );
       await audit(c, a, id, "RECOVERED_TO_CENTRAL", {

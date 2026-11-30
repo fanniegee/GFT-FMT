@@ -238,7 +238,7 @@
       );
     if (
       me.actor.founder &&
-      detail.ticket.current_target !== "CENTRAL" &&
+      !["CENTRAL", "FOUNDER"].includes(detail.ticket.current_target) &&
       detail.ticket.status !== "CLOSED"
     )
       button($("caseActions"), "Bring to Main Admin & Founder", async () => {
@@ -386,6 +386,7 @@
       throw Error("Choose a valid office environment.");
     me = await api("/me");
     $("workspace").hidden = false;
+    $("composeForm").closest("section").hidden = me.actor.founder;
     $("identity").textContent = me.actor.name + " · " + me.actor.office;
     $("destination").textContent =
       "Your submissions go to: " + me.destination.label;

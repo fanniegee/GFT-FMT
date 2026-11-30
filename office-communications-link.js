@@ -50,6 +50,9 @@
         : "/api/office-messages/" + context;
       const r = await fetch(root + "/me", { cache: "no-store" }),
         v = r.ok ? await r.json() : null;
+      if (v?.actor?.founder)
+        p.textContent =
+          "Review suggestions and queries submitted by Trust offices, reply and address them, and inspect their reporting history.";
       card.hidden = !v?.ok;
       card.style.display = v?.ok ? "block" : "none";
       if (v?.ok)

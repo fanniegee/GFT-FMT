@@ -4,11 +4,11 @@ Open **Office suggestions & queries** on Founder, Trust Admin, Company Offices, 
 
 ## Who participates
 
-- Every active Trust Admin role except Employee can submit to Main Admin & Founder.
+- All direct Trust Admins except Employee submit to Founder. Trust Super Admin also receives the submissions from other Trust Admins. Trust Super Admin’s own submissions go only to Founder and remain private from other Super Admin accounts.
 - Clinic Super Admin, TV Super Admin, Spotlight Super Admin and Library Super Admin submit to Main Admin & Founder.
 - Company Management, Accounting and Finance office accounts submit to the Trust officer who invited their office account.
 - Subordinate department and Clinic staff submit to their recorded inviting supervisor. The receiving office can escalate to its own supervisor, until the case reaches the central queue.
-- Main Admin recipients are active Trust Super Admin accounts, plus any eligible Trust Admin explicitly deployed with `communications:manage`. Founder is always a central recipient.
+- Only Founder and active Trust Super Admin accounts receive central cases. A communications permission alone does not give another Trust role central case access. Founder reviews and addresses submissions; Founder does not originate office queries.
 - Ordinary company employment records, beneficiary accounts, Library readers, Spotlight creators and patients do not acquire office access through this feature. The excluded Trust Employee role cannot read or post cases, even if it has unrelated permissions.
 
 ## Case workflow
