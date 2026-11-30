@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>GFT · Office Suggestions &amp; Queries</title>
+    <link rel="stylesheet" href="typography.css" />
+    <link rel="stylesheet" href="company-office.css" />
+    <script src="office-communications-client.js" defer></script>
+    <style>
+      .office-communications form,
+      .office-communications label,
+      .office-communications input,
+      .office-communications select,
+      .office-communications textarea,
+      .office-communications button {
+        font-family: Montserrat, Arial, sans-serif;
+      }
+    </style>
+  </head>
+  <body class="office-communications">
+    <header>
+      <a class="brand" href="https://guvazafamilytrust.com"
+        ><img src="assets/logo.png" alt="GFT" /><span
+          >GFT<small>OFFICE COMMUNICATIONS</small></span
+        ></a
+      >
+      <nav>
+        <a id="returnLink" href="admin.html">Return to my office</a
+        ><a href="https://guvazafamilytrust.com">GFT Home</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <p class="eyebrow">SUGGEST · ASK · RESPOND · ESCALATE</p>
+        <h1>Give your office<br />a clear way forward.</h1>
+        <p id="identity">
+          Platform development suggestions and office queries, with a permanent
+          reporting trail.
+        </p>
+      </section>
+      <p id="status" role="status" aria-live="polite"></p>
+      <section class="panel selectors">
+        <label
+          >Signed-in office environment<select id="officeSelect">
+            <option value="trust">Trust Admin / Founder</option>
+            <option value="company">Company offices</option>
+            <option value="clinic">Clinic staff</option>
+            <option value="tv">GFT-TV Admin</option>
+            <option value="spotlight">Spotlight Studio Admin</option>
+            <option value="library">Library Admin</option>
+          </select></label
+        ><a id="signInLink" href="admin.html">Sign in to this office</a
+        ><button id="refresh" type="button">Refresh inbox</button>
+      </section>
+      <div id="workspace" hidden>
+        <div class="stats">
+          <article>
+            <span>Unread cases</span><strong id="unreadCount">0</strong>
+          </article>
+          <article>
+            <span>Loaded cases</span><strong id="caseCount">0</strong>
+          </article>
+          <article>
+            <span>Open cases in this view</span
+            ><strong id="openCount">0</strong>
+          </article>
+        </div>
+        <section class="panel">
+          <p class="eyebrow">A PERSISTENT CHANNEL</p>
+          <h2>Send a suggestion or query</h2>
+          <p id="destination"></p>
+          <p id="routingIssue" class="note" hidden></p>
+          <form id="composeForm" class="grid">
+            <label
+              >Type<select name="category">
+                <option value="DEVELOPMENT_SUGGESTION">
+                  Platform development suggestion
+                </option>
+                <option value="OFFICE_QUERY">Office query</option>
+              </select></label
+            ><label
+              >Priority<select name="priority">
+                <option>NORMAL</option>
+                <option>IMPORTANT</option>
+                <option>URGENT</option>
+              </select></label
+            ><label class="wide"
+              >Subject<input
+                name="subject"
+                minlength="3"
+                maxlength="180"
+                required /></label
+            ><label class="wide"
+              >Suggestion / query<textarea
+                name="body"
+                minlength="10"
+                maxlength="10000"
+                required
+                placeholder="Explain the issue or proposed improvement, its impact on your office, and the outcome you would like."
+              ></textarea></label
+            ><label class="wide"
+              >Supporting reference, if needed<input
+                name="reference"
+                maxlength="1000"
+                placeholder="Refer to controlled records instead of including private records or credentials." /></label
+            ><button id="send">Submit to my supervising office</button>
+          </form>
+        </section>
+        <section class="panel" id="inbox">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">YOUR OFFICE CASES</p>
+              <h2>Inbox &amp; sent cases</h2>
+            </div>
+            <label id="oversightLabel" hidden
+              ><span>Founder oversight</span
+              ><span
+                ><input id="oversight" type="checkbox" style="width: auto" />
+                Include un-escalated office cases</span
+              ></label
+            >
+          </div>
+          <div class="grid">
+            <label
+              >Find a case<input
+                id="search"
+                type="search"
+                placeholder="Subject, office or reference" /></label
+            ><label
+              >Show<select id="filter">
+                <option value="ALL">All cases</option>
+                <option value="INCOMING">Awaiting my office</option>
+                <option value="MINE">My submissions</option>
+                <option value="UNREAD">Unread</option>
+                <option value="CLOSED">Closed</option>
+              </select></label
+            >
+          </div>
+          <div id="caseList"></div>
+          <button id="loadMore" type="button" hidden>Load older cases</button>
+        </section>
+        <section id="conversation" class="panel" hidden>
+          <p class="eyebrow">PERMANENT CASE RECORD</p>
+          <h2 id="caseTitle"></h2>
+          <p id="caseMeta"></p>
+          <div
+            id="caseActions"
+            class="pit-actions"
+            style="display: flex; gap: 10px; flex-wrap: wrap"
+          ></div>
+          <h3>Conversation</h3>
+          <p>
+            Replies are visible to the submitter and offices participating in
+            this case.
+          </p>
+          <div id="posts"></div>
+          <form id="replyForm">
+            <label
+              >Your reply<textarea
+                name="body"
+                minlength="2"
+                maxlength="10000"
+                required
+              ></textarea></label
+            ><label
+              >Supporting reference<input
+                name="reference"
+                maxlength="1000" /></label
+            ><button id="replyButton">Send reply</button>
+          </form>
+          <h3>Escalation route</h3>
+          <div id="routes"></div>
+          <details>
+            <summary>Case audit history</summary>
+            <div id="events"></div>
+          </details>
+        </section>
+        <section class="panel">
+          <h2>How the reporting channel works</h2>
+          <p>
+            Trust Admins, except Employee, and Clinic, TV, Spotlight and Library
+            Super Admins submit to Main Admin &amp; Founder. Company offices and
+            subordinate department offices submit to their recorded supervising
+            office. That office can reply or escalate to its own supervisor.
+          </p>
+          <p>
+            Escalation keeps the same case, conversation and audit trail.
+            Earlier participating offices and the author can follow replies.
+            Main Admin &amp; Founder receive a case when it reaches the central
+            queue; Founder oversight can also inspect office-level cases.
+            Closing a case preserves its records, and an authorised author or
+            receiving office can reopen it.
+          </p>
+          <p class="note">
+            If an invitation’s supervising account is unavailable, the case is
+            delivered to Main Admin &amp; Founder for routing review, with the
+            exception recorded visibly. This channel does not grant access to
+            other office records or create approvals for payments, employment or
+            registrations.
+          </p>
+        </section>
+      </div>
+    </main>
+    <footer>Guvaza Family Trust · Office Communications</footer>
+  </body>
+</html>

@@ -1,3 +1,4 @@
+import { installOfficeMessages } from './office-messages.js';
 import { installCompanySites } from './company-sites.js';
 import { installCompanyEmployment } from './company-employment.js';
 import { installCompanyOffices } from './company-offices.js';
@@ -117,6 +118,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
+  '/office-communications.html','/office-communications-client.js','/office-communications-link.js',
   '/companies-settings.html','/companies-settings-client.js','/companies-settings-link.js','/company-site-contacts.js',
   '/company-office.html','/company-office.css','/company-office-client.js','/company-office-link.js',
   '/company-employment.html','/company-employment-client.js','/company-employment-link.js',
@@ -8017,6 +8019,7 @@ if(gptsPaymentEngine.adapters.size){
   },15000);
   queueTimer.unref();
 }
+installOfficeMessages(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCompanyStaff:companyOffices.getStaff,getClinicStaff:getAuthenticatedClinicStaff,getCookie,sha256});
 installCompanyEmployment(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getStaff:companyOffices.getStaff,ensureOffices:companyOffices.ensureSchema});
 installCompanyContributions(app, {query,withTransaction,requireAdmin:companyOffices.contributionAuth});
 installLibrary(app,{query,withTransaction,getCookie,sha256,createPasswordHash,verifyPassword,rateLimit});
