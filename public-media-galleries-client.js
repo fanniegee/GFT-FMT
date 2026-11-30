@@ -102,5 +102,5 @@
   setInterval(() => {
     if (document.hidden || dialog.open) return;
     for (const card of cards) if (!card.section.paused && card.visible && card.items.length > 1) { card.index = (card.index + 1) % card.items.length; drawPreview(card); }
-  }, 6000);
+  }, 20000);
 })();

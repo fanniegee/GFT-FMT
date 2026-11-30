@@ -33,7 +33,7 @@
   function schedule() {
     clear();
     if (playing && !document.hidden && viewportVisible && entries.length > 1)
-      timer = setTimeout(() => display(index + 1), 10000);
+      timer = setTimeout(() => display(index + 1), 20000);
   }
   function display(next) {
     if (!entries.length || !stage) return;
