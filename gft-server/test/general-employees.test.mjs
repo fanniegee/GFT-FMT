@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import {PGlite} from '@electric-sql/pglite';
+import {createHash} from 'node:crypto';
+import {installGeneralEmployees} from '../src/general-employees.js';
+const sha=v=>createHash('sha256').update(v).digest('hex');
+test('Management employee invitations enforce levels, isolated access, activation, delivery and revocation',async t=>{
+ const db=new PGlite(),run=async(c,s,p=[])=>p.length?c.query(s,p):(await c.exec(s)).at(-1)||{rows:[]};
+ const query=(s,p)=>run(db,s,p),withTransaction=fn=>db.transaction(c=>fn({query:(s,p)=>run(c,s,p)}));
+ await db.exec('CREATE TABLE gft_department_staff(id TEXT PRIMARY KEY,department TEXT,role TEXT,password_hash TEXT);CREATE TABLE gft_department_sessions(token_hash TEXT PRIMARY KEY,staff_id TEXT,expires_at TIMESTAMPTZ);');
+ await query("INSERT INTO gft_department_staff VALUES('tv-admin','tv','ADMIN','hash'),('tv-employee','tv','EMPLOYEE','hash')");
+ await query("INSERT INTO gft_department_sessions VALUES($1,'tv-admin',NOW()+INTERVAL '1 hour'),($2,'tv-employee',NOW()+INTERVAL '1 hour')",[sha('tv-session'),sha('employee-session')]);
+ const admins={F:{admin_id:'f',role:'FOUNDER'},S:{admin_id:'s',role:'Super Admin'},M:{admin_id:'m',role:'Companies Admin',deployment:{permissions:['companies:manage']}},A:{admin_id:'a',role:'Accountant'},N:{admin_id:'n',role:'Finance Admin'},E:{admin_id:'e',role:'Employee'}};
+ const company={C:{id:'company-manager',company_id:'company-a',line:'MANAGEMENT'},B:{id:'other-manager',company_id:'company-b',line:'MANAGEMENT'},A:{id:'accountant',company_id:'company-a',line:'ACCOUNTING'},N:{id:'finance',company_id:'company-a',line:'FINANCE'}};
+ const cookie=(req,name)=>req.get('cookie')?.split(';').map(x=>x.trim()).find(x=>x.startsWith(name+'='))?.slice(name.length+1);
+ const deliveries=[],app=express();app.use(express.json());
+ installGeneralEmployees(app,{query,withTransaction,getAdmin:async req=>admins[req.get('x-admin')],getCompanyStaff:async req=>company[req.get('x-company')],getClinicStaff:async req=>req.get('x-clinic')==='manager'?{staff_id:'clinic-admin',role:'CLINIC_ADMIN',department:'care'}:null,getCookie:cookie,createPasswordHash:async p=>'hashed:'+p,verifyPassword:async(p,h)=>h==='hashed:'+p,secure:false,deliverInvitation:async v=>{deliveries.push(v);return {email:{status:'ACCEPTED'},whatsapp:{status:'NOT_CONFIGURED'}};}});
+ const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));t.after(async()=>{await new Promise(resolve=>server.close(resolve));await db.close();});
+ const request=async(path,body,headers={})=>{const r=await fetch(`http://127.0.0.1:${server.address().port}`+path,{headers:{'Content-Type':'application/json',...headers},...(body===undefined?{}:{method:'POST',body:JSON.stringify(body)})});return {status:r.status,body:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]};};
+ const trust='/api/general-employees/manage/trust',local='/api/general-employees/manage/company',employee='/api/general-employees',input={name:'General Employee',email:'employee@isolated.test',phone:'+263771234567',jobTitle:'Operations Assistant',instructions:'Prepare the daily report'};
+ await t.test('Trust and company management can invite; Accountant, Finance and employees cannot',async()=>{
+  for(const role of ['A','N','E'])assert.equal((await request(trust+'/invite',input,{'x-admin':role})).status,403);
+  for(const role of ['A','N'])assert.equal((await request(local+'/invite',input,{'x-company':role})).status,403);
+  assert.equal(deliveries.length,0);
+  assert.equal((await request(trust+'/invite',{...input,role:'Super Admin'},{'x-admin':'M'})).status,400);
+  const invited=await request(trust+'/invite',input,{'x-admin':'M'});assert.equal(invited.status,200);
+  assert.equal(invited.body.delivery.email.status,'ACCEPTED');assert.equal(deliveries.length,1);
+  assert.equal((await request(trust+'/invite',input,{'x-admin':'M'})).status,409);assert.equal(deliveries.length,1);
+  assert.equal((await request(trust,undefined,{'x-admin':'S'})).body.employees.length,1);
+ });
+ let invited,id,token,session;
+ await t.test('Company employees are isolated, receive the intended assignment and activate once',async()=>{
+  invited=await request(local+'/invite',input,{'x-company':'C'});assert.equal(invited.status,200);
+  const url=new URL(invited.body.path,'https://example.test');id=url.searchParams.get('employee');token=new URLSearchParams(url.hash.slice(1)).get('invite');
+  assert.equal((await request(local,undefined,{'x-company':'B'})).body.employees.length,0);
+  assert.equal((await request(local+'/'+id,{action:'SUSPEND'},{'x-company':'B'})).status,404);
+  assert.equal((await request(local+'/'+id,{action:'SUSPEND',scope:'company:company-a'},{'x-company':'B'})).status,400);
+  assert.equal((await request(employee+'/accept',{token,password:'a-long-password'})).status,200);
+  assert.equal((await request(employee+'/accept',{token,password:'a-long-password'})).status,400);
+  const login=await request(employee+'/login',{office:id,email:input.email,password:'a-long-password'});assert.equal(login.status,200);session=login.cookie;
+  assert.equal(login.body.employee.instructions,input.instructions);
+  assert.ok(!JSON.stringify(login.body).includes('password_hash'));
+  assert.equal((await request(trust+'/invite',input,{cookie:session})).status,403);
+  assert.equal((await request(local,undefined,{cookie:session})).status,403);
+  assert.equal((await request(employee+'/response',{response:'Report completed'},{cookie:session})).status,200);
+  assert.equal((await request(local,undefined,{'x-company':'C'})).body.employees[0].response,'Report completed');
+ });
+ await t.test('Suspension, restoration, reset, expiry and reissue preserve access boundaries',async()=>{
+  assert.equal((await request(local+'/'+id,{action:'SUSPEND'},{'x-company':'C'})).status,200);
+  assert.equal((await request(employee+'/me',undefined,{cookie:session})).status,401);
+  assert.equal((await request(employee+'/login',{office:id,email:input.email,password:'a-long-password'})).status,401);
+  await request(local+'/'+id,{action:'RESTORE'},{'x-company':'C'});
+  const reset=await request(local+'/'+id,{action:'RESET'},{'x-company':'C'});assert.equal(reset.status,200);
+  assert.equal(deliveries.at(-1).email,input.email);assert.equal(deliveries.at(-1).phone,input.phone);
+  const old=new URLSearchParams(reset.body.path.split('#')[1]).get('invite');
+  await query("UPDATE gft_general_employees SET invite_expires=NOW()-INTERVAL '1 minute' WHERE id=$1",[id]);
+  assert.equal((await request(employee+'/accept',{token:old,password:'a-long-password'})).status,400);
+  const reissue=await request(local+'/'+id,{action:'REINVITE'},{'x-company':'C'});assert.equal(reissue.status,200);
+  assert.equal((await request(employee+'/accept',{token:old,password:'a-long-password'})).status,400);
+  assert.ok((await query('SELECT * FROM gft_general_employee_audit WHERE employee_id=$1',[id])).rows.length>=5);
+ });
+ await t.test('Department management cannot use another department session; Clinic management has its own team',async()=>{
+  assert.equal((await request('/api/staff-admin/tv/employees/invite',input,{cookie:'gft_department_session=tv-session'})).status,200);
+  assert.equal((await request('/api/staff-admin/library/employees/invite',input,{cookie:'gft_department_session=tv-session'})).status,403);
+  assert.equal((await request('/api/staff-admin/tv/employees/invite',input,{cookie:'gft_department_session=employee-session'})).status,403);
+  assert.equal((await request('/api/general-employees/manage/clinic/invite',input,{'x-clinic':'manager'})).status,200);
+  assert.ok((await request(trust,undefined,{'x-admin':'F'})).body.employees.length>=4);
+ });
+ await t.test('Transaction failure leaves no employee or delivery; cross-origin requests are rejected',async()=>{
+  const count=deliveries.length;
+  await db.exec("CREATE FUNCTION reject_employee_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'isolated failure'; END $$; CREATE TRIGGER reject_employee_audit BEFORE INSERT ON gft_general_employee_audit FOR EACH ROW EXECUTE FUNCTION reject_employee_audit();");
+  assert.equal((await request(local+'/invite',{...input,email:'rollback@isolated.test'},{'x-company':'C'})).status,500);
+  assert.equal((await query("SELECT * FROM gft_general_employees WHERE email='rollback@isolated.test'")).rows.length,0);assert.equal(deliveries.length,count);
+  assert.equal((await request(local+'/invite',input,{'x-company':'C',origin:'https://unrelated.example'})).status,403);
+ });
+});

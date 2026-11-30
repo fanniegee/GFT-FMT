@@ -1,3 +1,4 @@
+import { installGeneralEmployees } from './general-employees.js';
 import { createInvitationDelivery } from './invitation-delivery.js';
 import { installTrustBranding } from './trust-branding.js';
 import { installOfficeMessages } from './office-messages.js';
@@ -120,6 +121,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
+  '/general-employees.html','/general-employees-client.js','/general-employees-link.js',
   '/trust-branding-client.js',
   '/office-communications.html','/office-communications-client.js','/office-communications-link.js',
   '/companies-settings.html','/companies-settings-client.js','/companies-settings-link.js','/company-site-contacts.js',
@@ -8033,6 +8035,8 @@ const beneficiaryTransfers = installBeneficiaryTransfers(app, {
   query, withTransaction, getBeneficiary: getAuthenticatedBeneficiary, getAdmin: getAuthenticatedAdmin
 });
 installPayoutAccounting(app, {withTransaction,requireAdmin,ensureTransfers:beneficiaryTransfers.ensureSchema});
+
+installGeneralEmployees(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCompanyStaff:companyOffices.getStaff,getClinicStaff:getAuthenticatedClinicStaff,getCookie,createPasswordHash,verifyPassword,deliverInvitation:createInvitationDelivery({resend})});
 
 installDepartmentAdmin(app, {
   deliverInvitation: createInvitationDelivery({resend}),
