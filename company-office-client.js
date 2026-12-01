@@ -113,6 +113,12 @@
       $("inviteResult").append(node('p','Draft buttons require you to press Send. Use them if automatic sending is unavailable. Reissuing replaces the previous link.'));
     }
   }
+  function describeOffice(selectedLine){
+    const descriptions={MANAGEMENT:['Companies Management','Appoint company managers, assign operational tasks and review company operations and employment reports. Company managers manage general employee access through General employees.'],ACCOUNTING:['Accounting Office','Appoint company accountants and review invoices, receipts, expenses, balanced journals, reconciliations and monthly contribution reports. General employee invitations remain with management.'],FINANCE:['Finance Office','Appoint company finance officers and review budgets, cash forecasts, funding reports and payment requests. Founder authorisation and confirmed settlement remain distinct; general employees are invited by management.']};
+    const info=descriptions[selectedLine];if(!info)return;
+    $('officeEyebrow').textContent=context?.actor?.central?'CENTRAL TRUST '+info[0].toUpperCase():'COMPANY '+info[0].toUpperCase();
+    $('officePurpose').textContent=context?.actor?.central?info[1]:({MANAGEMENT:'Manage your company’s operations, employees, assigned work and operational reports. Invite general employees through General employees → Invite and manage.',ACCOUNTING:'Complete your company’s accounting assignments, source-backed records, reconciliations and monthly reports for the Trust Accountant. Your office does not invite other admins or general employees.',FINANCE:'Prepare your company’s budgets, forecasts, funding reports and payment requests for Trust Finance review. Your office does not invite other admins or general employees.'}[selectedLine]);
+  }
   async function load() {
     const company = context.companies.find((c) => c.company_id === cid());
     if (!company) {
@@ -120,6 +126,7 @@
       message("Connect an official company before opening its office.");
       return;
     }
+    describeOffice(line());
     window.GFT_COMPANY_OFFICE_CONTEXT = { companyId: cid() };
     $("companyContributionContent").replaceChildren();
     $('employmentEntry').hidden=line()!=='MANAGEMENT';$('employmentEntry').querySelector('a').href='company-employment.html?company='+cid();
@@ -461,6 +468,8 @@
     );
     if (context.actor.lines.includes(params.get("line")))
       $("lineSelect").value = params.get("line");
+    describeOffice(line());
+    $('officeTitle').textContent=context.actor.founder?'Founder company-office oversight':context.lines[line()].title;
     $("cataloguePanel").hidden = !(
       context.actor.central && context.actor.lines.includes("MANAGEMENT")
     );
@@ -701,6 +710,11 @@
         message(
           "Sign in to your company office, or use Trust Admin for a central office.",
         );
+      } else if(e.status===403){
+        $('logout').hidden=true;
+        $('officeTitle').textContent='Office access requires your deployed authority';
+        $('officePurpose').textContent='Return to Trust Admin to view your office’s responsibilities and invitation links. If this is your assigned office, ask Founder to review its deployed management permission in Admin Control Centre.';
+        message(e.message,true);
       } else throw e;
     }
   });

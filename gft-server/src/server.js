@@ -1,3 +1,4 @@
+import { ensureCentralOfficeDefaults } from './central-office-defaults.js';
 import { installGeneralEmployees } from './general-employees.js';
 import { createInvitationDelivery } from './invitation-delivery.js';
 import { installTrustBranding } from './trust-branding.js';
@@ -121,6 +122,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
+  '/trust-office-dashboard.js',
   '/general-employees.html','/general-employees-client.js','/general-employees-link.js',
   '/trust-branding-client.js',
   '/office-communications.html','/office-communications-client.js','/office-communications-link.js',
@@ -5110,7 +5112,7 @@ async function getAuthenticatedAdmin(req) {
     [tokenHash]
   );
 
-  const admin=result.rows[0];
+  const admin=await ensureCentralOfficeDefaults(result.rows[0],withTransaction);
   return {...admin,deployment:activeAdminDeployment(admin.deployment)};
 }
 

@@ -51,6 +51,6 @@ test('Trust invitation permissions, contacts, persisted delivery, one-time accep
   assert.equal((await post('/accept',accept)).status,400);
   const account=(await query('SELECT * FROM gft_admin_accounts')).rows[0];
   assert.equal(account.deployment.invitationPhone,invitation.phone);assert.equal(account.deployment.tasks[0].description,invitation.notes);
-  assert.deepEqual(account.deployment.permissions,[]);
+  assert.deepEqual(account.deployment.permissions,['bookkeeping:manage']);
   assert.equal((await post('/invitations',invitation)).status,409);
 });

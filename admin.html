@@ -612,6 +612,7 @@ async function doAdminLogin(){
 async function showAdminApp(){
 
 if(!currentAdmin) return;
+try{const r=await fetch('/api/admin/me',{cache:'no-store'});const v=r.ok?await r.json():null;if(v?.admin)currentAdmin=v.admin;}catch{}
 if(String(currentAdmin.role||'').toUpperCase()==='FOUNDER'){ document.getElementById('loginMsg').textContent='Access denied: use an Admin account for this platform.'; return; }
 loadCustomConfigFromServer();
  
@@ -664,6 +665,7 @@ function buildMenu(){
   });
   renderPermissionSummary();
   refreshAuthorityGuards();
+  window.renderTrustOfficeDashboard?.(currentAdmin);
 }
 function showSec(id){
   const fresh=getCurrentAdminFresh(); if(fresh) currentAdmin=fresh;
@@ -1665,5 +1667,6 @@ function adminEditCompanyFull(i){
 <script src="pitstop-management-link.js" defer></script>
 <script src="office-communications-link.js" data-office="trust" defer></script>
 <script src="general-employees-link.js" data-office="trust" defer></script>
+<script src="trust-office-dashboard.js" defer></script>
 </body>
 </html>

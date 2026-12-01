@@ -1,3 +1,4 @@
+import { invitationDeployment } from './central-office-defaults.js';
 import { randomBytes } from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 
@@ -187,7 +188,7 @@ export function installDepartmentAdmin(app, services) {
         const notes = match.rows[0].invitation_notes;
         const tasks = notes ? [{id:secret(),title:'Invitation assignment',description:notes,dueDate:'',priority:'Normal',status:'ASSIGNED'}] : [];
         await client.query('UPDATE gft_admin_accounts SET deployment=$1::jsonb WHERE admin_id=$2',
-          [JSON.stringify({modules:['dashboard'],permissions:[],invitationPhone:match.rows[0].phone,tasks}),id]);
+          [JSON.stringify(invitationDeployment(role,{invitationPhone:match.rows[0].phone,tasks})),id]);
         await client.query('DELETE FROM gft_department_staff WHERE id = $1', [id]);
         return true;
       }
