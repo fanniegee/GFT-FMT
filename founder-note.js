@@ -21,7 +21,7 @@
   add(card,'p','Building enduring family companies, equal opportunity and a foundation for generational wealth.');
   const details=add(card,'details','');add(details,'summary',"Read the Founder's vision");
   for(const [title,text] of sections){add(details,'h3',title);add(details,'p',text);}
-  add(details,'p','The Founder · Guvaza Family Trust','founder-signature');
+  add(details,'p','Fannie Gee · Founder, Guvaza Family Trust','founder-signature');
   function anchor(){return context==='beneficiary'?document.getElementById('view-home')||document.querySelector('.family-shell'):context==='company'?document.getElementById('workspace'):document.getElementById('sec-dashboard');}
   async function eligible(){
     const endpoint=context==='beneficiary'?'/api/beneficiary/me':context==='company'?'/api/company-offices/me':'/api/admin/me';
