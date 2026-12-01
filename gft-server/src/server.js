@@ -123,6 +123,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
+  '/founder-note.js',
   '/office-workbench.html','/office-workbench-client.js','/office-workbench-link.js',
   '/trust-office-dashboard.js',
   '/general-employees.html','/general-employees-client.js','/general-employees-link.js',
