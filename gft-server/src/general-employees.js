@@ -83,18 +83,21 @@ export function installGeneralEmployees(app,{query,withTransaction,getAdmin,getC
     });
     route('post',base+'/:id',async req=>{
       const a=await authority(req,kind),id=z.string().uuid().parse(req.params.id);
-      const input=z.object({action:z.enum(['SUSPEND','RESTORE','REINVITE','RESET'])}).strict().parse(req.body);
+      const input=z.object({action:z.enum(['SUSPEND','RESTORE','REINVITE','RESET','UPDATE_ASSIGNMENT']),jobTitle:text(160).optional(),instructions:z.string().trim().max(2000).optional()}).strict().parse(req.body);
+      if(input.action==='UPDATE_ASSIGNMENT'&&(input.jobTitle===undefined||input.instructions===undefined))fail(400,'Enter a job title and assignment instructions.');
       const token=secret();
       await withTransaction(async c=>{
         const {rows:[e]}=await c.query('SELECT * FROM gft_general_employees WHERE id=$1 AND (scope=$2 OR $3::boolean) FOR UPDATE',[id,a.scope,a.founder]);
         if(!e)fail(404,'Employee not found in this management office.');
-        if(['REINVITE','RESET'].includes(input.action)){
+        if(input.action==='UPDATE_ASSIGNMENT'){
+          await c.query('UPDATE gft_general_employees SET job_title=$1,instructions=$2 WHERE id=$3',[input.jobTitle,input.instructions,id]);
+        }else if(['REINVITE','RESET'].includes(input.action)){
           if(!e.active || input.action==='REINVITE'&&e.password_hash)fail(409,'Use reset access for an active account or restore suspended access first.');
           await c.query("UPDATE gft_general_employees SET password_hash=NULL,invite_hash=$1,invite_expires=NOW()+INTERVAL '48 hours',delivery='{}' WHERE id=$2",[hash(token),id]);
         }else{
           await c.query('UPDATE gft_general_employees SET active=$1,invite_hash=NULL WHERE id=$2',[input.action==='RESTORE',id]);
         }
-        await c.query('DELETE FROM gft_general_employee_sessions WHERE employee_id=$1',[id]);
+        if(input.action!=='UPDATE_ASSIGNMENT')await c.query('DELETE FROM gft_general_employee_sessions WHERE employee_id=$1',[id]);
         await audit(c,id,String(a.id),input.action);
       });
       return ['REINVITE','RESET'].includes(input.action)?send(id,token):{};

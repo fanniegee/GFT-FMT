@@ -123,7 +123,14 @@
     $('officeEyebrow').textContent=context?.actor?.central?'CENTRAL TRUST '+info[0].toUpperCase():'COMPANY '+info[0].toUpperCase();
     $('officePurpose').textContent=context?.actor?.central?info[1]:({MANAGEMENT:'Manage your company’s operations, employees, assigned work and operational reports. Invite general employees through General employees → Invite and manage.',ACCOUNTING:'Complete your company’s accounting assignments, source-backed records, reconciliations and monthly reports for the Trust Accountant. Your office does not invite other admins or general employees.',FINANCE:'Prepare your company’s budgets, forecasts, funding reports and payment requests for Trust Finance review. Your office does not invite other admins or general employees.'}[selectedLine]);
   }
-  async function load() {
+  let workspaceLoad=null;
+  function load(){
+    if(workspaceLoad)return workspaceLoad;
+    $('workspace').inert=true;$('workspace').setAttribute('aria-busy','true');
+    workspaceLoad=loadWorkspace().finally(()=>{$('workspace').inert=false;$('workspace').removeAttribute('aria-busy');workspaceLoad=null;});
+    return workspaceLoad;
+  }
+  async function loadWorkspace() {
     const company = context.companies.find((c) => c.company_id === cid());
     if (!company) {
       $("workspace").hidden = true;
@@ -338,6 +345,18 @@
           });
           await load();
         });
+      if(!central && r.status==='RETURNED' && r.created_by===context.actor.id){
+        button(controls,'Correct and resubmit',async()=>{
+          if(pendingRecord)throw Error('Complete or resolve your pending record submission before correcting another record.');
+          const form=$('recordForm');form.reset();
+          const values={kind:r.kind,title:r.title,currency:r.currency||'',amount:r.amount||'',date:r.details.date,reference:r.details.reference,evidence:r.details.evidence,notes:r.details.notes,counterparty:r.details.counterparty||'',relatedRecordId:r.id};
+          for(const [name,value] of Object.entries(values))if(form.elements.namedItem(name))form.elements.namedItem(name).value=value;
+          if(r.details.lines)form.elements.namedItem('journalLines').value=r.details.lines.map(v=>[v.account,v.debit,v.credit].join(',')).join('\n');
+          $('recordKind').dispatchEvent(new Event('change'));requestId=null;
+          form.scrollIntoView({behavior:'smooth',block:'start'});form.elements.namedItem('title').focus();
+          message('Correct the returned record below, then submit it for a fresh review. The original record and review stay in the history.');
+        });
+      }
       n.append(controls);
     }
     if (!workspace.records.length)
@@ -547,15 +566,18 @@
       } finally {submit.disabled=false;}
     });
   };
-  $("taskForm").onsubmit = (e) => {
+  $('taskForm').onsubmit = (e) => {
     e.preventDefault();
+    const submit=e.target.querySelector('button');if(submit.disabled)return;submit.disabled=true;
     action(async () => {
+      try {
       await api(path() + "/tasks", {
         ...Object.fromEntries(new FormData(e.target)),
         line: line(),
       });
       e.target.reset();
       await load();
+      } finally {submit.disabled=false;}
     });
   };
   $("catalogueForm").onsubmit = (e) => {

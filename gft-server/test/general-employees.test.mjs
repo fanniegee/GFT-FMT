@@ -46,6 +46,15 @@ test('Management employee invitations enforce levels, isolated access, activatio
   assert.equal((await request(employee+'/response',{response:'Report completed'},{cookie:session})).status,200);
   assert.equal((await request(local,undefined,{'x-company':'C'})).body.employees[0].response,'Report completed');
  });
+ await t.test('Managers can update assignments without losing employee responses or granting other-company access',async()=>{
+  const update={action:'UPDATE_ASSIGNMENT',jobTitle:'Operations coordinator',instructions:'Prepare the monthly report'};
+  assert.equal((await request(local+'/'+id,update,{'x-company':'B'})).status,404);
+  assert.equal((await request(local+'/'+id,update,{'x-company':'A'})).status,403);
+  assert.equal((await request(local+'/'+id,{action:'UPDATE_ASSIGNMENT'},{'x-company':'C'})).status,400);
+  assert.equal((await request(local+'/'+id,update,{'x-company':'C'})).status,200);
+  const me=await request(employee+'/me',undefined,{cookie:session});assert.equal(me.status,200);
+  assert.equal(me.body.employee.instructions,update.instructions);assert.equal(me.body.employee.response,'Report completed');
+ });
  await t.test('Suspension, restoration, reset, expiry and reissue preserve access boundaries',async()=>{
   assert.equal((await request(local+'/'+id,{action:'SUSPEND'},{'x-company':'C'})).status,200);
   assert.equal((await request(employee+'/me',undefined,{cookie:session})).status,401);

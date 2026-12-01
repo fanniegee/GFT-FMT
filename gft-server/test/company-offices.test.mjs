@@ -428,6 +428,21 @@ test("Company offices: scoped invitations, operations, accounts, finance, tasks 
         );
       },
     );
+    await t.test('Returned records can be corrected with their history linked and independently reviewed',async()=>{
+      const original={line:'MANAGEMENT',requestId:randomUUID(),kind:'OPERATIONAL_REPORT',title:'Company operating report',details:{date:'2099-01-01',reference:'RETURNED-REPORT-01',evidence:'Source report reference',notes:'Initial operating report'}};
+      const saved=await json(scoped(A,'/records'),original,null,mc);
+      await json(scoped(A,'/records/'+saved.id+'/review'),{line:'MANAGEMENT',from:'SUBMITTED',to:'RETURNED',reason:'Please correct supporting details'},'M');
+      const corrected={...original,requestId:randomUUID(),details:{...original.details,relatedRecordId:saved.id,notes:'Corrected operating report'}};
+      const next=await json(scoped(A,'/records'),corrected,null,mc);
+      assert.notEqual(next.id,saved.id);
+      assert.equal((await json(scoped(A,'/records'),corrected,null,mc)).id,next.id);
+      assert.equal((await req(scoped(A,'/records/'+next.id+'/review'),{line:'MANAGEMENT',from:'SUBMITTED',to:'REVIEWED',reason:'Self review blocked'},null,mc)).status,403);
+      await json(scoped(A,'/records/'+next.id+'/review'),{line:'MANAGEMENT',from:'SUBMITTED',to:'REVIEWED',reason:'Corrected evidence checked'},'M');
+      const records=(await json(scoped(A,'/workspace?line=MANAGEMENT'),null,'M')).records;
+      assert.equal(records.find(v=>v.id===saved.id).status,'RETURNED');
+      assert.equal(records.find(v=>v.id===next.id).details.relatedRecordId,saved.id);
+      assert.equal(records.find(v=>v.id===next.id).status,'REVIEWED');
+    });
     await t.test(
       "Balanced journals, idempotency, document duplicates and transaction rollback",
       async () => {
