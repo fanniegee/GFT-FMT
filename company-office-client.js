@@ -116,6 +116,10 @@
   function describeOffice(selectedLine){
     const descriptions={MANAGEMENT:['Companies Management','Appoint company managers, assign operational tasks and review company operations and employment reports. Company managers manage general employee access through General employees.'],ACCOUNTING:['Accounting Office','Appoint company accountants and review invoices, receipts, expenses, balanced journals, reconciliations and monthly contribution reports. General employee invitations remain with management.'],FINANCE:['Finance Office','Appoint company finance officers and review budgets, cash forecasts, funding reports and payment requests. Founder authorisation and confirmed settlement remain distinct; general employees are invited by management.']};
     const info=descriptions[selectedLine];if(!info)return;
+    $('companyCommunicationGuide').hidden=Boolean(context?.actor?.central);
+    const supervisors={MANAGEMENT:'Trust Companies Management',ACCOUNTING:'the Trust Accountant',FINANCE:'Trust Finance'};
+    $('companySupervisorGuide').textContent='Your '+descriptions[selectedLine][0]+' reports to '+supervisors[selectedLine]+'. Suggestions and queries go first to your recorded supervising Trust officer; that office can reply or escalate the same case to Founder and Trust Super Admin.';
+
     $('officeEyebrow').textContent=context?.actor?.central?'CENTRAL TRUST '+info[0].toUpperCase():'COMPANY '+info[0].toUpperCase();
     $('officePurpose').textContent=context?.actor?.central?info[1]:({MANAGEMENT:'Manage your company’s operations, employees, assigned work and operational reports. Invite general employees through General employees → Invite and manage.',ACCOUNTING:'Complete your company’s accounting assignments, source-backed records, reconciliations and monthly reports for the Trust Accountant. Your office does not invite other admins or general employees.',FINANCE:'Prepare your company’s budgets, forecasts, funding reports and payment requests for Trust Finance review. Your office does not invite other admins or general employees.'}[selectedLine]);
   }
@@ -127,6 +131,7 @@
       return;
     }
     describeOffice(line());
+    $('inviteCompanyHeading').textContent='Invite '+({MANAGEMENT:'a company manager',ACCOUNTING:'a company accountant',FINANCE:'a company finance officer'}[line()])+' for '+company.name;
     window.GFT_COMPANY_OFFICE_CONTEXT = { companyId: cid() };
     $("companyContributionContent").replaceChildren();
     $('employmentEntry').hidden=line()!=='MANAGEMENT';$('employmentEntry').querySelector('a').href='company-employment.html?company='+cid();
