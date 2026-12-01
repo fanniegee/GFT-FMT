@@ -10,14 +10,16 @@
     ['Our shared responsibility', 'Beneficiaries and office holders share a duty to protect family records, respect one another, report concerns and preserve Trust resources. Administrators must work within their assigned authority and keep decisions accountable. This note is the foundation of the Founder’s vision: build sound companies, protect equal beneficiary standing within the lineage rules, and pass lasting opportunity to the next generation. It explains the vision; it does not replace the Trust’s governing documents or recorded approval controls.']
   ];
   const style = document.createElement('style');
-  style.textContent = '.gft-founder-note{box-sizing:border-box;min-width:0;margin:18px 0;padding:24px;border:1px solid #d8b66c;border-top:5px solid #b98a32;border-radius:18px;background:linear-gradient(125deg,#fff9ec,#fff 60%);color:#30232b;box-shadow:0 6px 20px #3613230b;font-family:Montserrat,Arial,sans-serif}.gft-founder-note h2{margin:5px 0 12px;color:#7d1d3c;font-size:24px}.gft-founder-note h3{margin:22px 0 8px;color:#7d1d3c;font-size:16px}.gft-founder-note p{font-size:14px;line-height:1.85;margin:8px 0;overflow-wrap:anywhere}.gft-founder-note .founder-eyebrow{font-size:11px;font-weight:700;letter-spacing:.12em;color:#78581e}.gft-founder-note summary{cursor:pointer;padding:12px 0;font-size:14px;font-weight:700;color:#7d1d3c}.gft-founder-note .founder-signature{border-top:1px solid #e7d8be;padding-top:16px;margin-top:20px;font-weight:700}@media(max-width:480px){.gft-founder-note{padding:18px}.gft-founder-note h2{font-size:21px}}';
+  style.textContent = '.gft-founder-note{box-sizing:border-box;min-width:0;margin:18px 0;padding:24px;border:1px solid #d8b66c;border-top:5px solid #b98a32;border-radius:18px;background:linear-gradient(125deg,#fff9ec,#fff 60%);color:#30232b;box-shadow:0 6px 20px #3613230b;font-family:Montserrat,Arial,sans-serif}.founder-note-heading{display:flex;align-items:center;gap:16px}.founder-note-heading>div{min-width:0}.founder-note-heading img{width:72px;height:72px;flex:0 0 72px;object-fit:contain;background:#fff;border:1px solid #ead8b7;border-radius:14px;padding:5px;box-sizing:border-box}.gft-founder-note h2{margin:5px 0 12px;color:#7d1d3c;font-size:24px}.gft-founder-note h3{margin:22px 0 8px;color:#7d1d3c;font-size:16px}.gft-founder-note p{font-size:14px;line-height:1.85;margin:8px 0;overflow-wrap:anywhere}.gft-founder-note .founder-eyebrow{font-size:11px;font-weight:700;letter-spacing:.12em;color:#78581e}.gft-founder-note summary{cursor:pointer;padding:12px 0;font-size:14px;font-weight:700;color:#7d1d3c}.gft-founder-note .founder-signature{border-top:1px solid #e7d8be;padding-top:16px;margin-top:20px;font-weight:700}@media(max-width:480px){.gft-founder-note{padding:18px}.gft-founder-note h2{font-size:21px}}';
   document.head.append(style);
   const card = document.createElement('section');
   card.className = 'gft-founder-note'; card.hidden = true;
   card.setAttribute('aria-label', "The Founder's Note");
   function add(parent,tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;parent.append(n);return n;}
-  add(card,'div','THE GUVAZA FAMILY TRUST','founder-eyebrow');
-  add(card,'h2',"The Founder's Note");
+  const header=add(card,'div','','founder-note-heading');
+  const logo=add(header,'img','');logo.src='/assets/gf_trust.png';logo.alt='Guvaza Family Trust logo';logo.setAttribute('data-trust-logo','');
+  const titles=add(header,'div','');add(titles,'div','THE GUVAZA FAMILY TRUST','founder-eyebrow');
+  add(titles,'h2',"The Founder's Note");
   add(card,'p','Building enduring family companies, equal opportunity and a foundation for generational wealth.');
   const details=add(card,'details','');add(details,'summary',"Read the Founder's vision");
   for(const [title,text] of sections){add(details,'h3',title);add(details,'p',text);}
@@ -31,7 +33,7 @@
     return v.ok===true&&v.authenticated===true&&Boolean(v.admin)&&!['EMPLOYEE','FOUNDER'].includes(String(v.admin.role||'').trim().toUpperCase())&&Boolean(v.admin.role);
   }
   let busy=false;
-  async function refresh(){if(busy||document.hidden)return;busy=true;try{const allowed=await eligible();const target=anchor();if(allowed&&target&&!card.isConnected)target.prepend(card);card.hidden=!allowed;}catch{card.hidden=true;}finally{busy=false;}}
+  async function refresh(){if(busy||document.hidden)return;busy=true;try{const allowed=await eligible();const target=anchor();if(allowed&&target&&!card.isConnected){target.prepend(card);window.dispatchEvent(new Event('gft-branding-updated'));}card.hidden=!allowed;}catch{card.hidden=true;}finally{busy=false;}}
   refresh();const timer=setInterval(refresh,30000);window.addEventListener('focus',refresh);
   document.addEventListener('submit',()=>setTimeout(refresh,1200));
   document.addEventListener('click',()=>{if(card.hidden||!card.isConnected)setTimeout(refresh,1200);});
