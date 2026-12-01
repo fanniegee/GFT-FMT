@@ -24,7 +24,7 @@ export function installGeneralEmployees(app,{query,withTransaction,getAdmin,getC
       if(a?.line==='MANAGEMENT')return {id:a.id,scope:'company:'+a.company_id,label:'Company Management',founder:false};
     }else if(kind==='clinic'){
       const a=await getClinicStaff(req);
-      if(a&&['SUPER_ADMIN','CLINIC_ADMIN'].includes(a.role))return {id:a.staff_id,scope:'clinic:'+(a.department||'main'),label:'Clinic '+(a.department||'Management'),founder:false};
+      if(a&&['GGC_SUPER_ADMIN','SUPER_ADMIN','CLINIC_ADMIN'].includes(a.role))return {id:a.staff_id,scope:'clinic:'+(a.department||'main'),label:'Clinic '+(a.department||'Management'),founder:false};
     }else if(['tv','library','spotlight'].includes(kind)){
       const token=getCookie(req,'gft_department_session');
       if(token){
@@ -128,4 +128,5 @@ export function installGeneralEmployees(app,{query,withTransaction,getAdmin,getC
     const token=getCookie(req,'gft_general_employee');if(token)await query('DELETE FROM gft_general_employee_sessions WHERE token_hash=$1',[hash(token)]);
     res.clearCookie('gft_general_employee',cookies);return {};
   });
+  return {ensureSchema:ensure,getEmployee:async req=>{await ensure();try{return await employee(req);}catch(e){if(e.status===401)return null;throw e;}}};
 }

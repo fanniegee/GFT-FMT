@@ -1,3 +1,4 @@
+import { installOfficeWorkbench } from './office-workbench.js';
 import { ensureCentralOfficeDefaults } from './central-office-defaults.js';
 import { installGeneralEmployees } from './general-employees.js';
 import { createInvitationDelivery } from './invitation-delivery.js';
@@ -122,6 +123,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
+  '/office-workbench.html','/office-workbench-client.js','/office-workbench-link.js',
   '/trust-office-dashboard.js',
   '/general-employees.html','/general-employees-client.js','/general-employees-link.js',
   '/trust-branding-client.js',
@@ -8028,7 +8030,7 @@ if(gptsPaymentEngine.adapters.size){
   queueTimer.unref();
 }
 installOfficeMessages(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCompanyStaff:companyOffices.getStaff,getClinicStaff:getAuthenticatedClinicStaff,getCookie,sha256});
-installCompanyEmployment(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getStaff:companyOffices.getStaff,ensureOffices:companyOffices.ensureSchema});
+const companyEmployment=installCompanyEmployment(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getStaff:companyOffices.getStaff,ensureOffices:companyOffices.ensureSchema});
 installCompanyContributions(app, {query,withTransaction,requireAdmin:companyOffices.contributionAuth});
 installLibrary(app,{query,withTransaction,getCookie,sha256,createPasswordHash,verifyPassword,rateLimit});
 installVirtualCardRequests(app,{query,withTransaction,getAuthenticatedBeneficiary,requireAdmin});
@@ -8038,7 +8040,9 @@ const beneficiaryTransfers = installBeneficiaryTransfers(app, {
 });
 installPayoutAccounting(app, {withTransaction,requireAdmin,ensureTransfers:beneficiaryTransfers.ensureSchema});
 
-installGeneralEmployees(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCompanyStaff:companyOffices.getStaff,getClinicStaff:getAuthenticatedClinicStaff,getCookie,createPasswordHash,verifyPassword,deliverInvitation:createInvitationDelivery({resend})});
+const generalEmployees=installGeneralEmployees(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCompanyStaff:companyOffices.getStaff,getClinicStaff:getAuthenticatedClinicStaff,getCookie,createPasswordHash,verifyPassword,deliverInvitation:createInvitationDelivery({resend})});
+
+installOfficeWorkbench(app,{startNotificationWorker:true,isEmailConfigured:()=>Boolean(process.env.RESEND_API_KEY&&process.env.RESEND_FROM_EMAIL),sendEmail:async({to,subject,text})=>{const result=await resend.emails.send({from:process.env.RESEND_FROM_EMAIL,to:[to],subject,text});if(result.error||!result.data?.id)throw Error('Email acceptance unconfirmed');return {id:result.data.id};},query,withTransaction,getAdmin:getAuthenticatedAdmin,getCompanyStaff:companyOffices.getStaff,getClinicStaff:getAuthenticatedClinicStaff,getEmployee:generalEmployees.getEmployee,getCookie,ensureCompanyOffices:companyOffices.ensureSchema,ensureEmployment:companyEmployment.ensureSchema,ensureEmployees:generalEmployees.ensureSchema});
 
 installDepartmentAdmin(app, {
   deliverInvitation: createInvitationDelivery({resend}),

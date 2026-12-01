@@ -11,7 +11,9 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test:gpts": "node --test test/gpts-regional.test.mjs test/gpts-controls-client.test.mjs test/gpts-controls.test.mjs test/gpts-customers.test.mjs test/gpts-exchange-rates.test.mjs test/gpts-payments.test.mjs test/beneficiary-family.test.mjs",
-    "test:pitstop": "node --test test/pitstop-store.test.mjs test/pitstop-photos.test.mjs test/pitstop-showcase.test.mjs"
+    "test:pitstop": "node --test test/pitstop-store.test.mjs test/pitstop-photos.test.mjs test/pitstop-showcase.test.mjs",
+    "test:office-workbench": "node --test test/office-workbench.test.mjs test/office-workbench-notices.test.mjs",
+    "test:office-browser": "node --test test/office-workbench.browser.mjs"
   },
   "dependencies": {
     "argon2": "^0.41.1",
@@ -20,15 +22,17 @@
     "express": "^5.1.0",
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.1.0",
-    "multer": "^2.4.0",
+    "multer": "^2.5.0",
     "pdf-parse": "^2.4.5",
+    "pdfkit": "^0.21.0",
     "pg": "^8.16.3",
     "resend": "^6.31.0",
     "sharp": "^0.35.5",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
+    "playwright": "^1.65.1",
     "prettier": "^3.10.1"
   }
 }

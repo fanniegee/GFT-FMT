@@ -1,3 +1,4 @@
+import {periodSchema,lockPeriod} from './office-workbench-domain.js';
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import { z } from "zod";
 import rateLimit from "express-rate-limit";
@@ -91,6 +92,8 @@ export function installCompanyOffices(
   let ready;
   const ensure = () =>
     (ready ??= withTransaction(async (c) => {
+      await c.query(periodSchema);
+      await c.query("CREATE TABLE IF NOT EXISTS office_work_chart(company_id UUID NOT NULL,code TEXT NOT NULL,name TEXT NOT NULL,category TEXT NOT NULL,active BOOLEAN NOT NULL DEFAULT TRUE,PRIMARY KEY(company_id,code))");
       await c.query(`CREATE TABLE IF NOT EXISTS company_offices(company_id UUID NOT NULL REFERENCES companies(company_id),line TEXT NOT NULL CHECK(line IN('MANAGEMENT','ACCOUNTING','FINANCE')),PRIMARY KEY(company_id,line));
       CREATE TABLE IF NOT EXISTS company_office_staff(id UUID PRIMARY KEY,company_id UUID NOT NULL,line TEXT NOT NULL,name TEXT NOT NULL,email TEXT NOT NULL,password_hash TEXT,invite_hash TEXT UNIQUE,invite_expires TIMESTAMPTZ,active BOOLEAN NOT NULL DEFAULT TRUE,invited_by TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),FOREIGN KEY(company_id,line) REFERENCES company_offices(company_id,line),UNIQUE(company_id,line,email));
       ALTER TABLE company_office_staff ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS invitation_delivery JSONB NOT NULL DEFAULT '{}'::jsonb;
@@ -997,6 +1000,8 @@ export function installCompanyOffices(
         ).rows.length
       )
         fail(400, "Related record must belong to this company.");
+      await lockPeriod(c,id,input.details.date.slice(0,7));
+      if(input.kind==='JOURNAL'){const {rows:chart}=await c.query('SELECT code FROM office_work_chart WHERE company_id=$1 AND active',[id]);if(chart.length&&input.details.lines.some(line=>!chart.some(account=>account.code===line.account)))fail(400,'Use active chart-of-accounts codes in each journal line.');}
       const rid = randomUUID();
       await c.query(
         "INSERT INTO company_office_records(id,company_id,line,request_id,payload_hash,kind,title,currency,amount,details,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11)",
