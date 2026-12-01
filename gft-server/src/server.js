@@ -1,3 +1,4 @@
+import {installTrustGuides} from './trust-guides.js';
 import { installOfficeWorkbench } from './office-workbench.js';
 import { ensureCentralOfficeDefaults } from './central-office-defaults.js';
 import { installGeneralEmployees } from './general-employees.js';
@@ -123,6 +124,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
+  '/trust-guides-client.js',
   '/founder-note.js',
   '/office-workbench.html','/office-workbench-client.js','/office-workbench-link.js',
   '/trust-office-dashboard.js',
@@ -226,6 +228,7 @@ installCompanyAppOrigins(app);
 installDepartmentApps(app, publicRoot);
 app.get('/', (_req, res) => res.sendFile(path.join(publicRoot, 'index.html')));
 installAdminPortalAccess(app, getAuthenticatedAdmin);
+installTrustGuides(app,{getAuthenticatedAdmin});
 familyHub.installPageGuards(app);
 gptsCustomers.installPages(app);
 app.get(['/gpts-customer-controls.html','/gpts-operations.html'],(req,res,next)=>gptsOperations.pageGuard(req,res,next));
