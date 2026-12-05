@@ -13,14 +13,16 @@
     $("manageStatus").classList.toggle("pit-error", error);
     $("productStatus").textContent = text;
     $("productStatus").classList.toggle("pit-error", error);
+    if (error && $("manageContent").hidden) $("manageStatus").scrollIntoView({ block: "center" });
   };
   async function api(url, body) {
     const r = await fetch("/api/pitstop/manage" + url, {
         cache: "no-store",
         headers: body ? { "Content-Type": "application/json" } : {},
         ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
+        signal: AbortSignal.timeout(30000),
       }),
-      v = await r.json();
+      v = await r.json().catch(() => { throw Error("The server did not return a save confirmation. Refresh the page and sign in again if needed."); });
     if (!r.ok || !v.ok) {
       if ([401, 403].includes(r.status)) {
         $("manageContent").hidden = true;
@@ -34,7 +36,7 @@
     try {
       await fn();
     } catch (e) {
-      status(e.message, true);
+      status(e.name === "TimeoutError" ? "The save confirmation took too long. Check your connection and retry; your product will not be duplicated." : e.message, true);
     }
   }
   function zoneEditor(z) {
@@ -234,10 +236,22 @@
   $("productPicker").onchange = (e) =>
     product(data.products.find((p) => p.id === e.target.value));
   $("newProduct").onclick = () => product();
-  $("productForm").onsubmit = (e) => {
+  let savingProduct = false;
+  $("productForm").addEventListener("invalid", (e) => {
+    status("Please check " + (e.target.name || "the highlighted field") + ": " + e.target.validationMessage, true);
+  }, true);
+  $("productForm").onsubmit = async (e) => {
     e.preventDefault();
-    action(async () => {
-      const f = e.currentTarget,
+    if (savingProduct) return;
+    const f = e.currentTarget;
+    const button = f.querySelector('button[type="submit"]');
+    savingProduct = true;
+    button.disabled = true;
+    button.textContent = "Saving…";
+    status("Saving product to the server…");
+    try {
+    await action(async () => {
+      const
         p = {
           ...(productId ? { id: productId } : {}),
           available: f.elements.available.checked,
@@ -253,11 +267,18 @@
         throw Error("Set a price greater than zero before publishing this product.");
       p.price = entered ? amount : null;
       p.image = p.image.trim();
+      if (!productId) productId = crypto.randomUUID();
+      p.id = productId;
       const saved = await api("/products", p);
       await load();
       product(data.products.find((p) => p.id === saved.id));
       status(p.available ? "Product saved and published. Open the customer store to view it." : "Product saved as a draft. Tick Published & available and set a price to show it in the customer store.");
     });
+    } finally {
+      savingProduct = false;
+      button.disabled = false;
+      button.textContent = "Save product";
+    }
   };
   $("managerForm").onsubmit = (e) => {
     e.preventDefault();
