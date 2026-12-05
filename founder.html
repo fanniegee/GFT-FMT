@@ -142,6 +142,7 @@ input,select,textarea{background:#0f172a;border:1px solid var(--border);color:#f
 @media(max-width:1100px){.sidebar{display:none}}
 </style>
 <link rel="stylesheet" href="gpts-founder.css">
+<script src="company-finance-cards.js?v=20261205-1"></script>
 </head>
 <body>
 <div class="sidebar">
@@ -1623,33 +1624,7 @@ async function recordFundTransfer(operation,body,button){
 function runEighthSweep(){recordFundTransfer("sweep",{});}
 function autoCheckSweepDate(){alert("The server checks the Trust calendar when you run the sweep.");}
 async function loadCompanyWallets(){
-  const grid=document.getElementById('walletGrid');
-  grid.textContent='Loading company wallets…';
-  try {
-    const response=await fetch('/api/admin/company-wallets',{cache:'no-store'});
-    if(!response.ok) throw Error('Company wallets unavailable.');
-    const {wallets}=await response.json();
-    grid.textContent=wallets.length?'':'No company records are registered in PostgreSQL.';
-    const totals=new Map();
-    for(const wallet of wallets){
-      if(wallet.currency_total!=null) totals.set(wallet.currency,wallet.currency_total);
-    }
-    if(totals.size){
-      const summary=document.createElement('p');
-      summary.textContent='Recorded balances by currency · '+Array.from(totals,([currency,balance])=>currency+' '+balance).join(' · ');
-      grid.append(summary);
-    }
-    for(const wallet of wallets){
-      const card=document.createElement('div');
-      card.className='card';
-      const heading=document.createElement('h2');
-      heading.textContent=wallet.name;
-      const balance=document.createElement('p');
-      balance.textContent=!wallet.wallet_id?'Wallet not assigned':wallet.balance==null?'No ledger balance recorded':wallet.currency+' '+wallet.balance;
-      card.append(heading,balance);
-      grid.append(card);
-    }
-  } catch(error){grid.textContent=error.message;}
+  return window.renderCompanyFinanceCards(document.getElementById('walletGrid'));
 }
 
 let bens=[]; let pendingRegs=[];

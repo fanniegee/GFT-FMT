@@ -1,3 +1,4 @@
+import {brandCompanyWallets} from './company-wallet-branding.js';
 import {installGpgEmailSetup} from './gpg-email-setup.js';
 import {installTrustGuides} from './trust-guides.js';
 import { installOfficeWorkbench } from './office-workbench.js';
@@ -125,6 +126,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
+  '/company-finance-cards.js',
   '/admin-dashboard-layout.css',
   '/gpg-email-setup-client.js',
   '/trust-guides-client.js',
@@ -6009,8 +6011,8 @@ app.get('/api/admin/company-wallets', requireAdmin, async(req,res)=>{
   if (String(req.admin.role).toUpperCase()!==FOUNDER_ROLE &&
       !(Array.isArray(permissions) && permissions.includes('finances:view'))) return res.sendStatus(403);
   try {
-    const {rows}=await query("WITH balances AS (SELECT c.company_id,c.name,w.wallet_id,TRIM(w.currency) AS currency,SUM(CASE WHEN UPPER(TRIM(le.entry_type)) IN ('CREDIT','DEPOSIT') THEN le.amount WHEN UPPER(TRIM(le.entry_type)) IN ('DEBIT','WITHDRAWAL') THEN -le.amount END) AS balance FROM companies c LEFT JOIN wallets w ON c.system_id=w.owner_system_id AND UPPER(w.status)='ACTIVE' AND NOT EXISTS (SELECT 1 FROM beneficiaries b WHERE b.system_id=w.owner_system_id) LEFT JOIN ledger_entries le ON le.wallet_id=w.wallet_id AND le.currency=w.currency WHERE UPPER(c.status)='ACTIVE' GROUP BY c.company_id,c.name,w.wallet_id,w.currency  ) SELECT *,SUM(balance) OVER (PARTITION BY currency) AS currency_total FROM balances ORDER BY name,company_id,currency,wallet_id");
-    return res.json({wallets:rows});
+    const {rows}=await query("WITH balances AS (SELECT c.company_id,c.name,c.details->>'publicCompanyId' AS public_company_id,w.wallet_id,TRIM(w.currency) AS currency,SUM(CASE WHEN UPPER(TRIM(le.entry_type)) IN ('CREDIT','DEPOSIT') THEN le.amount WHEN UPPER(TRIM(le.entry_type)) IN ('DEBIT','WITHDRAWAL') THEN -le.amount END) AS balance FROM companies c LEFT JOIN wallets w ON c.system_id=w.owner_system_id AND UPPER(w.status)='ACTIVE' AND NOT EXISTS (SELECT 1 FROM beneficiaries b WHERE b.system_id=w.owner_system_id) LEFT JOIN ledger_entries le ON le.wallet_id=w.wallet_id AND le.currency=w.currency WHERE UPPER(c.status)='ACTIVE' GROUP BY c.company_id,c.name,w.wallet_id,w.currency  ) SELECT *,SUM(balance) OVER (PARTITION BY currency) AS currency_total FROM balances ORDER BY name,company_id,currency,wallet_id");
+    return res.json({wallets:await brandCompanyWallets(query,rows)});
   } catch(error) {
     console.error('Company wallets unavailable',error.code || error.name);
     return res.status(500).json({error:'Unable to load company wallets.'});
