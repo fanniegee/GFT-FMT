@@ -7,7 +7,7 @@
     <title>GFT · Companies settings</title>
     <link rel="stylesheet" href="typography.css" />
     <link rel="stylesheet" href="company-office.css" />
-    <script src="companies-settings-client.js?v=20261205-contacts-3" defer></script>
+    <script src="companies-settings-client.js?v=20261205-contacts-4" defer></script>
     <style>
       .company-site-settings form,
       .company-site-settings label,
@@ -139,7 +139,7 @@
           <div class="grid">
             <label>Phone<input name="phone" maxlength="60" /></label
             ><label
-              >Email<input name="email" type="email" maxlength="254" /></label
+              >Email addresses<input name="email" type="email" multiple maxlength="2600" /><small>Separate addresses with commas (up to 10).</small><button id="addCompanyEmail" type="button">Add another email</button></label
             ><label>WhatsApp<input name="whatsapp" maxlength="40" /></label
             ><label>Opening hours<input name="hours" maxlength="200" /></label
             ><label class="wide"

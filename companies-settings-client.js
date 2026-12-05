@@ -193,6 +193,18 @@
             input.files[0],
           );
       });
+  $("addCompanyEmail").onclick = () => {
+    const email = prompt("Additional company email address:")?.trim();
+    if (!email) return;
+    const input = form.elements.email;
+    const existing = input.value.split(",").map(value => value.trim()).filter(Boolean);
+    if (existing.some(value => value.toLowerCase() === email.toLowerCase())) { msg("That email address is already listed.", true); return; }
+    if (existing.length >= 10) { msg("You can list up to 10 company email addresses.", true); return; }
+    const check = document.createElement("input"); check.type = "email"; check.value = email;
+    if (email.includes(",") || email.length > 254 || !check.checkValidity()) { msg("Enter one valid email address.", true); return; }
+    input.value = [...existing, email].join(", ");
+    msg("Email added to the form. Save company contacts to publish it.");
+  };
   $("saveContacts").onclick = async () => {
     const button = $("saveContacts"), status = $("contactSaveStatus");
     if (savingContacts || loading || uploads || !current) return;

@@ -31,7 +31,10 @@
       h.style.cssText = "margin:0 0 10px;font-size:1.2rem;overflow-wrap:anywhere";
       section.append(h);
       const grid = document.createElement("div");
-      grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px;margin-top:18px";
+      grid.className = "company-contact-grid";
+      const layout = document.createElement("style");
+      layout.textContent = "#company-direct-contacts .company-contact-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr) minmax(0,.85fr) minmax(0,1.2fr);gap:22px;margin-top:18px}@media(max-width:1000px){#company-direct-contacts .company-contact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){#company-direct-contacts .company-contact-grid{grid-template-columns:minmax(0,1fr)}}";
+      section.append(layout);
       const numbers = value => String(value || "").split(/[|,;\n]+|\s+(?=\+)/).map(v => v.trim()).filter(Boolean);
       const phoneEntries = (value, whatsapp) => numbers(value).map(text => {
         const digits = text.replace(/\D/g, "");
@@ -49,7 +52,7 @@
       }
       for (const [label, entries] of [
         ["Phone", phoneEntries(s.phone, false)],
-        ["Email", s.email ? [[s.email, "mailto:" + s.email]] : []],
+        ["Email", [...new Set(String(s.email || "").split(",").map(value => value.trim()).filter(Boolean))].map(email => [email, "mailto:" + email])],
         ["WhatsApp", phoneEntries(s.whatsapp, true)],
         [addressLabel, s.address ? [[s.address, addressLink]] : []],
         ["Opening hours", s.hours ? [[s.hours, null]] : []],

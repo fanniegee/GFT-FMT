@@ -138,13 +138,14 @@ test("Company websites: scoped editing, shared features, real image uploads and 
       },
     );
     await t.test("Independent contacts save publishes all fields, preserves website content and enforces scope", async () => {
-      const contacts = {phone:"+263770000003",email:"gpg@example.test",whatsapp:"+263770000004",address:"Fixture address",hours:"Weekdays"};
+      const contacts = {phone:"+263770000003",email:"gpg@example.test, bookings@example.test",whatsapp:"+263770000004",address:"Fixture address",hours:"Weekdays"};
       assert.equal((await req("/2/contacts",{version:gpg.version,contacts},null,"local")).status,403);
       assert.equal((await req("/2/contacts",{version:gpg.version,contacts},null,"accounting")).status,401);
       assert.equal((await req("/2/contacts",{version:gpg.version,contacts:{...contacts,email:"invalid"}},"E")).status,400);
       const invalidEmail = await (await req("/2/contacts", {version:gpg.version,contacts:{...contacts,email:"not-an-email"}}, "E")).json();
       assert.match(invalidEmail.error, /company email/);
       assert.equal(invalidEmail.error.includes("not-an-email"), false);
+      assert.equal((await req("/2/contacts", {version:gpg.version,contacts:{...contacts,email:Array.from({length:11},(_,i)=>`email${i}@example.test`).join(", ")}}, "E")).status,400);
       const before = (await query("SELECT data FROM pitstop_settings WHERE id=1")).rows[0].data;
       await json("/2/contacts",{version:gpg.version,contacts},"E");
       assert.equal((await req("/2/contacts",{version:gpg.version,contacts},"E")).status,409);

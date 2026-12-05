@@ -48,8 +48,12 @@ const website = z
     email: z
       .string()
       .trim()
-      .max(254)
-      .refine((v) => !v || z.string().email().safeParse(v).success),
+      .max(2600)
+      .refine((v) => {
+        if (!v) return true;
+        const emails = v.split(",").map(value => value.trim());
+        return emails.length <= 10 && emails.every(value => value.length <= 254 && z.string().email().safeParse(value).success);
+      }),
     whatsapp: z
       .string()
       .trim()
@@ -232,7 +236,7 @@ export function installCompanySites(
             error:
               e instanceof z.ZodError
                 ? "Not saved. Check " + e.issues.map((issue) => {
-                    const labels = {phone:"company phone",email:"company email (use name@example.com)",whatsapp:"company WhatsApp (use a phone number, not a web link)",address:"company address",hours:"opening hours",name:"company name",info:"short introduction",description:"company description",color:"brand colour",logo:"logo image address",banner:"banner image address",gallery:"gallery",welcomeMedia:"welcome media",offerSections:"service sections",version:"saved version (reload settings before trying again)"};
+                    const labels = {phone:"company phone",email:"company emails (use valid addresses separated by commas, up to 10)",whatsapp:"company WhatsApp (use a phone number, not a web link)",address:"company address",hours:"opening hours",name:"company name",info:"short introduction",description:"company description",color:"brand colour",logo:"logo image address",banner:"banner image address",gallery:"gallery",welcomeMedia:"welcome media",offerSections:"service sections",version:"saved version (reload settings before trying again)"};
                     return issue.path.filter(k => !["company","siteSettings","contacts"].includes(k)).map(k => labels[k] || (typeof k === "number" ? "item " + (k + 1) : k)).join(" → ") || "the submitted fields";
                   }).filter((value,index,all) => all.indexOf(value) === index).slice(0,4).join("; ") + "."
                 : e.status
