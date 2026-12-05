@@ -110,6 +110,7 @@
     for (const p of items) {
       const card = node("article", "", "pit-card"),
         img = document.createElement("img");
+      card.classList.add("pit-product-card");
       img.src = p.image;
       img.alt = p.name;
       img.loading = "lazy";

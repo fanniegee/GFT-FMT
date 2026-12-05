@@ -530,3 +530,10 @@
   border-left: 1px solid #d1d5db;
   border-top: 3px solid #f28a18;
 }
+
+/* Product photographs retain their complete original proportions. */
+.pitstop .pit-product-card > img {
+  display: block;
+  height: auto;
+  object-fit: contain;
+}
