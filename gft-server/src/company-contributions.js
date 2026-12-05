@@ -1,3 +1,4 @@
+import {brandCompanyWallets as applyCompanyBranding} from './company-wallet-branding.js';
 import { randomBytes } from 'node:crypto';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -56,9 +57,10 @@ export function installCompanyContributions(app, { query, withTransaction, requi
       "SELECT workflow_id,status,subject FROM workflows WHERE workflow_type='COMPANY_CONTRIBUTION' AND subject->>'companyId'=ANY($1::text[]) ORDER BY created_at DESC LIMIT 100",
       [ids]
     )).rows : [];
+    const branded = await applyCompanyBranding(query, visible.map(row => ({...row,public_company_id:row.details?.publicCompanyId})));
     return {
       founder: founder(admin), auditor: auditor(admin),
-      companies: visible.map(row => ({ id:row.company_id, name:row.name, accounts:accounts(admin,row),
+      companies: branded.map(row => ({ id:row.company_id, name:row.name, logo:row.logo, color:row.color, accounts:accounts(admin,row),
         rate:row.details?.trustContributionPercent ?? null,
         ...(founder(admin) ? { accountsId:row.details?.trustAccountsAdminId ?? null } : {}) })),
       reports: reports.map(row => ({ id:row.workflow_id,status:row.status,companyId:row.subject.companyId,

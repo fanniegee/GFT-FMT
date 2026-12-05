@@ -662,7 +662,10 @@ test("Company offices: scoped invitations, operations, accounts, finance, tasks 
             },
             ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
           });
+        await query("UPDATE configuration SET config_value=jsonb_set(jsonb_set(config_value,'{companies,0,logo}',$1::jsonb),'{companies,0,color}',$2::jsonb) WHERE config_key='public_site'",[JSON.stringify("assets/company2.png"),JSON.stringify("#237766")]);
         const v = await (await call("", null, null, ac)).json();
+        assert.equal(v.companies[0].logo,"assets/company2.png");
+        assert.equal(v.companies[0].color,"#237766");
         assert.deepEqual(
           v.companies.map((c) => c.id),
           [A],

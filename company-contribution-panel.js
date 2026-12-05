@@ -239,10 +239,50 @@
       );
     for (const company of companies) {
       const card = node("section");
-      card.className = "contrib-box";
+      card.className = "contrib-box contrib-company";
       card.style.marginTop = "18px";
+      const color = /^#[a-f0-9]{6}$/i.test(company.color || "")
+        ? company.color
+        : "#64748b";
+      card.style.borderTop = "4px solid " + color;
+      card.style.background =
+        "linear-gradient(130deg," + color + "22,transparent 70%),#0f172a";
+      const brand = node("div");
+      brand.style.cssText =
+        "display:flex;align-items:center;gap:16px;margin-bottom:16px;min-width:0";
+      let logoSource = null;
+      const logo = company.logo;
+      if (typeof logo === "string" && !/[<>"'\r\n]/.test(logo)) {
+        if (
+          (/^(?:\.?\/)?assets\/[a-z0-9_./ %()-]+$/i.test(logo) &&
+            !logo.includes("..")) ||
+          /^\/api\/(?:company-site-images|pitstop\/images)\/[a-f0-9-]{36}$/i.test(
+            logo,
+          ) ||
+          /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(logo)
+        )
+          logoSource = logo;
+        else {
+          try {
+            const url = new URL(logo);
+            if (url.protocol === "https:") logoSource = url.href;
+          } catch {}
+        }
+      }
+      if (logoSource) {
+        const image = node("img");
+        image.src = logoSource;
+        image.alt = company.name + " logo";
+        image.style.cssText =
+          "width:64px;height:64px;object-fit:cover;border-radius:12px;background:#fff;flex:0 0 64px";
+        image.onerror = () => image.remove();
+        brand.append(image);
+      }
+      const heading = node("h3", company.name);
+      heading.style.cssText = "margin:0;min-width:0;overflow-wrap:anywhere";
+      brand.append(heading);
+      card.append(brand);
       card.append(
-        node("h3", company.name),
         node(
           "p",
           company.rate == null

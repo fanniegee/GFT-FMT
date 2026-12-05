@@ -39,7 +39,14 @@ test("Admin contribution navigation and reports remain separate from site settin
                 json: {
                   founder,
                   companies: [
-                    { id: "A", name: "Company A", rate: "10", accounts: false },
+                    {
+                      id: "A",
+                      name: "Company A",
+                      rate: "10",
+                      accounts: false,
+                      color: "#237766",
+                      logo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+                    },
                     { id: "B", name: "Company B", rate: null, accounts: false },
                   ],
                   reports: [
@@ -81,6 +88,15 @@ test("Admin contribution navigation and reports remain separate from site settin
       await page
         .getByText("Contribution reports loaded from the server.")
         .waitFor();
+      assert.equal(await page.locator(".contrib-company img").count(), 1);
+      assert.equal(
+        await page
+          .locator(".contrib-company")
+          .first()
+          .evaluate((e) => getComputedStyle(e).borderTopColor),
+        "rgb(35, 119, 102)",
+      );
+
       assert.equal(
         await page
           .getByRole("button", { name: "Post contribution to Trust ledger" })
