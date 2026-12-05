@@ -1,40 +1,37 @@
 /* Shared card layout for authenticated Admin dashboard views. */
-#adminApp .section.active,
+#adminApp #sec-dashboard.active,
 #account:not([hidden]),
-#dashboard:not(.hidden):not([hidden]),
-#workspace:not([hidden]) {
+#dashboard:not(.hidden):not([hidden]) {
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:18px;
   align-items:stretch;
 }
-#adminApp .section > :not(.card):not(.gft-founder-note):not(.dashboard-action-grid):not(.permissions-card-group),
+#adminApp #sec-dashboard > :not(.card):not(.gft-founder-note):not(.dashboard-action-grid):not(.permissions-card-group),
 #account > :not(.card):not(.gft-founder-note),
-#dashboard > :not(.card):not(.gft-founder-note),
-#workspace > :not(.card):not(.gft-founder-note) { grid-column:1/-1; }
-#adminApp .section > .dashboard-action-grid { display:contents; }
-#adminApp .section > .card,
-#adminApp .section > .gft-founder-note,
+#dashboard > :not(.card):not(.gft-founder-note) { grid-column:1/-1; }
+#adminApp #sec-dashboard > .dashboard-action-grid { display:contents; }
+#adminApp #sec-dashboard > .card,
+#adminApp #sec-dashboard > .gft-founder-note,
 #account > .card,
-#dashboard > .card,
-#workspace > .card {
+#dashboard > .card {
   min-width:0;
   max-width:100%;
   margin:0!important;
   overflow-wrap:anywhere;
 }
-#adminApp .section > .card { overflow-x:auto; }
-#adminApp .section .card h2 { font-size:20px;line-height:1.4; }
-#adminApp .section .card input,
-#adminApp .section .card select,
-#adminApp .section .card textarea { box-sizing:border-box;min-width:0;max-width:100%; }
-#adminApp .section .card:not(.access-card) .control-grid { grid-template-columns:minmax(0,1fr); }
+#adminApp #sec-dashboard > .card { overflow-x:auto; }
+#adminApp #sec-dashboard .card h2 { font-size:20px;line-height:1.4; }
+#adminApp #sec-dashboard .card input,
+#adminApp #sec-dashboard .card select,
+#adminApp #sec-dashboard .card textarea { box-sizing:border-box;min-width:0;max-width:100%; }
+#adminApp #sec-dashboard .card:not(.access-card) .control-grid { grid-template-columns:minmax(0,1fr); }
 #adminApp [hidden],#account[hidden],#dashboard.hidden,#dashboard[hidden],#workspace[hidden] { display:none!important; }
 @media(max-width:1100px) {
-  #adminApp .section.active,#account:not([hidden]),#dashboard:not(.hidden):not([hidden]),#workspace:not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr));}
+  #adminApp #sec-dashboard.active,#account:not([hidden]),#dashboard:not(.hidden):not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 @media(max-width:650px) {
-  #adminApp .section.active,#account:not([hidden]),#dashboard:not(.hidden):not([hidden]),#workspace:not([hidden]) {grid-template-columns:minmax(0,1fr);}
+  #adminApp #sec-dashboard.active,#account:not([hidden]),#dashboard:not(.hidden):not([hidden]) {grid-template-columns:minmax(0,1fr);}
 }
 
 #adminApp .permissions-card-group{grid-column:1/-1;order:10000;min-width:0;display:grid;gap:10px;align-content:start}

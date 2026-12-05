@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 const root=new URL('../../',import.meta.url);
 const strip=html=>html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*>/gi,'');
-test('Shared Admin card grids include late cards, all Trust views and permissions guide without exposing hidden modules',async()=>{
+test('Overview-only card grids preserve equal heights and original working-panel layouts',async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
  const css=await readFile(new URL('admin-dashboard-layout.css',root),'utf8');
@@ -32,10 +32,16 @@ for(const selector of ['#officeDashboardIntro','.gft-founder-note'])assert((awai
   assert.equal(await page.locator('#gpgEmailMenu').count(),0);
 
   await page.evaluate(()=>{document.querySelectorAll('#adminApp .section').forEach(e=>e.classList.remove('active'));document.getElementById('sec-companies').classList.add('active');});
-  assert.equal(await page.locator('#sec-companies').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),columns);
+  assert.equal(await page.locator('#sec-companies').evaluate(e=>getComputedStyle(e).display),'block');
+  const companyWidth=await page.locator('#sec-companies').evaluate(e=>e.getBoundingClientRect().width);
+  const contributionWidth=await page.locator('#companyContributions').evaluate(e=>e.getBoundingClientRect().width);
+  assert(Math.abs(companyWidth-contributionWidth)<2);
+  for(const id of ['sec-authority','sec-tasks','sec-homeEdit','sec-finances']) {
+    const target=page.locator('#'+id);if(await target.count()){await page.evaluate(id=>{document.querySelectorAll('#adminApp .section').forEach(e=>e.classList.remove('active'));document.getElementById(id).classList.add('active');},id);assert.equal(await target.evaluate(e=>getComputedStyle(e).display),'block');}
+  }
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.close();
  }
- for(const [file,id]of [['staff-admin.html','account'],['clinic-staff.html','dashboard'],['company-office.html','workspace']]){
+ for(const [file,id]of [['staff-admin.html','account'],['clinic-staff.html','dashboard']]){
   const page=await browser.newPage({viewport:{width:1440,height:1000}});await page.setContent(strip(await readFile(new URL(file,root),'utf8')));await page.addStyleTag({content:css});
   await page.evaluate(id=>{const el=document.getElementById(id);el.hidden=false;el.classList.remove('hidden');for(let i=0;i<3;i++){const card=document.createElement('section');card.className='card';card.textContent='Injected office tool '+i;el.prepend(card);}},id);
   assert.equal(await page.locator('#'+id).evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),3);
