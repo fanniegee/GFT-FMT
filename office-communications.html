@@ -7,7 +7,7 @@
     <title>GFT · Office Suggestions &amp; Queries</title>
     <link rel="stylesheet" href="typography.css" />
     <link rel="stylesheet" href="company-office.css" />
-    <script src="office-communications-client.js" defer></script>
+    <script src="office-communications-client.js?v=20261205-company-routing" defer></script>
     <style>
       .office-communications form,
       .office-communications label,
@@ -138,7 +138,9 @@
           <h2>Send a suggestion or query</h2>
           <p id="destination"></p>
           <p id="routingIssue" class="note" hidden></p>
+          <p id="companyCaseScope" class="note" hidden></p>
           <form id="composeForm" class="grid">
+            <label class="wide" id="companyRecipientLabel" hidden>Send to<select id="companyRecipient" name="recipientId" disabled><option value="">My supervising office</option></select><small>Only active company officers you supervise in your own office line are listed. Their replies remain in the same conversation.</small></label>
             <label
               >Type<select name="category">
                 <option value="DEVELOPMENT_SUGGESTION">
@@ -245,6 +247,7 @@
         </section>
         <section class="panel">
           <h2>How the reporting channel works</h2>
+          <p>Trust Companies Management, Accounting and Finance can also start a conversation with their own active, accepted company officers using Send to. From the Companies panel, open Company office conversations to preselect the company and office line. Company officers receive these cases in their own inbox and reply in the same conversation. Each case retains its references, unread status, replies, escalation route and audit history.</p>
           <p>
             Trust Admins, except Employee, and Clinic, TV, Spotlight and Library
             Super Admins submit to Founder &amp; Trust Super Admin. Company

@@ -15,7 +15,7 @@ test("Office suggestions and queries: hierarchy, permissions, persistence and sa
     sha = (v) => createHash("sha256").update(v).digest("hex");
   await db.exec(`CREATE TABLE gft_admin_accounts(admin_id TEXT PRIMARY KEY,name TEXT,role TEXT,deployment JSONB DEFAULT '{}',active BOOLEAN DEFAULT TRUE,status TEXT DEFAULT 'ACTIVE');
     CREATE TABLE companies(company_id UUID PRIMARY KEY,name TEXT,status TEXT DEFAULT 'ACTIVE');
-    CREATE TABLE company_office_staff(id UUID PRIMARY KEY,company_id UUID,line TEXT,name TEXT,invited_by TEXT,active BOOLEAN DEFAULT TRUE);
+    CREATE TABLE company_office_staff(id UUID PRIMARY KEY,company_id UUID,line TEXT,name TEXT,invited_by TEXT,password_hash TEXT DEFAULT 'isolated-hash',active BOOLEAN DEFAULT TRUE);
     CREATE TABLE clinic_staff_users(staff_id TEXT PRIMARY KEY,full_name TEXT,role TEXT,invited_by TEXT,invited_by_role TEXT,status TEXT DEFAULT 'ACTIVE');
     CREATE TABLE gft_department_staff(id TEXT PRIMARY KEY,department TEXT,name TEXT,role TEXT,invited_by TEXT,password_hash TEXT);
     CREATE TABLE gft_department_sessions(token_hash TEXT PRIMARY KEY,staff_id TEXT,expires_at TIMESTAMPTZ);`);
@@ -32,6 +32,15 @@ test("Office suggestions and queries: hierarchy, permissions, persistence and sa
     await query(
       "INSERT INTO gft_admin_accounts(admin_id,name,role) VALUES($1,$2,$3)",
       [id, "Name " + id, role],
+    );
+  for (const [id, grant] of [
+    ["CM", "companies:manage"],
+    ["ACC", "bookkeeping:manage"],
+    ["FIN", "finances:manage"],
+  ])
+    await query(
+      "UPDATE gft_admin_accounts SET deployment=$1::jsonb WHERE admin_id=$2",
+      [JSON.stringify({ permissions: [grant] }), id],
     );
   const companyA = randomUUID(),
     companyB = randomUUID(),
@@ -854,6 +863,165 @@ test("Office suggestions and queries: hierarchy, permissions, persistence and sa
             "UPDATE gft_admin_accounts SET active=TRUE WHERE admin_id='CM'",
           );
         }
+      },
+    );
+    await t.test(
+      "Central heads initiate only accepted direct-company conversations in their own line",
+      async () => {
+        for (const [head, staff, line] of [
+          ["CM", manager, "MANAGEMENT"],
+          ["ACC", accountant, "ACCOUNTING"],
+          ["FIN", finance, "FINANCE"],
+        ]) {
+          const recipients = await json("trust", "/company-recipients", null, {
+            trust: head,
+          });
+          assert(recipients.recipients.some((r) => r.id === staff));
+          assert(recipients.recipients.every((r) => r.line === line));
+          const input = {
+            ...payload("Company follow-up for " + line),
+            recipientId: staff,
+          };
+          const created = await create("trust", { trust: head }, input);
+          assert.equal(
+            (await create("trust", { trust: head }, input)).id,
+            created.id,
+          );
+          const received = await view("company", created.id, {
+            company: staff,
+          });
+          assert.equal(received.ticket.current_target, "company:" + staff);
+          assert.equal(received.ticket.creator.relatedCompanyId, companyA);
+          await json(
+            "company",
+            "/tickets/" + created.id + "/replies",
+            {
+              requestId: randomUUID(),
+              body: "The requested company office work is ready for your review.",
+              reference: "Controlled record reference",
+            },
+            { company: staff },
+          );
+          assert.equal(
+            (await view("trust", created.id, { trust: head })).posts.length,
+            2,
+          );
+          assert.equal(
+            (
+              await req("company", "/tickets/" + created.id, null, {
+                company: sibling,
+              })
+            ).status,
+            403,
+          );
+          const filtered = await json(
+            "trust",
+            "/tickets?company=" + companyA + "&line=" + line,
+            null,
+            { trust: head },
+          );
+          assert(filtered.tickets.some((t) => t.id === created.id));
+          assert(
+            filtered.tickets.every(
+              (t) =>
+                (t.creator.companyId || t.creator.relatedCompanyId) ===
+                companyA,
+            ),
+          );
+          assert(
+            !(
+              await json("trust", "/tickets?company=" + companyB, null, {
+                trust: head,
+              })
+            ).tickets.some((t) => t.id === created.id),
+          );
+          await escalate("company", created.id, { company: staff });
+          assert.equal(
+            (await view("trust", created.id, { trust: head })).ticket
+              .current_target,
+            "trust:" + head,
+          );
+          await escalate("trust", created.id, { trust: head });
+          assert.equal(
+            (await view("trust", created.id, { trust: "F" })).ticket
+              .current_target,
+            "CENTRAL",
+          );
+        }
+        assert.equal(
+          (
+            await req(
+              "trust",
+              "/tickets",
+              { ...payload(), recipientId: accountant },
+              { trust: "CM" },
+            )
+          ).status,
+          403,
+        );
+        assert.equal(
+          (
+            await req(
+              "trust",
+              "/tickets",
+              { ...payload(), recipientId: orphan },
+              { trust: "CM" },
+            )
+          ).status,
+          403,
+        );
+        assert.equal(
+          (
+            await req(
+              "company",
+              "/tickets",
+              { ...payload(), recipientId: manager },
+              { company: accountant },
+            )
+          ).status,
+          403,
+        );
+        assert.equal(
+          (await req("trust", "/company-recipients", null, { trust: "MAIN" }))
+            .status,
+          403,
+        );
+        await query(
+          "UPDATE company_office_staff SET password_hash=NULL WHERE id=$1",
+          [sibling],
+        );
+        assert(
+          !(
+            await json("trust", "/company-recipients", null, { trust: "CM" })
+          ).recipients.some((r) => r.id === sibling),
+        );
+        assert.equal(
+          (
+            await req(
+              "trust",
+              "/tickets",
+              { ...payload(), recipientId: sibling },
+              { trust: "CM" },
+            )
+          ).status,
+          403,
+        );
+        await query(
+          "UPDATE company_office_staff SET password_hash='isolated-hash' WHERE id=$1",
+          [sibling],
+        );
+        await query(
+          "UPDATE gft_admin_accounts SET deployment='{}'::jsonb WHERE admin_id='FIN'",
+        );
+        assert.equal(
+          (await req("trust", "/company-recipients", null, { trust: "FIN" }))
+            .status,
+          403,
+        );
+        await query(
+          "UPDATE gft_admin_accounts SET deployment=$1::jsonb WHERE admin_id='FIN'",
+          [JSON.stringify({ permissions: ["finances:manage"] })],
+        );
       },
     );
     await t.test(

@@ -139,7 +139,13 @@
     const result = await api(
       "/tickets?offset=" +
         offset +
-        ($("oversight").checked ? "&oversight=1" : ""),
+        ($("oversight").checked ? "&oversight=1" : "") +
+        (params.get("company")
+          ? "&company=" + encodeURIComponent(params.get("company"))
+          : "") +
+        (params.get("line")
+          ? "&line=" + encodeURIComponent(params.get("line"))
+          : ""),
     );
     cases = more
       ? [
@@ -287,7 +293,14 @@
     history.replaceState(
       null,
       "",
-      location.pathname + "?office=" + context + "&case=" + id,
+      location.pathname +
+        "?" +
+        new URLSearchParams({
+          office: context,
+          case: id,
+          ...(params.get("company") ? { company: params.get("company") } : {}),
+          ...(params.get("line") ? { line: params.get("line") } : {}),
+        }).toString(),
     );
     me = await api("/me");
     $("unreadCount").textContent = me.unread;
@@ -302,16 +315,30 @@
       $("send").disabled = true;
       $("officeSelect").disabled = true;
       try {
+        if (
+          params.get("company") &&
+          me.canContactCompanies &&
+          !$("companyRecipient").value
+        )
+          throw Error(
+            "An active company officer must be selected before sending from this company view.",
+          );
         pending ??= {
           requestId: crypto.randomUUID(),
           ...Object.fromEntries(new FormData(e.target)),
         };
+        if (!pending.recipientId) delete pending.recipientId;
+        const recipientId = pending.recipientId || "";
         const result = await api("/tickets", pending);
         pending = null;
         e.target.reset();
+        $("companyRecipient").value = recipientId;
+        $("companyRecipient").dispatchEvent(new Event("change"));
         await inbox();
         await open(result.id);
-        message("Case recorded and delivered to your supervising office.");
+        message(
+          "Case recorded and delivered to the selected office. Replies and escalation stay in this conversation.",
+        );
       } catch (e) {
         if ([400, 401, 403, 409, 415].includes(e.status)) pending = null;
         throw e;
@@ -391,8 +418,8 @@
       : me.actor.central
         ? "As Trust Super Admin, you receive submissions from other Trust admins and cases escalated to central review. Your own submissions go to Founder only."
         : context === "trust"
-          ? "Your inbox contains your own submissions and queries sent by offices you supervise. You can reply to your team or escalate a received case to your supervising office. Your own submissions go to Founder and are also received by Trust Super Admin."
-          : "Your inbox contains your own submissions and cases directed to you by offices you supervise. Your submissions go to " +
+          ? "Your inbox contains your own submissions and queries from offices you supervise. You can reply or escalate received cases. Where Send to is available, select an active company officer in your own reporting line to start a company conversation. Leave My supervising office selected to send upward to Founder and Trust Super Admin."
+          : "Your inbox contains your submissions and cases sent to you, including conversations started by your supervising Trust office. Reply within the same case to keep its history together. Your submissions go to " +
             me.destination.label +
             ". Open your sent case to read replies and follow its escalation history.";
     $("founderInboxGuide").hidden = !me.actor.founder;
@@ -407,6 +434,78 @@
     if (me.actor.founder) {
       $("returnLink").href = "founder.html";
       $("signInLink").href = "founder.html";
+    }
+    if (context === "trust" && me.canContactCompanies) {
+      const { recipients } = await api("/company-recipients");
+      $("companyRecipientLabel").hidden = false;
+      $("companyRecipient").disabled = false;
+      $("companyRecipient").options[0].textContent =
+        "My supervising office · " + me.destination.label;
+      if (params.get("company")) {
+        $("companyRecipient").options[0].textContent =
+          "Choose an active officer for this company";
+        $("companyRecipient").options[0].disabled = true;
+      }
+      const availableRecipients = recipients.filter(
+        (r) =>
+          !params.get("company") ||
+          (r.company_id === params.get("company") &&
+            (!params.get("line") || r.line === params.get("line"))),
+      );
+      for (const recipient of availableRecipients)
+        $("companyRecipient").add(
+          new Option(
+            recipient.company_name +
+              " · " +
+              recipient.line +
+              " · " +
+              recipient.name,
+            recipient.id,
+          ),
+        );
+      const selected = availableRecipients.find(
+        (r) =>
+          r.company_id === params.get("company") &&
+          (!params.get("line") || r.line === params.get("line")),
+      );
+      if (selected) $("companyRecipient").value = selected.id;
+      const destination = () => {
+        const down = Boolean($("companyRecipient").value);
+        if (params.get("company")) $("send").disabled = !down;
+        $("send").textContent = down
+          ? "Send to selected company office"
+          : "Submit to my supervising office";
+        $("destination").textContent =
+          "This submission goes to: " +
+          $("companyRecipient").selectedOptions[0].textContent;
+      };
+      $("companyRecipient").onchange = () => {
+        if (pending) {
+          $("companyRecipient").value = pending.recipientId || "";
+          message(
+            "Retry the pending submission before changing recipient.",
+            true,
+          );
+          return;
+        }
+        destination();
+      };
+      destination();
+      if (params.get("company") && !selected) {
+        $("routingIssue").hidden = false;
+        $("routingIssue").textContent =
+          "No active, accepted officer you supervise is available for this company and office line. Create or activate the correct company-office invitation first. Use View all office cases to submit a separate query upward.";
+      }
+    }
+    if (params.get("company")) {
+      $("companyCaseScope").hidden = false;
+      $("companyCaseScope").textContent =
+        "Showing conversations linked to the selected company" +
+        (params.get("line") ? " · " + label(params.get("line")) : "") +
+        ". Unread count covers your full office inbox. ";
+      const all = node("a", "View all office cases");
+      all.href = location.pathname + "?office=" + context;
+      $("companyCaseScope").append(all);
     }
     await inbox();
     if (params.get("case")) await open(params.get("case"));

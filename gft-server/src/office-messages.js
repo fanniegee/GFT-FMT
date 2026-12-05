@@ -7,6 +7,11 @@ const fail = (status, message) => {
 };
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 const departments = ["tv", "spotlight", "library"];
+const companyOfficeLines = {
+  "Companies Admin": { line: "MANAGEMENT", grant: "companies:manage" },
+  Accountant: { line: "ACCOUNTING", grant: "bookkeeping:manage" },
+  "Finance Admin": { line: "FINANCE", grant: "finances:manage" },
+};
 const snapshot = (a) => ({
   key: a.key,
   name: a.name,
@@ -58,6 +63,12 @@ export function installOfficeMessages(
       top: true,
       founder,
       central: founder || row.role === "Super Admin",
+      companyLine:
+        companyOfficeLines[row.role] &&
+        Array.isArray(row.deployment?.permissions) &&
+        row.deployment.permissions.includes(companyOfficeLines[row.role].grant)
+          ? companyOfficeLines[row.role].line
+          : null,
     };
   }
   function departmental(row) {
@@ -335,6 +346,23 @@ export function installOfficeMessages(
       handler,
     );
   }
+  async function companyRecipients(a, run = query, id = null) {
+    if (a.kind !== "trust" || !a.companyLine)
+      fail(
+        403,
+        "The matching central Trust office role and management permission are required.",
+      );
+    return (
+      await run(
+        "SELECT s.id,s.name,s.company_id,s.line,c.name AS company_name FROM company_office_staff s JOIN companies c ON c.company_id=s.company_id WHERE s.invited_by=$1 AND s.line=$2 AND s.active AND s.password_hash IS NOT NULL AND UPPER(c.status)='ACTIVE' AND ($3::uuid IS NULL OR s.id=$3::uuid) ORDER BY c.name,s.name" +
+          (id ? " FOR SHARE OF s,c" : ""),
+        [a.id, a.companyLine, id],
+      )
+    ).rows;
+  }
+  route("get", "/company-recipients", async (req, a) => ({
+    recipients: await companyRecipients(a),
+  }));
   route("get", "/me", async (req, a) => {
     const unread = (
       await query(
@@ -345,6 +373,7 @@ export function installOfficeMessages(
     return {
       actor: { ...snapshot(a), founder: a.founder, central: a.central },
       destination: await parent(a),
+      canContactCompanies: Boolean(a.companyLine),
       unread,
     };
   });
@@ -363,10 +392,16 @@ export function installOfficeMessages(
         .min(1)
         .max(100)
         .parse(req.query.limit || 100);
+    const companyFilter = req.query.company
+      ? z.string().uuid().parse(req.query.company)
+      : null;
+    const lineFilter = req.query.line
+      ? z.enum(["MANAGEMENT", "ACCOUNTING", "FINANCE"]).parse(req.query.line)
+      : null;
     const rows = (
       await query(
-        "SELECT t.*,COALESCE(r.version,0)<t.version AS unread FROM office_message_tickets t LEFT JOIN office_message_reads r ON r.ticket_id=t.id AND r.actor_key=$1 WHERE $2::boolean OR EXISTS(SELECT 1 FROM office_message_participants p WHERE p.ticket_id=t.id AND (p.actor_key=$1 OR (p.actor_key=ANY($3::text[]) AND (t.creator->>'office'<>'Super Admin' OR 'FOUNDER'=ANY($3::text[]))))) ORDER BY t.updated_at DESC,t.id DESC LIMIT $4 OFFSET $5",
-        [a.key, oversight, groups(a), limit, offset],
+        "SELECT t.*,COALESCE(r.version,0)<t.version AS unread FROM office_message_tickets t LEFT JOIN office_message_reads r ON r.ticket_id=t.id AND r.actor_key=$1 WHERE ($2::boolean OR EXISTS(SELECT 1 FROM office_message_participants p WHERE p.ticket_id=t.id AND (p.actor_key=$1 OR (p.actor_key=ANY($3::text[]) AND (t.creator->>'office'<>'Super Admin' OR 'FOUNDER'=ANY($3::text[])))))) AND ($6::text IS NULL OR COALESCE(t.creator->>'companyId',t.creator->>'relatedCompanyId')=$6::text) AND ($7::text IS NULL OR COALESCE(t.creator->>'line',t.creator->>'relatedLine')=$7::text) ORDER BY t.updated_at DESC,t.id DESC LIMIT $4 OFFSET $5",
+        [a.key, oversight, groups(a), limit, offset, companyFilter, lineFilter],
       )
     ).rows;
     return {
@@ -394,12 +429,45 @@ export function installOfficeMessages(
         priority: z.enum(["NORMAL", "IMPORTANT", "URGENT"]),
         body: text(10, 10000),
         reference: text(0, 1000),
+        recipientId: z.string().uuid().optional(),
       })
       .strict()
       .parse(req.body);
     return mutate(a, input, "CREATE", async (c) => {
-      const target = await parent(a, (s, p) => c.query(s, p)),
-        id = randomUUID();
+      let target;
+      if (input.recipientId) {
+        const selected = (
+          await companyRecipients(
+            a,
+            (sql, params) => c.query(sql, params),
+            input.recipientId,
+          )
+        )[0];
+        if (!selected)
+          fail(
+            403,
+            "Choose an active, accepted company officer in your own reporting line.",
+          );
+        target = {
+          key: "company:" + selected.id,
+          label:
+            selected.company_name +
+            " · " +
+            selected.line +
+            " · " +
+            selected.name,
+          issue: "",
+          companyId: selected.company_id,
+          line: selected.line,
+        };
+      } else target = await parent(a, (sql, params) => c.query(sql, params));
+      const id = randomUUID();
+      const creator = {
+        ...snapshot(a),
+        ...(target.companyId
+          ? { relatedCompanyId: target.companyId, relatedLine: target.line }
+          : {}),
+      };
       await c.query(
         "INSERT INTO office_message_tickets(id,category,subject,priority,creator_key,creator,current_target,target_label) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8)",
         [
@@ -408,7 +476,7 @@ export function installOfficeMessages(
           input.subject,
           input.priority,
           a.key,
-          JSON.stringify(snapshot(a)),
+          JSON.stringify(creator),
           target.key,
           target.label,
         ],
@@ -433,7 +501,10 @@ export function installOfficeMessages(
           a.key,
           target.key,
           target.label,
-          target.issue || "Submitted to the supervising office.",
+          target.issue ||
+            (input.recipientId
+              ? "Sent to the assigned company office."
+              : "Submitted to the supervising office."),
           JSON.stringify(snapshot(a)),
         ],
       );

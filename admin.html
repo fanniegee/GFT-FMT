@@ -95,6 +95,7 @@ input,select,textarea{background:#0f172a;border:1px solid var(--border);color:#f
 <script src="trust-branding-client.js" defer></script>
 <link rel="stylesheet" href="admin-dashboard-layout.css?v=20261205-4">
 <script src="company-finance-cards.js?v=20261205-1"></script>
+<script src="central-company-panel.js?v=20261205-1"></script>
 </head>
 <body>
 <div id="loginScreen">
@@ -341,6 +342,7 @@ Founded on Guvaza. Carried by Rutambo. Built for the rising generations.</textar
 </div>
 </div>
 
+<div id="sec-officeCompanies" class="section"><div id="centralCompanyContent" class="card" aria-live="polite"></div></div>
 <div id="sec-companies" class="section"><div id="companyContributions"><div id="companiesOverviewRow"><div class="card"><h2>Monthly company contributions</h2><button type="button" id="refreshCompanyContributions">Open reports</button></div><div class="card"><h2>Companies settings</h2><p>Branding, public descriptions, welcome media, service sections, contacts and galleries for the company websites.</p><a href="companies-settings.html">Open Companies settings →</a></div></div><div id="companyContributionContent" aria-live="polite"></div></div><div id="gpgEmailSetup" class="card" hidden></div><div hidden>
 <div class="card" style="border-left:4px solid #3b82f6;border-right:4px solid #3b82f6">
 <h2><span class="mi">business</span> Companies - Editable for Beneficiary Portal (FROM ADMIN)</h2>
@@ -441,11 +443,11 @@ const ROLE_MANUALS={
   'Lawyer':{purpose:'Perform legal review and verification tasks assigned by the Trust.',duties:['Review legal matters','Verify assigned records','Provide documented legal observations'],mustNot:['Approve financial execution unless separately deployed'],escalate:'Founder / authorised legal workflow'},
   'Witness':{purpose:'Provide independent observation and participation where the Trust requires a witness.',duties:['Observe assigned approvals','Review assigned records','Maintain independence'],mustNot:['Self-approve or bypass separation of duties'],escalate:'Founder / approval workflow'},
   "Founder's Executive Assistant":{purpose:'Support Founder operations across the modules specifically deployed to the role.',duties:['Coordinate assigned Founder support work','Maintain assigned records','Prepare information for Founder decisions'],mustNot:['Exercise Founder-only authority unless explicitly deployed'],escalate:'Founder'},
-  'Accountant':{purpose:'Maintain and review financial records within the authority deployed to the account.',duties:['Maintain assigned financial records','Perform bookkeeping and reconciliation','Prepare authorised reports','Escalate discrepancies'],mustNot:['Approve a transaction where separation of duties prevents it'],escalate:'Founder / Finance approval workflow'},
+  'Accountant':{purpose:'Oversee company accounting within the authority deployed to the Trust Accounting office.',duties:['Invite and supervise each company accountant','Review invoices, expenses, journals and reconciliations','Review month-close work, trial balances and contribution reports','Escalate discrepancies without creating unsupported funds'],mustNot:['Approve a transaction where separation of duties prevents it'],escalate:'Founder / Finance approval workflow'},
   'Secretary':{purpose:'Maintain administrative, membership and communication records assigned to the role.',duties:['Process assigned registrations','Maintain authorised records','Prepare administrative reports'],mustNot:['Change protected family identity without the approved workflow'],escalate:'Founder / authorised Admin'},
   'Employee':{purpose:'Perform operational staff duties within assigned modules and tasks.',duties:['Complete assigned tasks','Maintain accurate records','Escalate issues promptly'],mustNot:['Expand own access'],escalate:'Assigned supervisor / Founder'},
-  'Finance Admin':{purpose:'Operate assigned Trust finance services under the deployed financial controls.',duties:['Maintain assigned financial operations','Prepare financial information','Follow approval and audit requirements'],mustNot:['Bypass financial controls'],escalate:'Founder / Finance approval workflow'},
-  'Companies Admin':{purpose:'Maintain Trust company information and related portal-facing records.',duties:['Maintain company records','Update authorised company information','Keep portal-facing information accurate'],mustNot:['Alter financial authority without deployment'],escalate:'Founder / Finance or Companies workflow'},
+  'Finance Admin':{purpose:'Oversee company finance plans and payment reviews under the Trust approval controls.',duties:['Invite and supervise each company finance officer','Review budgets, cash forecasts and funding reports','Review payment requests for independent Founder authorisation','Keep authorisation, execution and confirmed settlement distinct'],mustNot:['Bypass financial controls'],escalate:'Founder / Finance approval workflow'},
+  'Companies Admin':{purpose:'Oversee operational management and company managers across the Trust companies.',duties:['Invite and supervise each company manager','Assign operational tasks and review submitted company records','Oversee formal company employment records','Maintain authorised company website information'],mustNot:['Alter financial authority without deployment'],escalate:'Founder / Finance or Companies workflow'},
   'Support':{purpose:'Assist beneficiaries and administrative operations using limited deployed access.',duties:['Handle assigned support requests','Review permitted beneficiary information','Escalate unresolved cases'],mustNot:['Approve restricted actions'],escalate:'Founder / assigned supervisor'}
 };
 function safeParseJSON(v,fallback){try{return JSON.parse(v);}catch(e){return fallback;}}
@@ -466,6 +468,8 @@ function getEffectiveAccess(){
   else moduleIds=roleDef.perms.slice();
   moduleIds.push('dashboard','roleManual','authority','tasks');
   const modules=new Set(moduleIds);
+  const centralOffice=window.centralCompanyOffice?.(a);
+  if(centralOffice){modules.add('officeCompanies');if(centralOffice.line==='MANAGEMENT')modules.add('companies');}
   let permissionList=[];
   if(Array.isArray(dep.permissions)) permissionList=dep.permissions.slice();
   else if(a.permissions) permissionList=Array.isArray(a.permissions)?a.permissions.slice():Object.keys(a.permissions).filter(k=>a.permissions[k]);
@@ -638,6 +642,7 @@ async function doAdminLogin(){
 }
 
 async function showAdminApp(){
+window.clearCentralCompanyPanel?.();
 
 if(!currentAdmin) return;
 try{const r=await fetch('/api/admin/me',{cache:'no-store'});const v=r.ok?await r.json():null;if(v?.admin)currentAdmin=v.admin;}catch{}
@@ -680,7 +685,7 @@ function buildMenu(){
     {id:'bookkeeping',icon:'receipt_long',title:'Book Keeping',desc:'Allocation + audit'},
     {id:'funeral',icon:'church',title:'Funeral Wallet',desc:'Claims'},
     {id:'school',icon:'school',title:'School Fees',desc:'Invoices'},
-    {id:'companies',icon:'business',title:'Companies',desc:'Companies for Portal'},
+    {id:window.centralCompanyOffice?.(currentAdmin)?'officeCompanies':'companies',icon:'business',title:'Companies',desc:window.centralCompanyOffice?.(currentAdmin)?.title||'Company websites & contributions'},
     {id:'approval',icon:'verified_user',title:'5-Man Approval',desc:'Approval workflow'},
     {id:'lawyer',icon:'gavel',title:'Lawyer Tasks',desc:'Legal verification'},
     {id:'library',icon:'menu_book',title:'Trust Library',desc:'Deployed module'},
@@ -723,6 +728,7 @@ function showSec(id){
   if(id==='funeral') renderFuneralAdmin();
   if(id==='school') renderSchoolAdmin();
   if(id==='companies') renderCompaniesAdmin();
+  if(id==='officeCompanies') window.loadCentralCompanyPanel?.(currentAdmin);
   if(id==='trustGuides') window.loadTrustGuides?.();
   if(id==='roleManual') renderRoleManual();
   if(id==='authority') renderAuthority();
@@ -731,6 +737,7 @@ function showSec(id){
 
 async function doLogout(){
 window.clearGpgEmailSetup?.();
+window.clearCentralCompanyPanel?.();
   try{
     await fetch('/api/admin/logout',{
       method:'POST',
