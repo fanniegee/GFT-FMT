@@ -79,6 +79,18 @@ input,select,textarea{background:#0f172a;border:1px solid var(--border);color:#f
 @media(max-width:700px){.access-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.access-groups{grid-template-columns:1fr}.access-card{padding:18px!important}}
 
 .trust-guide-card{padding:22px;border:1px solid #64748b;border-top:3px solid #c79a43;border-radius:14px;background:#1e293b;min-width:0}.trust-guide-card p,.trust-guide-reader p{line-height:1.85;overflow-wrap:anywhere}.trust-guide-card a,.trust-guide-reader a{color:#f8d485}.trust-guide-reader:empty{display:none}.trust-guide-reader h3{margin-top:28px;color:#f8d485}.trust-guide-reader{max-width:100%;box-sizing:border-box}
+
+.dashboard-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:20px;align-items:stretch}
+.dashboard-action-grid>.card{margin-bottom:0;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.dashboard-action-grid h2{font-size:20px;line-height:1.4;margin-top:0}
+.dashboard-action-grid p{line-height:1.6}
+.dashboard-action-grid button,.dashboard-action-link{align-self:flex-start;margin-top:auto}
+.dashboard-jobs-card{border-left-color:#06b6d4}
+.dashboard-action-link{display:inline-block;padding:10px 14px;background:#06b6d4;color:#082f49;border-radius:9px;font-weight:800;text-decoration:none}
+.dashboard-action-link:hover{text-decoration:underline}
+.dashboard-action-link:focus-visible{outline:3px solid #facc15;outline-offset:4px}
+@media(max-width:1100px){.dashboard-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.dashboard-action-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script src="trust-branding-client.js" defer></script>
 </head>
@@ -157,10 +169,13 @@ Roles: Trustees, Family Council, Lawyer, Witness, Exec Assistant, Accountant, Se
 <p><strong>Financial control:</strong> A reviewed record or authorised payment request is not proof of payment. Existing approval, ledger and confirmed settlement controls still apply.</p>
 </details></div>
 <div class="manual-callout" style="border-color:#10b98155"><b>Start here:</b> Open <b>My Role & Control Manual</b> whenever you need to confirm your role, responsibilities, permissions, tasks or escalation path.</div>
-<div class="card fin access-card"><h2>Your Permissions</h2><div id="permList"></div></div>
+<div class="dashboard-action-grid" aria-label="Pending work and beneficiary jobs">
 <div class="card mem"><h2><span class="mi">group</span> Pending Approvals - Failed Auto Register</h2><p style="font-size:11px;color:var(--muted)">Registrations that failed auto-approve need manual approve here</p><div id="dashPendingRegs"></div><button class="blue" onclick="showSec('pending')">Go to Pending</button></div>
 <div class="card fun"><h2><span class="mi">church</span> Funeral Claims Pending</h2><div id="dashFun"></div></div>
 <div class="card sch"><h2><span class="mi">school</span> School Invoices Pending</h2><div id="dashSch"></div></div>
+<div class="card dashboard-jobs-card"><h2><span class="mi">work</span> Beneficiary Jobs</h2><p>Publish job opportunities and review beneficiary applications within your assigned authority.</p><a class="dashboard-action-link" href="beneficiary-jobs-admin.html">Open jobs &amp; applications</a></div>
+</div>
+<div class="card fin access-card"><h2>Your Permissions</h2><div id="permList"></div></div>
 </div>
 
 <div id="sec-homeEdit" class="section">
@@ -1675,7 +1690,7 @@ function adminEditCompanyFull(i){
 <script src="company-contribution-panel.js?v=20261205-2"></script>
 <script src="gpg-email-setup-client.js" defer></script>
 <script src="company-employment-link.js" defer></script>
-<a href="beneficiary-jobs-admin.html" style="display:block;margin:16px;padding:12px;text-align:center">Beneficiary jobs and applications</a>
+
 
 <script src="office-communications-link.js" data-office="trust" defer></script>
 <script src="general-employees-link.js" data-office="trust" defer></script>
