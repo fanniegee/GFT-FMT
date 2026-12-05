@@ -92,7 +92,7 @@
     root.append(
       n(
         "p",
-        "Requested address: admin@gpg.guvazafamilytrust.com. The inspected Mail Basic form fixes its suffix to @guvazafamilytrust.com. Subdomain mailbox support must be confirmed with Fasthosts before this address can be created. No mailbox or DNS change is performed by this panel.",
+        "Selected company mailbox: gpgadmin@guvazafamilytrust.com. This uses the Trust domain’s existing mailbox package. This panel records setup details; it does not create mailboxes or change DNS.",
       ),
     );
     const steps = n("details");
@@ -100,9 +100,9 @@
     steps.append(n("summary", "How to create and connect the mailbox"));
     const list = n("ol");
     for (const line of [
-      "Open Fasthosts → Email & Microsoft 365 → guvazafamilytrust.com. Confirm unused mailbox capacity and support for the exact gpg.guvazafamilytrust.com mail domain before creating accounts or buying anything.",
-      "Create only admin@gpg.guvazafamilytrust.com. It is intended to use one remaining slot if this package supports subdomain mail. Use a strong password; keep passwords in your approved password manager and share access only with the responsible office.",
-      "Copy the provider’s exact MX, SPF and DKIM records. If gpg currently uses a CNAME for the website, resolve that record conflict with the provider before adding mail records at the same name. Retain the working website configuration.",
+      "Open Fasthosts → Email & Microsoft 365 → guvazafamilytrust.com. Use the included Mail Basic allowance and select gpgadmin@guvazafamilytrust.com. Confirm capacity before adding a mailbox; do not choose a paid upgrade unless authorised.",
+      "Create only gpgadmin@guvazafamilytrust.com. Use a strong password; keep passwords in your approved password manager and share access only with the responsible office.",
+      "Retain the existing Trust domain mail routing and website records. If Fasthosts reports a mail routing problem, use its exact MX, SPF, DKIM and DMARC instructions; do not replace working records simply because this company mailbox was added.",
       "Use the provider’s confirmed webmail address, or add each mailbox to your email app using its full email address as username, the confirmed IMAP/SMTP servers, encrypted ports and its own password.",
       "Check sending and receiving from each mailbox. Record the status below only after completing that step. Website order and booking notifications are a separate server integration; this mailbox does not enable automatic sending by itself.",
     ])
@@ -170,10 +170,13 @@
     grid.append(tlsLabel);
     const statuses = {};
     for (const key of ["admin"]) {
-      const label = n("label", key + "@" + saved.domain),
+      const label = n(
+          "label",
+          (saved.username || "gpgadmin") + "@" + saved.domain,
+        ),
         select = n("select");
       for (const [value, title] of [
-        ["PLANNED", "Not yet created"],
+        ["PLANNED", "Creation not yet recorded"],
         ["CREATED", "Created at provider (office recorded)"],
         [
           "SEND_RECEIVE_CHECKED",

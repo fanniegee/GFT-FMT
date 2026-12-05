@@ -34,7 +34,8 @@ test("Restricted email panel displays one pending address, no password input, sa
                 ok: true,
                 version: 0,
                 data,
-                domain: "gpg.guvazafamilytrust.com",
+                domain: "guvazafamilytrust.com",
+                username: "gpgadmin",
               },
             }
           : { status: 403, json: { error: "Not authorised" } },

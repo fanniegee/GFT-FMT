@@ -100,7 +100,8 @@ export function installGpgEmailSetup(
       return {
         version: row?.version ?? 0,
         data: row ? dataSchema.parse(row.config_value) : defaults(),
-        domain: "gpg.guvazafamilytrust.com",
+        domain: "guvazafamilytrust.com",
+        username: "gpgadmin",
       };
     }),
   );
