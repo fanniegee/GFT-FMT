@@ -20,6 +20,14 @@ test('Product editor publishes currency-labelled prices and shows local validati
  await page.getByRole('button',{name:'Save product',exact:true}).click();
  await page.locator('#productStatus').filter({hasText:'Product saved and published'}).waitFor();
  assert.equal(saved.price,'12.00');assert.equal(saved.available,true);assert.equal(saved.image,'assets/GPG-Products/combo.png');
+ const existingId=products[0].id;
+ await page.getByRole('button',{name:'New product',exact:true}).click();
+ await page.locator('#productPicker').selectOption(existingId);
+ assert.match(await page.locator('#productEditorTitle').textContent(),/Editing: GPG Boss Box/);
+ await page.locator('[name=price]').fill('15.50');
+ await page.getByRole('button',{name:'Save product',exact:true}).click();
+ await page.locator('#productStatus').filter({hasText:'Product saved and published'}).waitFor();
+ assert.equal(saved.id,existingId);assert.equal(saved.price,'15.50');assert.equal(products.length,1);
  saved=null;await page.locator('[name=price]').fill('12.999');await page.getByRole('button',{name:'Save product',exact:true}).click();
  await page.locator('#productStatus').filter({hasText:'at most two decimal places'}).waitFor();assert.equal(saved,null);
  await page.locator('[name=name]').fill('X');await page.getByRole('button',{name:'Save product',exact:true}).click();

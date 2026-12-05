@@ -8,7 +8,7 @@
     <link rel="icon" href="assets/company2.png" />
     <link rel="stylesheet" href="typography.css" />
     <link rel="stylesheet" href="pitstop.css" />
-    <script src="pitstop-manage-client.js?v=20261205-products-2" defer></script>
+    <script src="pitstop-manage-client.js?v=20261205-product-edit" defer></script>
   <script src="company-site-contacts.js" data-company="2" defer></script>
   </head>
   <body class="pitstop pitstop-app">
@@ -43,10 +43,12 @@
             Unpublish a product to stop new orders; existing orders retain their
             original details.
           </p>
-          <label>Choose product<select id="productPicker"></select></label
+          <label>Edit an existing product<select id="productPicker"></select></label
           ><button type="button" id="newProduct" class="secondary">
             New product
           </button>
+          <p class="pit-note">To change a posted product or its price, select it above, edit the fields, then save. New orders use the updated price; existing orders keep their original price.</p>
+          <h3 id="productEditorTitle">Create a new product</h3>
           <form id="productForm">
             <div class="pit-grid">
               <label

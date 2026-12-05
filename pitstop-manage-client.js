@@ -73,6 +73,8 @@
   }
   function product(p) {
     productId = p?.id || null;
+    $("productPicker").value = productId || "";
+    $("productEditorTitle").textContent = p ? "Editing: " + p.name : "Create a new product";
     const f = $("productForm");
     f.reset();
     for (const key of ["name", "description", "category", "image", "price"])
@@ -186,7 +188,7 @@
       ? "Encrypted customer storage is configured. Online payments still require an authorised merchant provider."
       : "Before accepting orders or enquiries: configure a persistent PITSTOP_DATA_KEY secret (32 random bytes, base64) in Render and retain a protected backup. Never enter the secret into this page.";
     $("zonesEditor").replaceChildren(...data.settings.zones.map(zoneEditor));
-    $("productPicker").replaceChildren(new Option("Choose a product", ""));
+    $("productPicker").replaceChildren(new Option("Select a saved product to edit", ""));
     for (const p of data.products)
       $("productPicker").add(
         new Option(p.name + (p.available ? " · published" : " · draft"), p.id),

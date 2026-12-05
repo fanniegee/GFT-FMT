@@ -40,8 +40,8 @@ export const pitstopShowcaseDefaults = {
     },
     {
       type: "image",
-      src: "assets/GPG-Slides/pitstop-breakfast.jpg",
-      caption: "Breakfast & lighter moments",
+      src: "assets/GPG-Slides/sandwich-platter.jpeg",
+      caption: "Sandwich platters",
     },
     {
       type: "video",

@@ -45,6 +45,9 @@ export function installPublicMediaGalleries(app, publicRoot) {
     } catch (error) { next(error); }
   });
 
+  // Keep previously saved media links working after the owner's replacements.
+  app.get(['/assets/GPG-Slides/pitstop-breakfast.jpg','/public-gallery/gpg-slides/pitstop-breakfast.jpg'],(req,res)=>res.redirect(302,'/assets/GPG-Slides/sandwich-platter.jpeg'));
+  app.get(['/assets/GPG-Catering/02-Breakfast-gatherings.jpg','/public-gallery/gpg-catering/02-Breakfast-gatherings.jpg'],(req,res)=>res.redirect(302,'/assets/GPG-Catering/sandwich-platter.jpeg'));
   // Preserve stored settings and cached page URLs after consolidating the starter slides.
   app.get(["/assets/pitstop-dining.jpg","/assets/pitstop-drinks.jpg","/assets/pitstop-breakfast.jpg","/assets/pitstop-grill.mp4","/assets/pitstop-salad.mp4"],(req,res)=>res.redirect(302,'/assets/GPG-Slides/'+path.posix.basename(req.path)));
   // Only supported, regular media files from these four public folders are exposed.
