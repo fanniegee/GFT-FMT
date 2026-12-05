@@ -63,7 +63,7 @@ export function centralLines(admin) {
     .filter(
       ([, v]) =>
         admin.role === v.head &&
-        admin.deployment?.permissions?.includes(v.grant),
+        Array.isArray(admin.deployment?.permissions) && admin.deployment.permissions.includes(v.grant),
     )
     .map(([k]) => k);
 }
@@ -463,7 +463,7 @@ export function installCompanyOffices(
         .strict()
         .parse(req.body);
       const passwordHash = await createPasswordHash(input.password);
-      await withTransaction(async (c) => {
+      const accepted=await withTransaction(async (c) => {
         const row = (
           await c.query(
             "SELECT s.* FROM company_office_staff s JOIN companies c ON c.company_id=s.company_id WHERE invite_hash=$1 AND invite_expires>NOW() AND password_hash IS NULL AND s.active AND UPPER(c.status)='ACTIVE' FOR UPDATE OF s",
@@ -477,8 +477,9 @@ export function installCompanyOffices(
           [passwordHash, row.id],
         );
         await audit(c, row.id, row.company_id, row.line, "INVITE_ACCEPTED");
+        return {companyId:row.company_id,line:row.line,email:row.email};
       });
-      return {};
+      return {office:accepted};
     },
     true,
   );
@@ -495,6 +496,7 @@ export function installCompanyOffices(
         })
         .strict()
         .parse(req.body);
+      if(await getAdmin(req))fail(409,"Sign out of Trust Admin or Founder, or use a private browser window, before signing in to a company office.");
       const row = (
         await query(
           "SELECT s.* FROM company_office_staff s JOIN companies c ON c.company_id=s.company_id WHERE LOWER(email)=$1 AND s.company_id=$2 AND line=$3 AND active AND UPPER(c.status)='ACTIVE'",
@@ -508,6 +510,9 @@ export function installCompanyOffices(
         fail(401, "Company, office, email or password is incorrect.");
       const token = randomBytes(32).toString("base64url");
       await withTransaction(async (c) => {
+        const current=(await c.query("SELECT password_hash,active FROM company_office_staff WHERE id=$1 FOR UPDATE",[row.id])).rows[0];
+        if(!current?.active||current.password_hash!==row.password_hash)fail(401,"Company office credentials changed. Sign in again with the current password.");
+        const previous=getCookie(req,cookie);if(previous)await c.query("DELETE FROM company_office_sessions WHERE token_hash=$1",[digest(previous)]);
         await c.query(
           "INSERT INTO company_office_sessions VALUES($1,$2,NOW()+INTERVAL '8 hours')",
           [digest(token), row.id],
@@ -515,7 +520,7 @@ export function installCompanyOffices(
         await audit(c, row.id, row.company_id, row.line, "LOGIN");
       });
       res.cookie(cookie, token, { ...cookieOptions, maxAge: 28800000 });
-      return {};
+      return {office:{companyId:row.company_id,line:row.line,email:row.email}};
     },
     true,
   );

@@ -483,8 +483,17 @@
     }
     message("Workspace refreshed.");
   }
+  function selectVerifiedOffice(office){
+    if(!office?.companyId||!office?.line)return;
+    $('loginCompany').value=office.companyId;$('loginLine').value=office.line;
+    if(office.email)$('loginForm').elements.email.value=office.email;
+    params.set('company',office.companyId);params.set('line',office.line);
+    const url=new URL(location.href);url.searchParams.set('company',office.companyId);url.searchParams.set('line',office.line);history.replaceState(null,'',url.pathname+url.search);
+  }
   async function start() {
     context = await api("/me");
+    if(params.has('line')&&!context.actor.lines.includes(params.get('line')))throw Object.assign(Error('This office link belongs to a different office line. Sign in with the invited account or open your own office link.'),{status:403});
+    if(params.has('company')&&!context.companies.some(c=>c.company_id===params.get('company')))throw Object.assign(Error('This company link is outside your account assignment. Sign in with the invited company account.'),{status:403});
     $("auth").hidden = true;
     $("logout").hidden = context.actor.central;
     $("workspace").hidden = false;
@@ -677,23 +686,24 @@
     });
   };
   $("loginForm").onsubmit = (e) => {
-    e.preventDefault();
+    e.preventDefault();const submit=e.target.querySelector('button');if(submit.disabled)return;submit.disabled=true;
     action(async () => {
-      await api("/login", Object.fromEntries(new FormData(e.target)));
-      e.target.reset();
-      await start();
+      try{
+        const result=await api("/login", Object.fromEntries(new FormData(e.target)));
+        e.target.reset();selectVerifiedOffice(result.office);
+        await start();
+      }finally{submit.disabled=false;}
     });
   };
   $("acceptForm").onsubmit = (e) => {
-    e.preventDefault();
+    e.preventDefault();const submit=e.target.querySelector('button');if(submit.disabled)return;submit.disabled=true;
     action(async () => {
-      await api("/accept", {
-        token: invitation,
-        password: new FormData(e.target).get("password"),
-      });
-      e.target.reset();
-      $("accept").hidden = true;
-      message("Invitation accepted. Sign in to your assigned company office.");
+      try{
+        const result=await api("/accept", {token:invitation,password:new FormData(e.target).get("password")});
+        e.target.reset();selectVerifiedOffice(result.office);
+        $("accept").hidden = true;
+        message("Invitation accepted. Sign in to your assigned company office.");
+      }finally{submit.disabled=false;}
     });
   };
   $("logout").onclick = () =>

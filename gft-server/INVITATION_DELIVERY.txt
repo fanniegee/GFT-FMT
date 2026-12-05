@@ -40,3 +40,14 @@ Without this provider setup, use the addressed WhatsApp draft manually.
 
 Tests must use isolated fixtures; do not create production invitations or send
 real emails/messages merely to verify a code change. Never commit secrets.
+
+
+Office identity and sign-in
+- Acceptance returns the company, office line and email verified by the token.
+  The sign-in form selects those values; URL text cannot change the assignment.
+- A Trust Admin or Founder session must be signed out before using company
+  credentials in the same browser. A private window keeps the accounts separate.
+- A link to another company/office is rejected rather than silently opening
+  the account's different assignment.
+- A successful new company sign-in revokes that browser's previous company
+  session. If the transaction fails, its existing session remains intact.

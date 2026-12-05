@@ -9,7 +9,7 @@ window.renderTrustOfficeDashboard=a=>{
  const menu=document.getElementById('adminMenu'),dashboard=document.getElementById('sec-dashboard');if(!menu||!dashboard||!a)return;
  document.getElementById('officeInvitationMenu')?.remove();document.getElementById('officeDashboardIntro')?.remove();
  const legacy=document.querySelector('#sec-dashboard a[href="company-office.html"]')?.closest('.card');if(legacy)legacy.hidden=true;
- const info=offices[a.role],perms=a.deployment?.permissions||[],card=document.createElement('section');card.id='officeDashboardIntro';card.className='card';card.style.cssText='padding:22px;margin-bottom:16px;border-left:4px solid #c28b40;background:linear-gradient(135deg,#1e293b,#153c40)';
+ const info=offices[a.role],perms=Array.isArray(a.deployment?.permissions)?a.deployment.permissions:[],card=document.createElement('section');card.id='officeDashboardIntro';card.className='card';card.style.cssText='padding:22px;margin-bottom:16px;border-left:4px solid #c28b40;background:linear-gradient(135deg,#1e293b,#153c40)';
  const manual=typeof ROLE_MANUALS!=='undefined'?ROLE_MANUALS[a.role]:null;
  card.append(text('h2',info?.title||a.role+' Office'),text('p',info?.purpose||manual?.purpose||'Complete the responsibilities assigned to your office within your deployed authority.'));
  const links=document.createElement('div');links.id='officeInvitationMenu';
