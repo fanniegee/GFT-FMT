@@ -14,6 +14,11 @@
   const msg = (value, error = false) => {
     $("status").textContent = value;
     $("status").classList.toggle("error", error);
+    const feedback = $("saveStatus");
+    if (feedback) {
+      feedback.textContent = value;
+      feedback.classList.toggle("error", error);
+    }
   };
   async function api(path = "", body) {
     const r = await fetch("/api/company-sites" + path, {
@@ -222,13 +227,21 @@
       $("companySelect").disabled = false;
     }
   };
+  form.addEventListener("invalid", (e) => {
+    msg("Not saved. Check the highlighted field: " + (e.target.closest("label")?.textContent.trim() || e.target.name || "website details"), true);
+  }, true);
   form.onsubmit = (e) => {
     e.preventDefault();
     if (savingContacts) return;
     act(async () => {
       if (uploads)
         throw Error("Wait for the image upload to finish before saving.");
+      if (!current || loading) throw Error("Wait for the saved company settings to load.");
       $("save").disabled = true;
+      $("saveContacts").disabled = true;
+      $("companySelect").disabled = true;
+      $("reload").disabled = true;
+      msg("Saving company website settings and contacts...");
       try {
         const company = {};
         for (const key of [
@@ -264,10 +277,18 @@
           version: current.version,
           company,
         });
-        await load();
-        msg("Company website settings saved.");
+        const verified = await api("/" + encodeURIComponent($("companySelect").value));
+        for (const key of ["phone", "email", "whatsapp", "address", "hours"]) {
+          if (verified.company.siteSettings[key] !== company.siteSettings[key].trim())
+            throw Error("The saved contacts could not be confirmed. Your entered details remain on this page; please try saving again.");
+        }
+        current.version = verified.version;
+        msg("Company website settings and contacts saved and published. Refresh the company homepage to view them.");
       } finally {
         $("save").disabled = false;
+        $("saveContacts").disabled = false;
+        $("companySelect").disabled = false;
+        $("reload").disabled = false;
       }
     });
   };

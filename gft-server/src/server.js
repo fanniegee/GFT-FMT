@@ -242,7 +242,12 @@ app.get(['/gpts-payments-admin.html','/gpts-founder-manual.html'], async (req,re
     next();
   }catch(error){next(error);}
 });
-app.get(publicFiles, (req, res) => res.sendFile(req.path.slice(1), { root: publicRoot, dotfiles: 'deny' }));
+app.get(publicFiles, (req, res) => {
+  // Settings forms and their handlers must update together after deployment.
+  if (['/companies-settings.html', '/companies-settings-client.js'].includes(req.path))
+    res.set('Cache-Control', 'private, no-store');
+  return res.sendFile(req.path.slice(1), { root: publicRoot, dotfiles: 'deny' });
+});
 
 const publicImages = express.static(path.join(publicRoot, 'assets'), { dotfiles: 'deny', index: false, redirect: false });
 app.use('/assets', (req, res, next) => {
