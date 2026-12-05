@@ -922,6 +922,24 @@ test("Company offices: scoped invitations, operations, accounts, finance, tasks 
         assert.deepEqual(empty.entries, []);
       },
     );
+    await t.test('Failed invitation status survives reload; contact correction is scoped and consumes only the new token',async()=>{
+      assert.equal((await req('/invitation-delivery',null,null,mc)).status,403);
+      assert.equal((await req('/invitation-delivery',null,'M')).status,200);
+      const pending=await json(scoped(B,'/invites'),{line:'MANAGEMENT',name:'Pending Test Manager',email:'typo@isolated.test',phone:'+263771234567'},'M');
+      await query("UPDATE company_office_staff SET invitation_delivery=$1::jsonb WHERE id=$2",[JSON.stringify({email:{status:'FAILED',reason:'SENDER_DOMAIN_UNVERIFIED'},whatsapp:{status:'NOT_CONFIGURED'},attemptedAt:'2026-01-01T00:00:00Z'}),pending.id]);
+      const workspace=await json(scoped(B,'/workspace?line=MANAGEMENT'),null,'M');const row=workspace.staff.find(x=>x.id===pending.id);assert.equal(row.invitation_delivery.email.reason,'SENDER_DOMAIN_UNVERIFIED');assert.equal(row.phone,'+263771234567');assert.ok(row.invite_expires);assert.equal(row.invite_hash,undefined);
+      const team=await json(scoped(A,'/workspace?line=MANAGEMENT'),null,null,mc);assert.equal(team.staff[0].invitation_delivery,null);assert.equal(team.staff[0].phone,null);
+      const before=deliveries.length;
+      assert.equal((await req(scoped(B,'/staff/'+pending.id+'/reinvite'),{line:'MANAGEMENT',email:'fixed@isolated.test'},'A')).status,403);
+      assert.equal((await req(scoped(A,'/staff/'+pending.id+'/reinvite'),{line:'MANAGEMENT'},'M')).status,409);
+      assert.equal((await req(scoped(B,'/staff/'+pending.id+'/reinvite'),{line:'MANAGEMENT',phone:'0771234567'},'M')).status,400);
+      assert.equal(deliveries.length,before);
+      const renewed=await json(scoped(B,'/staff/'+pending.id+'/reinvite'),{line:'MANAGEMENT',email:'Corrected@isolated.test',phone:'+27821234567'},'M');assert.equal(deliveries.at(-1).email,'corrected@isolated.test');assert.equal(deliveries.at(-1).phone,'+27821234567');
+      const password='Company-Test-Password-2026';const oldToken=pending.acceptPath.split('#invite=')[1],token=renewed.acceptPath.split('#invite=')[1];assert.notEqual(oldToken,token);
+      assert.equal((await req('/accept',{token:oldToken,password})).status,400);assert.equal((await req('/accept',{token,password})).status,200);assert.equal((await req('/accept',{token,password})).status,400);
+      assert.equal((await req(scoped(B,'/staff/'+pending.id+'/reinvite'),{line:'MANAGEMENT',email:'overwrite@isolated.test'},'M')).status,409);
+      assert.equal((await query('SELECT email FROM company_office_staff WHERE id=$1',[pending.id])).rows[0].email,'corrected@isolated.test');
+    });
     await t.test(
       "Suspension revokes sessions and old invitations cannot restore access",
       async () => {

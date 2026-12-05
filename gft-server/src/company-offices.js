@@ -317,6 +317,10 @@ export function installCompanyOffices(
       companies,
     };
   });
+  route("get", "/invitation-delivery", async req => {
+    const a=await actor(req);if(!a.central)fail(403,"Central Trust office authority required.");
+    return {readiness:deliverInvitation?.readiness?.()||null};
+  });
   // Explicit catalogue linking avoids silently merging similarly named financial companies.
   route("get", "/catalogue", async (req) => {
     const a = await actor(req);
@@ -540,8 +544,8 @@ export function installCompanyOffices(
     return withTransaction(async (c) => {
       const staff = (
         await c.query(
-          "SELECT id,name,email,line,active,password_hash IS NOT NULL AS accepted FROM company_office_staff WHERE company_id=$1 AND line=$2 ORDER BY name",
-          [id, line],
+          "SELECT id,name,email,line,active,password_hash IS NOT NULL AS accepted,CASE WHEN $3::boolean THEN phone END AS phone,CASE WHEN $3::boolean THEN invitation_delivery END AS invitation_delivery,invite_expires,invite_expires<=NOW() AS invite_expired FROM company_office_staff WHERE company_id=$1 AND line=$2 ORDER BY name",
+          [id, line, a.central],
         )
       ).rows;
       const tasks = (
@@ -741,7 +745,7 @@ export function installCompanyOffices(
     "post",
     "/companies/:companyId/staff/:staffId/reinvite",
     async (req) => {
-      const input = z.object({ line: lineSchema }).strict().parse(req.body),
+      const input = z.object({line:lineSchema,email:z.string().trim().email().max(254).optional(),phone:z.union([z.literal(''),z.string().trim().regex(/^\+[1-9]\d{7,14}$/)]).optional()}).strict().parse(req.body),
         { a, id } = await scope(req, input.line);
       if (!a.central || a.founder)
         fail(403, "The corresponding central office reissues invitations.");
@@ -749,12 +753,14 @@ export function installCompanyOffices(
       await withTransaction(async (c) => {
         const row = (
           await c.query(
-            "UPDATE company_office_staff SET invitation_delivery='{}'::jsonb,invite_hash=$1,invite_expires=NOW()+INTERVAL '48 hours' WHERE id=$2 AND company_id=$3 AND line=$4 AND active AND password_hash IS NULL RETURNING id",
+            "UPDATE company_office_staff SET invitation_delivery='{}'::jsonb,invite_hash=$1,invite_expires=NOW()+INTERVAL '48 hours',email=COALESCE($5,email),phone=COALESCE($6,phone) WHERE id=$2 AND company_id=$3 AND line=$4 AND active AND password_hash IS NULL RETURNING id",
             [
               digest(token),
               z.string().uuid().parse(req.params.staffId),
               id,
               input.line,
+              input.email?.toLowerCase()??null,
+              input.phone??null,
             ],
           )
         ).rows[0];
@@ -762,6 +768,7 @@ export function installCompanyOffices(
           fail(409, "Only active, unaccepted invitations can be reissued.");
         await audit(c, a.id, id, input.line, "INVITE_REISSUED", {
           staffId: row.id,
+          contactUpdated:input.email!==undefined||input.phone!==undefined,
         });
       });
       return await sendStaffInvitation(id,input.line,req.params.staffId,token);

@@ -20,7 +20,17 @@ test('Delivery addresses both channels, uses the same private link, and reports 
   const missing=await createInvitationDelivery({env:{}})(invitation);
   assert.equal(missing.email.status,'NOT_CONFIGURED');assert.equal(missing.whatsapp.status,'NOT_CONFIGURED');
   const failed=await createInvitationDelivery({env,resend:{emails:{send:async()=>({error:{message:'failed'}})}},fetchImpl:async()=>{throw Error('offline');}})(invitation);
-  assert.equal(failed.email.status,'FAILED');assert.equal(failed.whatsapp.status,'FAILED');
+  assert.equal(failed.email.status,'FAILED');assert.equal(failed.whatsapp.status,'UNCONFIRMED');
+});
+
+test('Provider failures are classified without leaking private details; uncertain sends are not falsely failed',async()=>{
+ const env={RESEND_API_KEY:'fixture',RESEND_FROM_EMAIL:'Trust <invite@verified.test>'};let sends=0,keys=[];
+ const deliver=createInvitationDelivery({env,resend:{emails:{send:async(_body,options)=>{sends++;keys.push(options.idempotencyKey);return {error:{name:'validation_error',statusCode:403,message:'The verified.test domain is not verified. Private '+invitation.email+' '+invitation.path}};}}}});
+ const failed=await deliver(invitation);assert.equal(failed.email.reason,'SENDER_DOMAIN_UNVERIFIED');assert.equal(failed.email.status,'FAILED');assert.match(failed.attemptedAt,/^20/);assert.ok(!JSON.stringify(failed).includes(invitation.email));assert.ok(!JSON.stringify(failed).includes(invitation.path));
+ await deliver(invitation);assert.equal(keys[0],keys[1]);assert.ok(!keys[0].includes(invitation.path));
+ const testing=createInvitationDelivery({env:{...env,RESEND_FROM_EMAIL:'Trust <onboarding@resend.dev>'},resend:{emails:{send:async()=>{throw Error('Must not send through testing sender');}}}});assert.equal(testing.readiness().email.reason,'SENDER_TEST_MODE');assert.equal((await testing(invitation)).email.reason,'SENDER_TEST_MODE');
+ for(const [error,reason] of [[{statusCode:401},'PROVIDER_CREDENTIALS'],[{statusCode:429},'PROVIDER_RATE_LIMIT'],[{message:'daily email quota exceeded'},'PROVIDER_QUOTA']]){const d=createInvitationDelivery({env,resend:{emails:{send:async()=>({error})}}});assert.equal((await d(invitation)).email.reason,reason);}
+ const timeout=createInvitationDelivery({env,timeoutMs:5,resend:{emails:{send:()=>new Promise(()=>{})}}});assert.equal((await timeout(invitation)).email.reason,'PROVIDER_TIMEOUT');assert.equal((await createInvitationDelivery({env,resend:{emails:{send:async()=>({})}}})(invitation)).email.status,'UNCONFIRMED');
 });
 
 test('Trust invitation permissions, contacts, persisted delivery, one-time acceptance and task handover',async t=>{

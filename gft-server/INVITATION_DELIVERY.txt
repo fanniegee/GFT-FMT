@@ -1,0 +1,42 @@
+COMPANY OFFICE INVITATION DELIVERY
+
+A saved invitation is not a delivered message. The office dashboard shows the
+recorded email and WhatsApp outcomes under each pending staff account. ACCEPTED
+means the sending provider accepted the request, not that the recipient read or
+received it. UNCONFIRMED means the response was lost or timed out; do not assume
+nothing was sent. Tokens and provider credentials are never logged as errors.
+
+Recover an invitation
+1. Sign in as the corresponding Trust Companies Management, Accounting or
+   Finance head, then open the relevant company and office.
+2. Read the sending results below the pending staff member.
+3. Use Correct contact and reissue if the email/number is wrong. A WhatsApp
+   number needs a full international country code. Leave it blank for email only.
+4. Reissue and send creates a fresh 48-hour invitation and invalidates the old
+   link. Only the matching central office can do this for an active, unaccepted
+   account. Accepted accounts must use the separate authorised password reset.
+5. Addressed email/WhatsApp buttons open a prepared draft; the manager must
+   press Send. Opening a draft does not mean it has been sent.
+
+Email service setup (Render Environment)
+RESEND_API_KEY: valid existing sending credential, stored only in secret settings.
+RESEND_FROM_EMAIL: sender on a domain verified in the connected Resend account.
+A resend.dev testing sender is not suitable for invitations to other people.
+No source-code change can verify a domain or replace a missing provider account.
+The dashboard reports safe reasons such as unverified domain, credential failure,
+quota/rate limit, invalid recipient or unknown outcome. Raw provider messages
+are not displayed or saved because they can contain private invitation links.
+Official reference: https://resend.com/docs/api-reference/errors
+
+Automatic WhatsApp setup
+TWILIO_ACCOUNT_SID
+TWILIO_AUTH_TOKEN
+TWILIO_WHATSAPP_FROM
+TWILIO_ADMIN_INVITE_CONTENT_SID
+The invitation template must be approved for the actual business sender.
+Template variables: 1 invitee name, 2 role, 3 full private acceptance URL.
+Trial/sandbox restrictions can prevent sending to unregistered recipients.
+Without this provider setup, use the addressed WhatsApp draft manually.
+
+Tests must use isolated fixtures; do not create production invitations or send
+real emails/messages merely to verify a code change. Never commit secrets.

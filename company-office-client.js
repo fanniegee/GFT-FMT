@@ -88,6 +88,14 @@
     parent.append(n);
     return n;
   }
+  const deliveryReasons={EMAIL_CONFIGURATION:'The server email sender is not configured.',WHATSAPP_CONFIGURATION:'Automatic WhatsApp sending needs the business sender and approved invitation template configured.',SENDER_TEST_MODE:'The email sender is a testing address; configure a verified Trust sending domain.',SENDER_DOMAIN_UNVERIFIED:'The email provider has not verified the sending domain.',PROVIDER_CREDENTIALS:'The provider credential is invalid, inactive or restricted.',PROVIDER_QUOTA:'The provider sending allowance is exhausted.',PROVIDER_RATE_LIMIT:'The provider rate limit was reached; wait before reissuing.',RECIPIENT_INVALID:'Check the recipient address or full international phone number.',WHATSAPP_RECIPIENT_NOT_ENABLED:'The number is not enabled for this WhatsApp trial or sandbox sender.',WHATSAPP_TEMPLATE:'The WhatsApp invitation template needs approval or correction.',PROVIDER_REJECTED:'The sending provider rejected the request.',PROVIDER_TIMEOUT:'The provider did not respond in time. Receipt is unknown; do not assume no message was sent.',PROVIDER_RESPONSE_UNKNOWN:'Provider acceptance could not be confirmed.'};
+  function renderDelivery(parent,delivery){
+    for(const [channel,title] of [['email','Email'],['whatsapp','WhatsApp']]){
+      const item=delivery?.[channel],labels={ACCEPTED:'accepted by the sending service; inbox receipt is not confirmed',FAILED:'failed',UNCONFIRMED:'sending outcome unknown',NOT_CONFIGURED:'automatic sending not configured',NOT_REQUESTED:'no WhatsApp number saved'};
+      const p=node('p',title+': '+(labels[item?.status]||'no recorded sending result')+'. '+(deliveryReasons[item?.reason]||''));p.className='invitation-delivery-status';parent.append(p);
+    }
+    if(delivery?.attemptedAt)parent.append(node('small','Last sending attempt: '+new Date(delivery.attemptedAt).toLocaleString()));
+  }
   function invitationLink(v) {
     const a = node("a", "Open invitation");
     a.href = new URL(v.acceptPath, location.origin).href;
@@ -103,8 +111,10 @@
     input.value = a.href;
     input.setAttribute("aria-label", "Private invitation link");
     $("inviteResult").append(input);
-    const statuses={ACCEPTED:'accepted by the service; receipt not confirmed',FAILED:'failed or not confirmed',NOT_CONFIGURED:'automatic sending not configured',NOT_REQUESTED:'no number saved'};
-    $("inviteResult").append(node('p',`Email: ${statuses[v.delivery?.email?.status]||'not confirmed'}. WhatsApp: ${statuses[v.delivery?.whatsapp?.status]||'not confirmed'}.`));
+    renderDelivery($("inviteResult"),v.delivery);
+    if(!['email','whatsapp'].some(channel=>v.delivery?.[channel]?.status==='ACCEPTED')){
+      const warning=node('p','Invitation saved, but automatic delivery has not completed. Use an addressed message below, or correct the contact details and reissue.');warning.className='error';$("inviteResult").append(warning);
+    }
     if(v.recipient){
       const text=`Hello ${v.recipient.name}, accept your private GFT company office invitation within 48 hours and create your own password: ${a.href}`;
       const drafts=[['Open addressed email draft','mailto:'+encodeURIComponent(v.recipient.email)+'?subject='+encodeURIComponent('GFT company office invitation')+'&body='+encodeURIComponent(text)]];
@@ -179,6 +189,13 @@
       line() === "MANAGEMENT" &&
       !central
     );
+    if(central){
+      let readiness={readiness:null};try{readiness=await api('/invitation-delivery');}catch(error){if(error.status===401)throw error;}
+      let panel=document.getElementById('invitationDeliveryHelp');if(!panel){panel=node('div');panel.id='invitationDeliveryHelp';$('inviteForm').before(panel);}
+      panel.replaceChildren();panel.hidden=false;
+      if(readiness.readiness){for(const [channel,title] of [['email','Email'],['whatsapp','WhatsApp']]){const info=readiness.readiness[channel];panel.append(node('p',title+' automatic sending: '+(info?.configured&&!info?.reason?'configured (delivery still depends on the provider)':deliveryReasons[info?.reason]||'not confirmed')));}}
+      panel.append(node('p','A saved invitation is not a delivered message. Check the sending results below each pending staff account. Addressed email and WhatsApp buttons open a draft: you must press Send. Reissuing cancels the previous link.'));
+    }else document.getElementById('invitationDeliveryHelp')?.remove();
     $("staffList").replaceChildren();
     for (const s of workspace.staff) {
       const n = card(
@@ -187,6 +204,11 @@
         s.active ? (s.accepted ? "ACTIVE" : "INVITED") : "SUSPENDED",
       );
       n.append(node("p", s.email));
+      if(central&&!s.accepted){
+        if(s.phone)n.append(node('p','WhatsApp: '+s.phone));
+        renderDelivery(n,s.invitation_delivery);
+        if(s.invite_expires)n.append(node('p',(s.invite_expired?'Expired: ':'Expires: ')+new Date(s.invite_expires).toLocaleString()));
+      }
       if (central) {
         const controls = node("div");
         controls.className = "actions";
@@ -214,14 +236,19 @@
                 }),
               );
           });
-        if (!founder && s.active && !s.accepted)
-          button(controls, "Reissue invitation", async () =>
-            invitationLink(
-              await api(path() + "/staff/" + s.id + "/reinvite", {
-                line: line(),
-              }),
-            ),
-          );
+        if (!founder && s.active && !s.accepted){
+          const reissue=async contacts=>{
+            if(!confirm('Create a fresh 48-hour invitation? The previous invitation link will stop working.'))return;
+            const result=await api(path()+'/staff/'+s.id+'/reinvite',{line:line(),...contacts});
+            invitationLink(result);await load();$('inviteResult').scrollIntoView({behavior:'smooth',block:'center'});
+          };
+          button(controls,'Reissue and send invitation',()=>reissue({}));
+          button(controls,'Correct contact and reissue',async()=>{
+            const email=prompt('Recipient email address:',s.email);if(email===null)return;
+            const phone=prompt('WhatsApp number with country code, or leave blank for email only:',s.phone||'');if(phone===null)return;
+            await reissue({email:email.trim(),phone:phone.trim()});
+          });
+        }
         n.append(controls);
       }
     }
