@@ -231,7 +231,10 @@ export function installCompanySites(
             ok: false,
             error:
               e instanceof z.ZodError
-                ? "Check the company website fields."
+                ? "Not saved. Check " + e.issues.map((issue) => {
+                    const labels = {phone:"company phone",email:"company email (use name@example.com)",whatsapp:"company WhatsApp (use a phone number, not a web link)",address:"company address",hours:"opening hours",name:"company name",info:"short introduction",description:"company description",color:"brand colour",logo:"logo image address",banner:"banner image address",gallery:"gallery",welcomeMedia:"welcome media",offerSections:"service sections",version:"saved version (reload settings before trying again)"};
+                    return issue.path.filter(k => !["company","siteSettings","contacts"].includes(k)).map(k => labels[k] || (typeof k === "number" ? "item " + (k + 1) : k)).join(" → ") || "the submitted fields";
+                  }).filter((value,index,all) => all.indexOf(value) === index).slice(0,4).join("; ") + "."
                 : e.status
                   ? e.message
                   : e.code === "LIMIT_FILE_SIZE"

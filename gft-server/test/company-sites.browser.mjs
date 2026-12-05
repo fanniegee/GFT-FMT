@@ -19,7 +19,7 @@ return r.fulfill({body:''});});
 await page.goto('https://fixture.test/companies-settings.html?company=2');
 await page.locator('[name="phone"]').fill('+263770000001');
 await page.locator('[name="email"]').fill('company@example.test');
-await page.locator('#saveContacts').click();
+await page.locator('#saveContactsBottom').click();
 await page.getByText('Company contacts saved and published. Open the company preview to view them.').waitFor();
 assert.equal(writes,1);assert.equal(settings.phone,'+263770000001');
 assert.equal(await page.locator('[name="email"]').inputValue(),'company@example.test');

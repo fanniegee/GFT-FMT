@@ -195,11 +195,12 @@
       });
   $("saveContacts").onclick = async () => {
     const button = $("saveContacts"), status = $("contactSaveStatus");
-    if (button.disabled || loading || uploads || !current) return;
+    if (savingContacts || loading || uploads || !current) return;
     savingContacts = true;
     $("reload").disabled = true;
     const id = $("companySelect").value;
     button.disabled = true;
+    $("saveContactsBottom").disabled = true;
     $("save").disabled = true;
     $("companySelect").disabled = true;
     status.textContent = "Saving company contacts…";
@@ -223,10 +224,12 @@
       savingContacts = false;
       $("reload").disabled = false;
       button.disabled = false;
+      $("saveContactsBottom").disabled = false;
       $("save").disabled = uploads > 0;
       $("companySelect").disabled = false;
     }
   };
+  $("saveContactsBottom").onclick = () => $("saveContacts").click();
   form.addEventListener("invalid", (e) => {
     msg("Not saved. Check the highlighted field: " + (e.target.closest("label")?.textContent.trim() || e.target.name || "website details"), true);
   }, true);
@@ -239,6 +242,7 @@
       if (!current || loading) throw Error("Wait for the saved company settings to load.");
       $("save").disabled = true;
       $("saveContacts").disabled = true;
+      $("saveContactsBottom").disabled = true;
       $("companySelect").disabled = true;
       $("reload").disabled = true;
       msg("Saving company website settings and contacts...");
@@ -287,6 +291,7 @@
       } finally {
         $("save").disabled = false;
         $("saveContacts").disabled = false;
+        $("saveContactsBottom").disabled = false;
         $("companySelect").disabled = false;
         $("reload").disabled = false;
       }

@@ -142,6 +142,9 @@ test("Company websites: scoped editing, shared features, real image uploads and 
       assert.equal((await req("/2/contacts",{version:gpg.version,contacts},null,"local")).status,403);
       assert.equal((await req("/2/contacts",{version:gpg.version,contacts},null,"accounting")).status,401);
       assert.equal((await req("/2/contacts",{version:gpg.version,contacts:{...contacts,email:"invalid"}},"E")).status,400);
+      const invalidEmail = await (await req("/2/contacts", {version:gpg.version,contacts:{...contacts,email:"not-an-email"}}, "E")).json();
+      assert.match(invalidEmail.error, /company email/);
+      assert.equal(invalidEmail.error.includes("not-an-email"), false);
       const before = (await query("SELECT data FROM pitstop_settings WHERE id=1")).rows[0].data;
       await json("/2/contacts",{version:gpg.version,contacts},"E");
       assert.equal((await req("/2/contacts",{version:gpg.version,contacts},"E")).status,409);
