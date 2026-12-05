@@ -11,6 +11,8 @@
   const status = (text, error = false) => {
     $("manageStatus").textContent = text;
     $("manageStatus").classList.toggle("pit-error", error);
+    $("productStatus").textContent = text;
+    $("productStatus").classList.toggle("pit-error", error);
   };
   async function api(url, body) {
     const r = await fetch("/api/pitstop/manage" + url, {
@@ -242,11 +244,19 @@
         };
       for (const k of ["name", "description", "category", "image"])
         p[k] = f.elements[k].value;
-      p.price = f.elements.price.value || null;
+      const entered = f.elements.price.value.trim();
+      const currency = data.settings.currency;
+      const amount = entered.replace(new RegExp("^(?:" + currency + "\\s*\\$?|\\$)\\s*", "i"), "");
+      if (entered && !/^\d{1,10}(?:\.\d{1,2})?$/.test(amount))
+        throw Error("Enter a price such as 12.00 in " + currency + ", with no commas and at most two decimal places.");
+      if (p.available && (!entered || !/[1-9]/.test(amount)))
+        throw Error("Set a price greater than zero before publishing this product.");
+      p.price = entered ? amount : null;
+      p.image = p.image.trim();
       const saved = await api("/products", p);
       await load();
       product(data.products.find((p) => p.id === saved.id));
-      status("Product saved.");
+      status(p.available ? "Product saved and published. Open the customer store to view it." : "Product saved as a draft. Tick Published & available and set a price to show it in the customer store.");
     });
   };
   $("managerForm").onsubmit = (e) => {

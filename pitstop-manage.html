@@ -8,7 +8,7 @@
     <link rel="icon" href="assets/company2.png" />
     <link rel="stylesheet" href="typography.css" />
     <link rel="stylesheet" href="pitstop.css" />
-    <script src="pitstop-manage-client.js" defer></script>
+    <script src="pitstop-manage-client.js?v=20261205-products" defer></script>
   <script src="company-site-contacts.js" data-company="2" defer></script>
   </head>
   <body class="pitstop pitstop-app">
@@ -65,7 +65,7 @@
                 >Price<input
                   name="price"
                   inputmode="decimal"
-                  placeholder="Leave blank for unpriced draft" /></label
+                  placeholder="12.00 · leave blank for unpriced draft" /></label
               ><label
                 >Image<input name="image" required /><input
                   type="file"
@@ -82,6 +82,7 @@
               ><input type="checkbox" name="available" /> Published &amp;
               available</label
             ><button>Save product</button>
+            <p id="productStatus" class="pit-status" role="status" aria-live="polite"></p>
           </form>
         </section>
         <section id="managersSection" class="pit-card" hidden>
