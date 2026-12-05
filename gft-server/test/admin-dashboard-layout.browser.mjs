@@ -19,7 +19,12 @@ test('Shared Admin card grids include late cards, all Trust views and permission
   assert.equal(await page.locator('#sec-dashboard').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),columns);
   const group=page.locator('.permissions-card-group');assert.equal(await group.locator(':scope > .manual-callout + .access-card').count(),1);
   const note=await group.locator('.manual-callout').boundingBox(),permission=await group.locator('.access-card').boundingBox();assert(permission.y>=note.y+note.height);
-  const parent=await page.locator('#sec-dashboard').boundingBox();for(const selector of ['#officeDashboardIntro','.gft-founder-note'])assert((await page.locator(selector).boundingBox()).width<parent.width/(columns===1?0.99:1.5));
+  const parent=await page.locator('#sec-dashboard').boundingBox();
+  const permissionsGroup=await group.boundingBox();assert(Math.abs(permissionsGroup.width-parent.width)<2);
+  const cards=await page.locator('#sec-dashboard > .card:visible, #sec-dashboard > .gft-founder-note:visible, .dashboard-action-grid > .card:visible').evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect();return {y:b.y,height:b.height,bottom:b.bottom};}));
+  assert(cards.every(card=>permissionsGroup.y>=card.bottom));
+  for(const card of cards)for(const peer of cards.filter(p=>Math.abs(p.y-card.y)<2))assert(Math.abs(peer.height-card.height)<2);
+for(const selector of ['#officeDashboardIntro','.gft-founder-note'])assert((await page.locator(selector).boundingBox()).width<parent.width/(columns===1?0.99:1.5));
   assert(await page.locator('#gpgEmailSetup').isHidden());
   await page.evaluate(()=>{document.querySelectorAll('#adminApp .section').forEach(e=>e.classList.remove('active'));document.getElementById('sec-companies').classList.add('active');});
   assert.equal(await page.locator('#sec-companies').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),columns);
