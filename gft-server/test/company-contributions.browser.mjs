@@ -1,0 +1,135 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { chromium } from "playwright";
+
+test("Admin contribution navigation and reports remain separate from site settings and trading", async () => {
+  const html = await readFile(
+    new URL("../../admin.html", import.meta.url),
+    "utf8",
+  );
+  assert.equal(html.match(/id="companyContributions"/g).length, 1);
+  assert(
+    html.indexOf('id="companyContributions"') >
+      html.indexOf('id="sec-companies"'),
+  );
+  assert.match(
+    html,
+    /Clinic contact settings<\/a>\s*<a[^>]*href="pitstop-manage.html"[^>]*>.*GPG trading controls<\/a>/,
+  );
+  assert(!html.includes('src="pitstop-management-link.js"'));
+  const script = await readFile(
+    new URL("../../company-contribution-panel.js", import.meta.url),
+    "utf8",
+  );
+  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  try {
+    for (const founder of [false, true]) {
+      const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+      });
+      let fail = false,
+        requests = 0;
+      await page.route("https://fixture.test/**", (r) => {
+        requests++;
+        return r.fulfill(
+          fail
+            ? { status: 403, json: { error: "Contribution access required" } }
+            : {
+                json: {
+                  founder,
+                  companies: [
+                    { id: "A", name: "Company A", rate: "10", accounts: false },
+                    { id: "B", name: "Company B", rate: null, accounts: false },
+                  ],
+                  reports: [
+                    {
+                      id: "report-A",
+                      companyId: "A",
+                      month: "2026-10",
+                      profit: "1000.00",
+                      rate: "10",
+                      contribution: "100.00",
+                      status: "APPROVED",
+                      evidence: "Statement A",
+                      canVerify: false,
+                    },
+                    {
+                      id: "report-B",
+                      companyId: "B",
+                      month: "2026-09",
+                      profit: "0.00",
+                      rate: "0",
+                      contribution: "0.00",
+                      status: "OPEN",
+                      evidence: "Statement B",
+                      canVerify: !founder,
+                    },
+                  ],
+                },
+              },
+        );
+      });
+      await page.goto("https://fixture.test/page");
+      await page.setContent(
+        '<div id="companyContributions"><button id="refreshCompanyContributions">Open reports</button><div id="companyContributionContent"></div></div>',
+      );
+      await page.addScriptTag({ content: script });
+      await page
+        .getByRole("button", { name: "Load / refresh contribution reports" })
+        .click();
+      await page
+        .getByText("Contribution reports loaded from the server.")
+        .waitFor();
+      assert.equal(
+        await page
+          .getByRole("button", { name: "Post contribution to Trust ledger" })
+          .count(),
+        founder ? 1 : 0,
+      );
+      assert.equal(
+        await page.getByRole("button", { name: "Register company" }).count(),
+        founder ? 1 : 0,
+      );
+      assert.equal(
+        await page
+          .getByRole("button", { name: "Verify profit", exact: true })
+          .count(),
+        founder ? 0 : 1,
+      );
+      await page.getByLabel("Company", { exact: true }).selectOption("B");
+      assert.equal(
+        await page.getByText("Statement reference: Statement A").count(),
+        0,
+      );
+      await page.getByLabel("Report status").selectOption("APPROVED");
+      assert(
+        await page
+          .getByRole("button", { name: "Download reports CSV" })
+          .isDisabled(),
+      );
+      await page.getByRole("button", { name: "Clear filters" }).click();
+      assert.equal(
+        await page.getByText("Statement reference: Statement A").count(),
+        1,
+      );
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      fail = true;
+      await page
+        .getByRole("button", { name: "Load / refresh contribution reports" })
+        .click();
+      await page.getByText("Contribution access required").waitFor();
+      assert.equal(
+        await page.getByText("Statement reference: Statement A").count(),
+        0,
+      );
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});

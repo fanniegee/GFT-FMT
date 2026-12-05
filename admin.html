@@ -120,6 +120,7 @@ Roles: Trustees, Family Council, Lawyer, Witness, Exec Assistant, Accountant, Se
 <div style="margin-top:16px">
 <a class="menu" href="gpts-operations.html" style="color:inherit;text-decoration:none"><span class="mi">account_balance</span> GPTS Payments operations</a>
 <a class="menu" href="clinic-contact-admin.html" style="color:inherit;text-decoration:none"><span class="mi">contact_phone</span> Clinic contact settings</a>
+<a class="menu" href="pitstop-manage.html" style="color:inherit;text-decoration:none"><span class="mi">storefront</span> GPG trading controls</a>
 <button class="danger" onclick="doLogout()" style="width:100%;justify-content:center"><span class="mi">logout</span> Logout</button>
 <button onclick="window.location.href='index.html'" style="width:100%;justify-content:center;margin-top:6px"><span class="mi">home</span> Home</button>
 </div>
@@ -154,7 +155,7 @@ Roles: Trustees, Family Council, Lawyer, Witness, Exec Assistant, Accountant, Se
 <ol><li>Open <a href="company-office.html#team" style="color:#fde68a">Company Offices → People &amp; invitations</a> using your existing Trust Admin session.</li><li>Select the correct company and your office line. Only lines allowed by your role and deployed management permission are available. If a company is missing, ask the central Companies Admin to connect its official company record.</li><li>Under <strong>Your office team</strong>, enter the officer’s full name and email, then select <strong>Create invitation</strong>.</li><li>Copy the generated private invitation link and send it securely to that named officer. The system attempts email and WhatsApp delivery and shows each result. Provider acceptance does not confirm receipt. If sending is unavailable, use the addressed draft buttons and press Send yourself. The link works once and expires after 48 hours. The recipient creates their own password; never request or share their password.</li><li>Check the team list for <strong>Invited</strong> or <strong>Active</strong>. Use <strong>Reissue invitation</strong> for an unaccepted invitation. Each account belongs to one company and one office; additional assignments require separate invitations.</li><li>Open <strong>Tasks</strong>, select an active officer, enter the instructions and deadline, and assign the work. Review submissions and mark them completed or returned with guidance.</li><li>Review <strong>Office records</strong> and <strong>Audit history</strong>. Use <strong>Suspend access</strong> when access must end, or <strong>Reset staff password</strong> to end existing sessions and issue a new password invitation.</li></ol>
 <p><strong>Oversight:</strong> The Founder oversees these offices; the relevant central Trust office handles company invitations and assignments. Company staff access only their assigned company and office. If the invitation form is unavailable, check that you are signed in to the correct central Trust account with its required management permission.</p>
 <p><strong>Financial control:</strong> A reviewed record or authorised payment request is not proof of payment. Existing approval, ledger and confirmed settlement controls still apply.</p>
-</details></div><div class="card" id="companyContributions"><h2>Monthly company contributions</h2><button type="button" id="refreshCompanyContributions">Open reports</button><div id="companyContributionContent" aria-live="polite"></div></div>
+</details></div>
 <div class="manual-callout" style="border-color:#10b98155"><b>Start here:</b> Open <b>My Role & Control Manual</b> whenever you need to confirm your role, responsibilities, permissions, tasks or escalation path.</div>
 <div class="card fin access-card"><h2>Your Permissions</h2><div id="permList"></div></div>
 <div class="card mem"><h2><span class="mi">group</span> Pending Approvals - Failed Auto Register</h2><p style="font-size:11px;color:var(--muted)">Registrations that failed auto-approve need manual approve here</p><div id="dashPendingRegs"></div><button class="blue" onclick="showSec('pending')">Go to Pending</button></div>
@@ -318,7 +319,7 @@ Founded on Guvaza. Carried by Rutambo. Built for the rising generations.</textar
 </div>
 </div>
 
-<div id="sec-companies" class="section"><div class="card"><h2>Companies settings</h2><p>Branding, public descriptions, welcome media, service sections, contacts and galleries for the company websites.</p><a href="companies-settings.html">Open Companies settings →</a></div><div hidden>
+<div id="sec-companies" class="section"><div class="card" id="companyContributions"><h2>Monthly company contributions</h2><button type="button" id="refreshCompanyContributions">Open reports</button><div id="companyContributionContent" aria-live="polite"></div></div><div class="card"><h2>Companies settings</h2><p>Branding, public descriptions, welcome media, service sections, contacts and galleries for the company websites.</p><a href="companies-settings.html">Open Companies settings →</a></div><div hidden>
 <div class="card" style="border-left:4px solid #3b82f6;border-right:4px solid #3b82f6">
 <h2><span class="mi">business</span> Companies - Editable for Beneficiary Portal (FROM ADMIN)</h2>
 <p style="font-size:11px;color:var(--muted)">Upload REAL logo + name here. Saves to Beneficiary Portal automatically.</p>
@@ -1669,10 +1670,10 @@ function adminEditCompanyFull(i){
 }
 </script>
 <script src="family-correction-panel.js"></script>
-<script src="company-contribution-panel.js"></script>
+<script src="company-contribution-panel.js?v=20261205-2"></script>
 <script src="company-employment-link.js" defer></script>
 <a href="beneficiary-jobs-admin.html" style="display:block;margin:16px;padding:12px;text-align:center">Beneficiary jobs and applications</a>
-<script src="pitstop-management-link.js" defer></script>
+
 <script src="office-communications-link.js" data-office="trust" defer></script>
 <script src="general-employees-link.js" data-office="trust" defer></script>
 <script src="trust-office-dashboard.js" defer></script>
