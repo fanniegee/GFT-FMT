@@ -93,7 +93,7 @@ input,select,textarea{background:#0f172a;border:1px solid var(--border);color:#f
 @media(max-width:650px){.dashboard-action-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script src="trust-branding-client.js" defer></script>
-<link rel="stylesheet" href="admin-dashboard-layout.css?v=20261205-3">
+<link rel="stylesheet" href="admin-dashboard-layout.css?v=20261205-4">
 <script src="company-finance-cards.js?v=20261205-1"></script>
 </head>
 <body>
@@ -341,7 +341,7 @@ Founded on Guvaza. Carried by Rutambo. Built for the rising generations.</textar
 </div>
 </div>
 
-<div id="sec-companies" class="section"><div id="gpgEmailSetup" class="card" hidden></div><div class="card" id="companyContributions"><h2>Monthly company contributions</h2><button type="button" id="refreshCompanyContributions">Open reports</button><div id="companyContributionContent" aria-live="polite"></div></div><div class="card"><h2>Companies settings</h2><p>Branding, public descriptions, welcome media, service sections, contacts and galleries for the company websites.</p><a href="companies-settings.html">Open Companies settings →</a></div><div hidden>
+<div id="sec-companies" class="section"><div id="companyContributions"><div id="companiesOverviewRow"><div class="card"><h2>Monthly company contributions</h2><button type="button" id="refreshCompanyContributions">Open reports</button></div><div class="card"><h2>Companies settings</h2><p>Branding, public descriptions, welcome media, service sections, contacts and galleries for the company websites.</p><a href="companies-settings.html">Open Companies settings →</a></div></div><div id="companyContributionContent" aria-live="polite"></div></div><div id="gpgEmailSetup" class="card" hidden></div><div hidden>
 <div class="card" style="border-left:4px solid #3b82f6;border-right:4px solid #3b82f6">
 <h2><span class="mi">business</span> Companies - Editable for Beneficiary Portal (FROM ADMIN)</h2>
 <p style="font-size:11px;color:var(--muted)">Upload REAL logo + name here. Saves to Beneficiary Portal automatically.</p>
@@ -1670,7 +1670,7 @@ function adminEditCompanyFull(i){
 <script src="family-correction-panel.js"></script>
 <script src="company-contribution-panel.js?v=20261205-2"></script>
 <script src="gpg-email-setup-client.js?v=20261205-card" defer></script>
-<script src="company-employment-link.js" defer></script>
+<script src="company-employment-link.js?v=20261205-row" defer></script>
 
 
 <script src="office-communications-link.js" data-office="trust" defer></script>

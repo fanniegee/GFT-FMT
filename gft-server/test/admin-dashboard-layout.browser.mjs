@@ -12,7 +12,7 @@ test('Overview-only card grids preserve equal heights and original working-panel
   const page=await browser.newPage({viewport:{width,height:1000}});
   await page.setContent(strip(await readFile(new URL('admin.html',root),'utf8')));await page.addStyleTag({content:css});
   await page.evaluate(()=>{document.getElementById('loginScreen').style.display='none';document.getElementById('adminApp').style.display='block';window.fetch=async()=>({ok:true,json:async()=>({ok:true,authenticated:true,admin:{role:'Super Admin'}})});});
-  for(const [file,office]of [['founder-note.js','trust'],['trust-office-dashboard.js',null],['office-workbench-link.js','trust']]){
+  for(const [file,office]of [['founder-note.js','trust'],['trust-office-dashboard.js',null],['office-workbench-link.js','trust'],['company-employment-link.js',null],['company-contribution-panel.js',null]]){
    const source=await readFile(new URL(file,root),'utf8');await page.evaluate(({source,office})=>{const script=document.createElement('script');if(office)script.dataset.office=office;script.textContent=source;document.body.append(script);},{source,office});
   }
   await page.locator('#officeDashboardIntro').waitFor();await page.locator('.gft-founder-note').waitFor();
@@ -33,6 +33,13 @@ for(const selector of ['#officeDashboardIntro','.gft-founder-note'])assert((awai
 
   await page.evaluate(()=>{document.querySelectorAll('#adminApp .section').forEach(e=>e.classList.remove('active'));document.getElementById('sec-companies').classList.add('active');});
   assert.equal(await page.locator('#sec-companies').evaluate(e=>getComputedStyle(e).display),'block');
+  assert.equal(await page.locator('#companiesOverviewRow > .card').count(),3);
+  await page.evaluate(()=>{document.getElementById('gpgEmailSetup').hidden=false;});
+  const row=await page.locator('#companiesOverviewRow').boundingBox(),emailPanel=await page.locator('#gpgEmailSetup').boundingBox();
+  assert(emailPanel.y>=row.y+row.height);assert(Math.abs(emailPanel.width-row.width)<2);
+  const companyCards=await page.locator('#companiesOverviewRow > .card').evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect();return {y:b.y,height:b.height};}));
+  if(width===1440)assert(companyCards.every(c=>Math.abs(c.y-companyCards[0].y)<2 && Math.abs(c.height-companyCards[0].height)<2));
+
   const companyWidth=await page.locator('#sec-companies').evaluate(e=>e.getBoundingClientRect().width);
   const contributionWidth=await page.locator('#companyContributions').evaluate(e=>e.getBoundingClientRect().width);
   assert(Math.abs(companyWidth-contributionWidth)<2);

@@ -1,6 +1,7 @@
 (() => {
   const anchor =
     document.getElementById("accountsGrid") ||
+    document.getElementById("companiesOverviewRow") ||
     document.getElementById("companyContributions") ||
     document.querySelector("main");
   if (!anchor) return;
@@ -18,7 +19,8 @@
   a.textContent = "Open employment register →";
   const status = document.createElement("p");
   card.append(title, p, a, status);
-  if (anchor.id === "accountsGrid") anchor.append(card);
+  if (anchor.id === "companiesOverviewRow") anchor.prepend(card);
+  else if (anchor.id === "accountsGrid") anchor.append(card);
   else anchor.before(card);
   fetch("/api/company-employment/me", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
