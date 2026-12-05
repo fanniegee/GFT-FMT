@@ -93,6 +93,7 @@ input,select,textarea{background:#0f172a;border:1px solid var(--border);color:#f
 @media(max-width:650px){.dashboard-action-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script src="trust-branding-client.js" defer></script>
+<link rel="stylesheet" href="admin-dashboard-layout.css?v=20261205-1">
 </head>
 <body>
 <div id="loginScreen">
@@ -168,14 +169,16 @@ Roles: Trustees, Family Council, Lawyer, Witness, Exec Assistant, Accountant, Se
 <p><strong>Oversight:</strong> The Founder oversees these offices; the relevant central Trust office handles company invitations and assignments. Company staff access only their assigned company and office. If the invitation form is unavailable, check that you are signed in to the correct central Trust account with its required management permission.</p>
 <p><strong>Financial control:</strong> A reviewed record or authorised payment request is not proof of payment. Existing approval, ledger and confirmed settlement controls still apply.</p>
 </details></div>
-<div class="manual-callout" style="border-color:#10b98155"><b>Start here:</b> Open <b>My Role & Control Manual</b> whenever you need to confirm your role, responsibilities, permissions, tasks or escalation path.</div>
 <div class="dashboard-action-grid" aria-label="Pending work and beneficiary jobs">
 <div class="card mem"><h2><span class="mi">group</span> Pending Approvals - Failed Auto Register</h2><p style="font-size:11px;color:var(--muted)">Registrations that failed auto-approve need manual approve here</p><div id="dashPendingRegs"></div><button class="blue" onclick="showSec('pending')">Go to Pending</button></div>
 <div class="card fun"><h2><span class="mi">church</span> Funeral Claims Pending</h2><div id="dashFun"></div></div>
 <div class="card sch"><h2><span class="mi">school</span> School Invoices Pending</h2><div id="dashSch"></div></div>
 <div class="card dashboard-jobs-card"><h2><span class="mi">work</span> Beneficiary Jobs</h2><p>Publish job opportunities and review beneficiary applications within your assigned authority.</p><a class="dashboard-action-link" href="beneficiary-jobs-admin.html">Open jobs &amp; applications</a></div>
 </div>
+<div class="permissions-card-group">
+<div class="manual-callout" style="border-color:#10b98155"><b>Start here:</b> Open <b>My Role & Control Manual</b> whenever you need to confirm your role, responsibilities, permissions, tasks or escalation path.</div>
 <div class="card fin access-card"><h2>Your Permissions</h2><div id="permList"></div></div>
+</div>
 </div>
 
 <div id="sec-homeEdit" class="section">
