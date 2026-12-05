@@ -95,6 +95,21 @@
         "Selected company mailbox: gpgadmin@guvazafamilytrust.com. This uses the Trust domain’s existing mailbox package. This panel records setup details; it does not create mailboxes or change DNS.",
       ),
     );
+    root.append(
+      n(
+        "p",
+        "Mailbox creation was confirmed in Fasthosts on 5 December 2026. The provider lists mail.livemail.co.uk and smtp.livemail.co.uk; encrypted connections on ports 993 and 465 were checked without using your password. Sending and receiving with this mailbox have not been tested.",
+      ),
+    );
+    if (saved.data.webmail && /^https:\/\//.test(saved.data.webmail)) {
+      const webmail = n("a", "Open GPG Webmail");
+      webmail.href = saved.data.webmail;
+      webmail.target = "_blank";
+      webmail.rel = "noopener noreferrer";
+      webmail.style.cssText =
+        "display:inline-block;padding:12px 18px;background:#f28a18;color:#111;border-radius:10px;font-weight:700;margin:12px 0";
+      root.append(webmail);
+    }
     const steps = n("details");
     steps.open = true;
     steps.append(n("summary", "How to create and connect the mailbox"));

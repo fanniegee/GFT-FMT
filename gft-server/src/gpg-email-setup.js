@@ -36,12 +36,13 @@ const dataSchema = z
   .strict();
 const defaults = () => ({
   provider: "Fasthosts",
-  webmail: "https://webmail.fasthosts.co.uk/",
-  imapHost: "",
-  imapPort: null,
-  smtpHost: "",
-  smtpPort: null,
-  smtpSecurity: "UNCONFIRMED",
+  webmail:
+    "https://webmail.fasthosts.co.uk/?user=gpgadmin@guvazafamilytrust.com",
+  imapHost: "mail.livemail.co.uk",
+  imapPort: 993,
+  smtpHost: "smtp.livemail.co.uk",
+  smtpPort: 465,
+  smtpSecurity: "SSL_TLS",
   credentialLocation: "",
   mailboxes: { admin: "PLANNED" },
 });
