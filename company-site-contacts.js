@@ -32,21 +32,44 @@
       section.append(h);
       const grid = document.createElement("div");
       grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px;margin-top:18px";
-      for (const [label, value, href] of [
-        ["Phone", s.phone, s.phone ? "tel:" + s.phone.replace(/[^+0-9]/g, "") : null],
-        ["Email", s.email, s.email ? "mailto:" + s.email : null],
-        ["WhatsApp", s.whatsapp, s.whatsapp ? "https://wa.me/" + s.whatsapp.replace(/\D/g, "") : null],
-        ["Visit us", s.address, null],
-        ["Opening hours", s.hours, null],
+      const numbers = value => String(value || "").split(/[|,;\n]+|\s+(?=\+)/).map(v => v.trim()).filter(Boolean);
+      const phoneEntries = (value, whatsapp) => numbers(value).map(text => {
+        const digits = text.replace(/\D/g, "");
+        return [text, /^\d{7,15}$/.test(digits) ? (whatsapp ? "https://wa.me/" + digits : "tel:" + (text.startsWith("+") ? "+" : "") + digits) : null];
+      });
+      let addressLink = null, addressLabel = "Visit us";
+      if (s.address) {
+        const address = s.address.trim();
+        if (/^(?:https?:\/\/|(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?(?:[/?#]|$))/i.test(address)) {
+          try {
+            const url = new URL(/^https?:\/\//i.test(address) ? address : "https://" + address);
+            if (["https:", "http:"].includes(url.protocol)) { addressLink = url.href; addressLabel = "Website"; }
+          } catch { /* Keep an invalid website as plain text. */ }
+        } else addressLink = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(address);
+      }
+      for (const [label, entries] of [
+        ["Phone", phoneEntries(s.phone, false)],
+        ["Email", s.email ? [[s.email, "mailto:" + s.email]] : []],
+        ["WhatsApp", phoneEntries(s.whatsapp, true)],
+        [addressLabel, s.address ? [[s.address, addressLink]] : []],
+        ["Opening hours", s.hours ? [[s.hours, null]] : []],
       ]) {
-        if (!value) continue;
-        const item = document.createElement("div"), title = document.createElement("strong"), el = document.createElement(href ? "a" : "span");
+        if (!entries.length) continue;
+        const item = document.createElement("div"), title = document.createElement("strong");
         title.textContent = label;
         title.style.cssText = "display:block;font-size:.8rem;margin-bottom:6px";
-        el.textContent = value;
-        el.style.cssText = "color:inherit;overflow-wrap:anywhere;white-space:pre-line";
-        if (href) el.href = href;
-        item.append(title, el);
+        item.append(title);
+        for (const [value, href] of entries) {
+          const el = document.createElement(href ? "a" : "span");
+          el.textContent = value;
+          el.style.cssText = "display:block;padding:5px 0;color:inherit;overflow-wrap:anywhere;white-space:pre-line";
+          if (href) {
+            el.href = href;
+            if (/^https?:/.test(href)) { el.target = "_blank"; el.rel = "noopener noreferrer"; }
+            el.setAttribute("aria-label", label + ": " + value);
+          }
+          item.append(el);
+        }
         grid.append(item);
       }
       if (grid.childElementCount) section.append(grid);
