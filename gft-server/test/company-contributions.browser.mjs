@@ -48,6 +48,7 @@ test("Admin contribution navigation and reports remain separate from site settin
                       logo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
                     },
                     { id: "B", name: "Company B", rate: null, accounts: false },
+                    { id: "C", name: "Company C", rate: null, accounts: false },
                   ],
                   reports: [
                     {
@@ -88,6 +89,13 @@ test("Admin contribution navigation and reports remain separate from site settin
       await page
         .getByText("Contribution reports loaded from the server.")
         .waitFor();
+      assert.equal(await page.locator('.contrib-companies').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),1);
+      await page.setViewportSize({width:1440,height:900});
+      assert.equal(await page.locator('.contrib-companies').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),3);
+      const boxes=await page.locator('.contrib-company').evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect();return {y:b.y,height:b.height};}));
+      assert.equal(boxes.length,3);assert(boxes.every(b=>Math.abs(b.y-boxes[0].y)<2&&Math.abs(b.height-boxes[0].height)<2));
+      await page.setViewportSize({width:390,height:844});
+
       assert.equal(await page.locator(".contrib-company img").count(), 1);
       assert.equal(
         await page

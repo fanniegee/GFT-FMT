@@ -13,6 +13,7 @@
   const style = node("style");
   style.textContent =
     "#companyContributions .contrib-guide{padding:18px;background:linear-gradient(120deg,#102c37,#173e43);border-radius:12px;color:#ecfeff;margin:16px 0;line-height:1.7}#companyContributions .contrib-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin:16px 0}#companyContributions .contrib-box{padding:18px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:12px;overflow-wrap:anywhere}#companyContributions .contrib-box h3{margin:0 0 10px}#companyContributions label{display:grid;gap:6px}#companyContributions input,#companyContributions select{width:100%;min-width:0;box-sizing:border-box}#companyContributions .contrib-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}#companyContributions .contrib-status{padding:7px 11px;border:1px solid #64748b;border-radius:8px;display:inline-block;font-weight:700}#companyContributions .contrib-report{border-top:1px solid #475569;margin-top:18px;padding-top:18px}#companyContributions .contrib-error{color:#fda4af}";
+  style.textContent += "#companyContributions .contrib-companies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch;margin:18px 0}#companyContributions .contrib-companies>.contrib-company{min-width:0;margin:0;overflow-wrap:anywhere}@media(max-width:1100px){#companyContributions .contrib-companies{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){#companyContributions .contrib-companies{grid-template-columns:minmax(0,1fr)}}";
   panel.prepend(style);
   const guide = node("div");
   guide.className = "contrib-guide";
@@ -237,10 +238,13 @@
       content.append(
         node("p", "No accessible company records match this view."),
       );
+    const companyGrid = node("div");
+    companyGrid.className = "contrib-companies";
+    content.append(companyGrid);
     for (const company of companies) {
       const card = node("section");
       card.className = "contrib-box contrib-company";
-      card.style.marginTop = "18px";
+      card.style.marginTop = "0";
       const color = /^#[a-f0-9]{6}$/i.test(company.color || "")
         ? company.color
         : "#64748b";
@@ -375,7 +379,7 @@
         article.append(rowActions);
         card.append(article);
       }
-      content.append(card);
+      companyGrid.append(card);
     }
   }
   async function load() {
