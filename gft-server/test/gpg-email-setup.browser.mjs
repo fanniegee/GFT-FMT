@@ -43,7 +43,7 @@ test("Restricted email panel displays one pending address, no password input, sa
     });
     await page.goto("https://fixture.test/admin.html");
     await page.setContent(
-      '<div class="sidebar"><a href="pitstop-manage.html">GPG controls</a></div><div id="gpgEmailSetup" hidden></div>',
+      '<div class="sidebar"><a href="pitstop-manage.html">GPG controls</a></div><div id="gpgEmailDashboardCard" hidden><button id="openGpgEmailSetup">Open email guide</button></div><div id="gpgEmailSetup" hidden></div>',
     );
     await page.addScriptTag({
       content: await readFile(
@@ -60,7 +60,8 @@ test("Restricted email panel displays one pending address, no password input, sa
       .getByRole("heading", { name: "GPG email · Setup and credentials guide" })
       .waitFor();
     assert.equal(await page.locator("input[type=password]").count(), 0);
-    assert.equal(await page.locator("#gpgEmailMenu").count(), 1);
+    assert.equal(await page.locator("#gpgEmailMenu").count(), 0);
+    assert(await page.locator("#gpgEmailDashboardCard").isVisible());
     assert.equal(await page.locator("#gpgEmailSetup select").count(), 2);
     await page
       .locator("input[name=credentialLocation]")

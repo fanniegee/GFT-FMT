@@ -15,6 +15,8 @@
     root.hidden = true;
     root.replaceChildren();
     document.getElementById("gpgEmailMenu")?.remove();
+    const dashboardCard=document.getElementById("gpgEmailDashboardCard");
+    if(dashboardCard)dashboardCard.hidden=true;
   };
   async function api(body) {
     const r = await fetch("/api/admin/gpg-email-setup", {
@@ -71,23 +73,15 @@
         "For Trust Super Admin and Trust Companies Manager. These setup records do not create mailboxes or connect the website automatically. Mailbox status below is recorded by your office, not verified by the system.",
       ),
     );
-    if (!document.getElementById("gpgEmailMenu")) {
-      const trading = document.querySelector(
-        '.sidebar a[href="pitstop-manage.html"]',
-      );
-      if (trading) {
-        const link = n("a", "GPG email setup");
-        link.id = "gpgEmailMenu";
-        link.className = "menu";
-        link.href = "#gpg-email-setup";
-        link.style.cssText = "color:inherit;text-decoration:none";
-        link.onclick = (e) => {
-          e.preventDefault();
-          if (typeof window.showSec === "function") window.showSec("companies");
-          root.scrollIntoView({ block: "start" });
-        };
-        trading.after(link);
-      }
+    document.getElementById("gpgEmailMenu")?.remove();
+    const dashboardCard=document.getElementById("gpgEmailDashboardCard");
+    const open=document.getElementById("openGpgEmailSetup");
+    if(dashboardCard && open){
+      dashboardCard.hidden=false;
+      open.onclick=()=>{
+        if(typeof window.showSec==="function")window.showSec("companies");
+        root.scrollIntoView({block:"start"});
+      };
     }
     root.append(
       n(

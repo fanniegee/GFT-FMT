@@ -26,6 +26,11 @@ test('Shared Admin card grids include late cards, all Trust views and permission
   for(const card of cards)for(const peer of cards.filter(p=>Math.abs(p.y-card.y)<2))assert(Math.abs(peer.height-card.height)<2);
 for(const selector of ['#officeDashboardIntro','.gft-founder-note'])assert((await page.locator(selector).boundingBox()).width<parent.width/(columns===1?0.99:1.5));
   assert(await page.locator('#gpgEmailSetup').isHidden());
+  await page.evaluate(()=>{document.getElementById('gpgEmailDashboardCard').hidden=false;});
+  const jobs=await page.locator('.dashboard-jobs-card').boundingBox(),email=await page.locator('#gpgEmailDashboardCard').boundingBox();
+  if(width>650){assert(Math.abs(jobs.y-email.y)<2);assert(Math.abs(jobs.height-email.height)<2);}
+  assert.equal(await page.locator('#gpgEmailMenu').count(),0);
+
   await page.evaluate(()=>{document.querySelectorAll('#adminApp .section').forEach(e=>e.classList.remove('active'));document.getElementById('sec-companies').classList.add('active');});
   assert.equal(await page.locator('#sec-companies').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),columns);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.close();

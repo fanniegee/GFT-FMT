@@ -173,7 +173,10 @@ Roles: Trustees, Family Council, Lawyer, Witness, Exec Assistant, Accountant, Se
 <div class="card mem"><h2><span class="mi">group</span> Pending Approvals - Failed Auto Register</h2><p style="font-size:11px;color:var(--muted)">Registrations that failed auto-approve need manual approve here</p><div id="dashPendingRegs"></div><button class="blue" onclick="showSec('pending')">Go to Pending</button></div>
 <div class="card fun"><h2><span class="mi">church</span> Funeral Claims Pending</h2><div id="dashFun"></div></div>
 <div class="card sch"><h2><span class="mi">school</span> School Invoices Pending</h2><div id="dashSch"></div></div>
+<div class="dashboard-business-row">
 <div class="card dashboard-jobs-card"><h2><span class="mi">work</span> Beneficiary Jobs</h2><p>Publish job opportunities and review beneficiary applications within your assigned authority.</p><a class="dashboard-action-link" href="beneficiary-jobs-admin.html">Open jobs &amp; applications</a></div>
+<div class="card dashboard-gpg-email-card" id="gpgEmailDashboardCard" hidden><h2><span class="mi">mail</span> GPG Email Setup</h2><p>gpgadmin@guvazafamilytrust.com</p><p>Open Webmail and the mailbox connection and credentials guide.</p><button type="button" class="dashboard-action-link" id="openGpgEmailSetup">Open GPG email setup</button></div>
+</div>
 </div>
 <div class="permissions-card-group">
 <div class="manual-callout" style="border-color:#10b98155"><b>Start here:</b> Open <b>My Role & Control Manual</b> whenever you need to confirm your role, responsibilities, permissions, tasks or escalation path.</div>
@@ -1691,7 +1694,7 @@ function adminEditCompanyFull(i){
 </script>
 <script src="family-correction-panel.js"></script>
 <script src="company-contribution-panel.js?v=20261205-2"></script>
-<script src="gpg-email-setup-client.js" defer></script>
+<script src="gpg-email-setup-client.js?v=20261205-card" defer></script>
 <script src="company-employment-link.js" defer></script>
 
 

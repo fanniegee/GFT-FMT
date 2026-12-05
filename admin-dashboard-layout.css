@@ -40,3 +40,11 @@
 #adminApp .permissions-card-group{grid-column:1/-1;order:10000;min-width:0;display:grid;gap:10px;align-content:start}
 #adminApp .permissions-card-group>.manual-callout,#adminApp .permissions-card-group>.card{margin:0!important;min-width:0;max-width:100%;overflow-wrap:anywhere}
 #adminApp .permissions-card-group>.card{overflow-x:auto}
+
+/* Keep the email shortcut alongside beneficiary jobs in the dashboard grid. */
+#adminApp .dashboard-business-row{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+#adminApp .dashboard-business-row>.card{margin:0!important;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+#adminApp .dashboard-gpg-email-card{border-left-color:#f28a18}
+#adminApp .dashboard-gpg-email-card .dashboard-action-link{background:#f28a18;color:#111}
+@media(max-width:1100px){#adminApp .dashboard-business-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#adminApp .dashboard-business-row{grid-template-columns:minmax(0,1fr)}}
