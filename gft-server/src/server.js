@@ -1,3 +1,4 @@
+import {installGpgEmailSetup} from './gpg-email-setup.js';
 import {installTrustGuides} from './trust-guides.js';
 import { installOfficeWorkbench } from './office-workbench.js';
 import { ensureCentralOfficeDefaults } from './central-office-defaults.js';
@@ -124,6 +125,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
+  '/gpg-email-setup-client.js',
   '/trust-guides-client.js',
   '/founder-note.js',
   '/office-workbench.html','/office-workbench-client.js','/office-workbench-link.js',
@@ -8023,6 +8025,7 @@ app.get('/api/spotlight/health', async (_req, res) => {
 const companyOffices=installCompanyOffices(app,{deliverInvitation:createInvitationDelivery({resend}),query,withTransaction,getAdmin:getAuthenticatedAdmin,getCookie,createPasswordHash,verifyPassword});
 const pitstopStore=installPitstopStore(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCookie,getCompanyManager:req=>companyOffices.getCompanyManager(req,'2')});
 installCompanySites(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getStaff:companyOffices.getStaff,ensurePitstop:pitstopStore.ensureSchema});
+installGpgEmailSetup(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin});
 installGptsExchangeRates(app, { query });
 gptsCustomers.installApi(app);
 const gptsPaymentFoundation=installGptsPayments(app, { query, withTransaction, getBeneficiary: getAuthenticatedBeneficiary, getAdmin: getAuthenticatedAdmin,

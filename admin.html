@@ -319,7 +319,7 @@ Founded on Guvaza. Carried by Rutambo. Built for the rising generations.</textar
 </div>
 </div>
 
-<div id="sec-companies" class="section"><div class="card" id="companyContributions"><h2>Monthly company contributions</h2><button type="button" id="refreshCompanyContributions">Open reports</button><div id="companyContributionContent" aria-live="polite"></div></div><div class="card"><h2>Companies settings</h2><p>Branding, public descriptions, welcome media, service sections, contacts and galleries for the company websites.</p><a href="companies-settings.html">Open Companies settings →</a></div><div hidden>
+<div id="sec-companies" class="section"><div id="gpgEmailSetup" class="card" hidden></div><div class="card" id="companyContributions"><h2>Monthly company contributions</h2><button type="button" id="refreshCompanyContributions">Open reports</button><div id="companyContributionContent" aria-live="polite"></div></div><div class="card"><h2>Companies settings</h2><p>Branding, public descriptions, welcome media, service sections, contacts and galleries for the company websites.</p><a href="companies-settings.html">Open Companies settings →</a></div><div hidden>
 <div class="card" style="border-left:4px solid #3b82f6;border-right:4px solid #3b82f6">
 <h2><span class="mi">business</span> Companies - Editable for Beneficiary Portal (FROM ADMIN)</h2>
 <p style="font-size:11px;color:var(--muted)">Upload REAL logo + name here. Saves to Beneficiary Portal automatically.</p>
@@ -634,6 +634,7 @@ loadCustomConfigFromServer();
  const def=ROLE_DEFS[currentAdmin.role]||{};
  document.getElementById('roleBadge').style.background=(def.color||'#3b82f6')+'22';
  document.getElementById('roleBadge').style.color=def.color||'#3b82f6';
+ window.refreshGpgEmailSetup?.();
  refreshAuthorityGuards(); buildMenu(); renderDashboard(); renderHomeEdit(); renderAboutEdit(); renderPending(); renderMembers(); renderFinances(); renderBookkeeping(); renderRoleManual(); renderAuthority(); renderTasks();
 }
 function buildMenu(){
@@ -707,6 +708,7 @@ function showSec(id){
 }
 
 async function doLogout(){
+window.clearGpgEmailSetup?.();
   try{
     await fetch('/api/admin/logout',{
       method:'POST',
@@ -1671,6 +1673,7 @@ function adminEditCompanyFull(i){
 </script>
 <script src="family-correction-panel.js"></script>
 <script src="company-contribution-panel.js?v=20261205-2"></script>
+<script src="gpg-email-setup-client.js" defer></script>
 <script src="company-employment-link.js" defer></script>
 <a href="beneficiary-jobs-admin.html" style="display:block;margin:16px;padding:12px;text-align:center">Beneficiary jobs and applications</a>
 
