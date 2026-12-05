@@ -21,6 +21,10 @@
       section.setAttribute("aria-labelledby", "company-contact-title");
       section.style.cssText = "box-sizing:border-box;width:calc(100% - 32px);max-width:1160px;margin:24px auto;padding:24px;border:1px solid #d5dce3;border-left:5px solid #ad681b;border-radius:18px;background:#fff;color:#172434;box-shadow:0 6px 24px #00000008";
       if (/^#[a-f0-9]{6}$/i.test(v.identity?.color || "")) section.style.borderLeftColor = v.identity.color;
+      if (id === "2") {
+        section.style.borderLeft = "1px solid #d5dce3";
+        section.style.borderTop = "3px solid #f28a18";
+      }
       const h = document.createElement("h2");
       h.id = "company-contact-title";
       h.textContent = (v.identity?.name || "Company") + " · Direct contacts";

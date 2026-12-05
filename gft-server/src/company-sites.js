@@ -275,6 +275,29 @@ export function installCompanySites(
       version: data.version,
     };
   });
+  route("post", "/:id/contacts", async (req) => {
+    const id = idSchema.parse(req.params.id), a = await authority(req, id);
+    const input = z.object({
+      version: z.string().length(64),
+      contacts: website.pick({phone:true,email:true,whatsapp:true,address:true,hours:true}),
+    }).strict().parse(req.body);
+    if (id === "2") await ensurePitstop();
+    await withTransaction(async (c) => {
+      const cfg = (await c.query("SELECT config_value FROM configuration WHERE config_key='public_site' FOR UPDATE")).rows[0]?.config_value;
+      const card = find(cfg || {companies:[]}, id);
+      const p = id === "2" ? (await c.query("SELECT data,version FROM pitstop_settings WHERE id=1 FOR UPDATE")).rows[0] : null;
+      if (token(card, p?.version) !== input.version) fail(409, "This company changed. Reload before saving.");
+      card.siteSettings = {...card.siteSettings, ...input.contacts};
+      if (p) {
+        const data = {...p.data};
+        for (const key of ["phone","address","hours"]) data[key] = input.contacts[key];
+        await c.query("UPDATE pitstop_settings SET data=$1::jsonb,version=version+1 WHERE id=1", [JSON.stringify(data)]);
+      }
+      await c.query("UPDATE configuration SET config_value=$1::jsonb,version=version+1,updated_at=NOW() WHERE config_key='public_site'", [JSON.stringify(cfg)]);
+      await audit(c, id, a.actor, "COMPANY_CONTACTS_UPDATED");
+    });
+    return {};
+  });
   route("post", "/:id", async (req) => {
     const id = idSchema.parse(req.params.id),
       a = await authority(req, id),

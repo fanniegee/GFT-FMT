@@ -137,6 +137,28 @@ test("Company websites: scoped editing, shared features, real image uploads and 
         assert.equal(other.company.description, "Existing other description");
       },
     );
+    await t.test("Independent contacts save publishes all fields, preserves website content and enforces scope", async () => {
+      const contacts = {phone:"+263770000003",email:"gpg@example.test",whatsapp:"+263770000004",address:"Fixture address",hours:"Weekdays"};
+      assert.equal((await req("/2/contacts",{version:gpg.version,contacts},null,"local")).status,403);
+      assert.equal((await req("/2/contacts",{version:gpg.version,contacts},null,"accounting")).status,401);
+      assert.equal((await req("/2/contacts",{version:gpg.version,contacts:{...contacts,email:"invalid"}},"E")).status,400);
+      const before = (await query("SELECT data FROM pitstop_settings WHERE id=1")).rows[0].data;
+      await json("/2/contacts",{version:gpg.version,contacts},"E");
+      assert.equal((await req("/2/contacts",{version:gpg.version,contacts},"E")).status,409);
+      const published = await (await fetch(origin+"/api/public/company-sites/2")).json();
+      for (const [key,value] of Object.entries(contacts)) assert.equal(published.settings[key],value);
+      const after = (await query("SELECT data FROM pitstop_settings WHERE id=1")).rows[0].data;
+      for (const key of Object.keys(before).filter(k=>!["phone","address","hours"].includes(k))) assert.deepEqual(after[key],before[key]);
+      const refreshed = await json("/2",null,"E");
+      assert.deepEqual(refreshed.company.gallery,gpg.company.gallery);
+      gpg=refreshed;
+      // Clearing a published contact must also clear the GPG storefront source.
+      await json("/2/contacts",{version:gpg.version,contacts:{...contacts,phone:"",address:"",hours:""}},"E");
+      const cleared=await (await fetch(origin+"/api/public/company-sites/2")).json();
+      assert.equal(cleared.settings.phone,"");
+      assert.equal(cleared.settings.address,"");
+      gpg=await json("/2",null,"E");
+    });
     await t.test(
       "Every company can edit common branding, welcome media, services and contacts",
       async () => {

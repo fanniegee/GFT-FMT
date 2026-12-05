@@ -9,7 +9,8 @@
     };
   let current,
     loading = false,
-    uploads = 0;
+    uploads = 0,
+    savingContacts = false;
   const msg = (value, error = false) => {
     $("status").textContent = value;
     $("status").classList.toggle("error", error);
@@ -187,8 +188,43 @@
             input.files[0],
           );
       });
+  $("saveContacts").onclick = async () => {
+    const button = $("saveContacts"), status = $("contactSaveStatus");
+    if (button.disabled || loading || uploads || !current) return;
+    savingContacts = true;
+    $("reload").disabled = true;
+    const id = $("companySelect").value;
+    button.disabled = true;
+    $("save").disabled = true;
+    $("companySelect").disabled = true;
+    status.textContent = "Saving company contacts…";
+    try {
+      const contacts = {};
+      for (const key of ["phone","email","whatsapp","address","hours"]) {
+        const input = form.elements[key];
+        if (!input.reportValidity()) throw Error("Check the company contact fields.");
+        contacts[key] = input.value.trim();
+      }
+      await api("/" + encodeURIComponent(id) + "/contacts", {version:current.version,contacts});
+      const saved = await api("/" + encodeURIComponent(id));
+      current.version = saved.version;
+      Object.assign(current.company.siteSettings, saved.company.siteSettings);
+      status.textContent = "Company contacts saved and published. Open the company preview to view them.";
+      msg("Company contacts saved and published.");
+    } catch (e) {
+      status.textContent = e.message;
+      msg(e.message, true);
+    } finally {
+      savingContacts = false;
+      $("reload").disabled = false;
+      button.disabled = false;
+      $("save").disabled = uploads > 0;
+      $("companySelect").disabled = false;
+    }
+  };
   form.onsubmit = (e) => {
     e.preventDefault();
+    if (savingContacts) return;
     act(async () => {
       if (uploads)
         throw Error("Wait for the image upload to finish before saving.");

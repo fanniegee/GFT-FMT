@@ -131,6 +131,7 @@
         </section>
         <section class="panel">
           <h2>Company contacts</h2>
+          <p>Enter this company's details below, then press Save company contacts. This saves contacts independently of images and other website settings.</p>
           <p>
             These are this company’s public contacts. The shared GFT footer
             continues to use the Trust’s Contact &amp; Social settings.
@@ -145,6 +146,8 @@
               >Address<textarea name="address" maxlength="300"></textarea>
             </label>
           </div>
+          <button type="button" id="saveContacts">Save company contacts</button>
+          <p id="contactSaveStatus" role="status" aria-live="polite"></p>
         </section>
         <section class="panel" id="gpgFeatures" hidden>
           <h2>GPG delivery &amp; BnB feature photos</h2>

@@ -521,3 +521,12 @@
   object-fit: contain;
   background: #000;
 }
+
+/* GPG cards share one horizontal orange accent, including the company header. */
+.pitstop-company-theme .header-text,
+.pitstop-company-theme .card,
+.pitstop-company-theme .pit-offer-details article,
+.pitstop .pit-card {
+  border-left: 1px solid #d1d5db;
+  border-top: 3px solid #f28a18;
+}
