@@ -64,6 +64,9 @@
           el.textContent = value;
           el.style.cssText = "display:block;padding:5px 0;color:inherit;overflow-wrap:anywhere;white-space:pre-line";
           if (href) {
+            el.style.color = "#065ac5";
+            el.style.textDecoration = "underline";
+            el.style.textUnderlineOffset = "3px";
             el.href = href;
             if (/^https?:/.test(href)) { el.target = "_blank"; el.rel = "noopener noreferrer"; }
             el.setAttribute("aria-label", label + ": " + value);
