@@ -471,6 +471,12 @@ body{
         padding:16px;
     }
 }
+
+/* Return navigation belongs inside the company identity banner. */
+.header-text{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;align-items:center;min-width:0}
+.header-text>h1,.header-text>p,.header-text>div{grid-column:1;min-width:0;overflow-wrap:anywhere}
+.header-text>#backBtn{grid-column:2;grid-row:1/4;justify-self:end;align-self:center;margin:0;white-space:nowrap;max-width:100%;font-family:inherit}
+@media(max-width:600px){.header-text{grid-template-columns:minmax(0,1fr);row-gap:6px}.header-text>#backBtn{grid-column:1;grid-row:auto;justify-self:end;margin-top:10px}}
 </style>
 <link rel="stylesheet" href="pitstop.css">
 <script src="pitstop-company-client.js" defer></script>
@@ -558,6 +564,14 @@ body{
 
         </div>
 
+    <button
+        class="back-btn"
+        id="backBtn"
+        type="button"
+    >
+        <span class="mi">arrow_back</span>
+        Back to Companies
+    </button>
     </div>
 
 </div>
@@ -569,14 +583,6 @@ body{
 
 <div class="content">
 
-    <button
-        class="back-btn"
-        id="backBtn"
-        type="button"
-    >
-        <span class="mi">arrow_back</span>
-        Back to Companies
-    </button>
 
 
     <!-- =========================
