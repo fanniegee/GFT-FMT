@@ -154,9 +154,10 @@ footer{max-width:1080px;margin:0 auto 40px;padding:0 18px;color:var(--muted);fon
         <div class="field"><label>Parent supporting document <span class="help">(optional quick proof)</span></label><input id="parentDocument" type="file" accept=".pdf,.jpg,.jpeg,.png"></div>
       </div>
       <div class="grid">
-        <div class="field"><label for="reservedSystemId">Reserved GFT ID (if your parent added you)</label><input id="reservedSystemId" autocomplete="off"></div>
+        <div class="field"><label for="reservedSystemId">Reserved GFT ID (required if your parent reserved one)</label><input id="reservedSystemId" autocomplete="off"></div>
         <div class="field"><label for="registrationCode">Private code from your parent</label><input id="registrationCode" type="password" autocomplete="off"></div>
       </div>
+      <p class="help">If your parent reserved a GFT ID for you, the server requires that ID and a valid private code. Leaving these fields blank cannot bypass a matching reservation. Ask your parent to issue the code from My Direct Lineage.</p>
       <div id="lineageResult" class="notice hidden"></div>
       <div class="actions"><button type="button" class="secondary" data-back>Back</button><button type="button" class="primary" id="verifyLineageBtn">Verify lineage & continue</button></div>
     </section>

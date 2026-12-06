@@ -1,3 +1,4 @@
+import { requireDescendantClaim, lockDescendantReservations } from './descendant-reservation-guard.js';
 import {brandCompanyWallets} from './company-wallet-branding.js';
 import {installGpgEmailSetup} from './gpg-email-setup.js';
 import {installTrustGuides} from './trust-guides.js';
@@ -741,6 +742,7 @@ app.post('/api/registration/verify-lineage', async (req, res) => {
       await ensureDescendantRegistrationSchema();
       const child = await matchDescendantReservation(req.body, query);
       if (!child) return res.status(400).json({ ok: false, error: invalidReservationMessage });
+      await requireDescendantClaim(req.body, query, { claimedSystemId: child.system_id });
       return res.json({
         ok: true,
         status: 'LINEAGE_CONFIRMED',
@@ -752,6 +754,7 @@ app.post('/api/registration/verify-lineage', async (req, res) => {
       });
     }
 
+    await requireDescendantClaim(req.body || {}, query);
     const parentName = String(req.body?.parentName || '').trim();
     const grandparentName = String(req.body?.grandparentName || '').trim();
     const relationship = String(
@@ -900,6 +903,7 @@ app.post('/api/registration/verify-lineage', async (req, res) => {
     });
 
   } catch (error) {
+    if (error.code === 'REGISTRATION_RESERVATION_CLAIM_REQUIRED') return res.status(409).json({ ok: false, code: error.code, status: 'RESERVATION_CLAIM_REQUIRED', error: error.message });
     console.error('Server-side lineage verification error:', error);
 
     return res.status(500).json({
@@ -1503,6 +1507,8 @@ app.post(
       });
     }
 
+    if (!record.reservedSystemId && !record.registrationCode) await requireDescendantClaim(record, query);
+
     // The browser's required attribute is not a security boundary.
     // Require the primary document again on the server before saving.
     const applicantDocument = req.files?.applicantDocument?.[0];
@@ -1650,6 +1656,7 @@ let serverSystemId = structureConfirmed
 
     // Save the application, its documents, and OTP consumption atomically.
     await withTransaction(async (client) => {
+      await lockDescendantReservations(client.query.bind(client));
       const otpResult = await client.query(
         `SELECT otp_id
          FROM registration_otps
@@ -1684,6 +1691,8 @@ let serverSystemId = structureConfirmed
         serverVerification.familyStructureStatus = 'PENDING_FOUNDER_REVIEW';
         registrationReviewNote = 'Reserved GFT ID claimed using a private code issued by the verified parent. Review the applicant’s identity documents, parentage and family structure before approval.';
       }
+
+      await requireDescendantClaim(record, client.query.bind(client), { claimedSystemId: reservation?.system_id || null, lock: true });
 
       // Prevent repeat submissions for the same identity or permanent GFT ID.
       // Existing historical duplicates are preserved for Founder reconciliation.
@@ -1835,6 +1844,7 @@ let serverSystemId = structureConfirmed
     });
 
   } catch (error) {
+    if (error?.code === 'REGISTRATION_RESERVATION_CLAIM_REQUIRED') return res.status(409).json({ ok: false, code: error.code, error: error.message });
     if (error?.code === 'REGISTRATION_DUPLICATE') {
       return res.status(409).json({
         ok: false,
@@ -2534,6 +2544,7 @@ app.post(
         if (String(registration.status || '').toUpperCase() !== 'PENDING') {
           const err = new Error(`Registration cannot be approved because its current status is ${registration.status}`); err.httpStatus = 409; throw err;
         }
+        await requireDescendantClaim({ fullName: registration.full_name, parentName: registration.parent_full_name, parentId: registration.parent_system_id }, client.query.bind(client), { claimedSystemId: registration.uses_descendant_reservation ? registration.applicant_system_id : null, lock: true });
         const systemId = String(registration.applicant_system_id || '').trim();
         if (!systemId) {
           const err = new Error('Registration does not have a valid GFT System ID'); err.httpStatus = 400; throw err;
@@ -4103,6 +4114,7 @@ let systemId =
     : null;
 
     const saved = await withTransaction(async (client) => {
+      await lockDescendantReservations(client.query.bind(client));
 
       // A personal parent must belong to this beneficiary.
       if (parentMemberId) {
@@ -4346,6 +4358,7 @@ app.put('/api/beneficiary/family-extension/:memberId', async (req, res) => {
     }
 
     const updated = await withTransaction(async (client) => {
+      await lockDescendantReservations(client.query.bind(client));
 
       const current = await client.query(
         `SELECT member_id, member_type
