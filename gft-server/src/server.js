@@ -126,6 +126,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
+  '/account-display.js',
   '/central-company-panel.js',
   '/company-finance-cards.js',
   '/admin-dashboard-layout.css',
