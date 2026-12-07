@@ -27,7 +27,8 @@ test('Family Home and standalone chat retain navigation, wallet locks and both r
   const watermark=await page.evaluate(()=>document.body.style.getPropertyValue('--family-id-watermark'));
   assert(decodeURIComponent(watermark).includes(systemId));
   assert(await page.locator('.family-chat').evaluate(e=>getComputedStyle(e).backgroundImage.includes('data:image/svg+xml')));
-  assert(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundImage.includes('data:image/svg+xml')));
+  assert(await page.locator('.family-profile').evaluate(e=>getComputedStyle(e).backgroundImage.includes('data:image/svg+xml')));
+  assert.equal(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundImage.includes('data:image/svg+xml')),false);
 
   await page.getByRole('tab',{name:'Elders Chat',exact:true}).click();assert.equal(await page.getByRole('tab',{name:'Elders Chat',exact:true}).getAttribute('aria-selected'),'true');
   await page.locator('#familyText').fill('Isolated family message');await page.locator('#sendFamilyText').click();
