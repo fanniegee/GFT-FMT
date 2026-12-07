@@ -6,7 +6,7 @@
   const message=value=>{$('familyChatStatus').textContent=value;};
   function announceLock(){if('BroadcastChannel' in window){const channel=new BroadcastChannel('gft-wallet-lock');channel.postMessage('locked');channel.close();}}
   async function lockWallet(){await api('/wallet-access/lock',{method:'POST'});announceLock();}
-  async function api(path,options){const response=await fetch(base+path,{cache:'no-store',...options});if(response.status===401&&path!=='/wallet-access/lock'){location.replace('beneficiary-login.html');throw Error('Please sign in again.');}const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Unable to complete the request.');return data;}
+  async function api(path,options){const response=await fetch(base+path,{cache:'no-store',...options});if(response.status===401){location.replace('beneficiary-login.html');throw Error('Please sign in again.');}const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Unable to complete the request.');return data;}
   function avatar(id,name){const image=document.createElement('img');image.src=base+'/family-chat/avatar/'+encodeURIComponent(id);image.alt=name+' profile picture';image.loading='lazy';image.onerror=()=>{const fallback=document.createElement('span');fallback.className='family-avatar-fallback';fallback.textContent=(name||'G').trim().slice(0,1).toUpperCase();image.replaceWith(fallback);};return image;}
   function render(items,older=false){
     const target=$('familyMessages'),fragment=document.createDocumentFragment();

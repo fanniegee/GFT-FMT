@@ -168,6 +168,8 @@ const publicFiles = [
   '/beneficiary-gen-drilldown.html',
   '/beneficiary-login.html',
   '/beneficiary-family.html',
+  '/beneficiary-chat.html',
+  '/beneficiary-family-gate.js',
   '/beneficiary-wallet-login.html',
   '/beneficiary-family-client.js',
   '/beneficiary-wallet-access.js',
