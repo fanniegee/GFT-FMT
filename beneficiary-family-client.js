@@ -3,10 +3,17 @@
   let room='ama-2k',last='0',first=null,loading=false,roomVersion=0,active=false;
   let recorder=null,stream=null,recordTimer=null,chunks=[],audioBlob=null,audioUrl=null,audioId=null,textId=null,textValue='';
   const seen=new Set();
+  function setChatWatermark(systemId){
+    const id=String(systemId||'').trim();
+    document.body.style.removeProperty('--family-id-watermark');
+    if(!/^GFT-GEN\d+-\d+$/.test(id))return;
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="280" height="150" viewBox="0 0 280 150"><text x="140" y="80" text-anchor="middle" transform="rotate(-25 140 75)" font-family="Montserrat,Arial,sans-serif" font-size="16" font-weight="800" fill="#152536" opacity="0.055">'+id+'</text></svg>';
+    document.body.style.setProperty('--family-id-watermark','url("data:image/svg+xml,'+encodeURIComponent(svg)+'")');
+  }
   const message=value=>{$('familyChatStatus').textContent=value;};
   function announceLock(){if('BroadcastChannel' in window){const channel=new BroadcastChannel('gft-wallet-lock');channel.postMessage('locked');channel.close();}}
   async function lockWallet(){await api('/wallet-access/lock',{method:'POST'});announceLock();}
-  async function api(path,options){const response=await fetch(base+path,{cache:'no-store',...options});if(response.status===401){location.replace('beneficiary-login.html');throw Error('Please sign in again.');}const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Unable to complete the request.');return data;}
+  async function api(path,options){const response=await fetch(base+path,{cache:'no-store',...options});if(response.status===401){setChatWatermark('');location.replace('beneficiary-login.html');throw Error('Please sign in again.');}const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Unable to complete the request.');return data;}
   function avatar(id,name){const image=document.createElement('img');image.src=base+'/family-chat/avatar/'+encodeURIComponent(id);image.alt=name+' profile picture';image.loading='lazy';image.onerror=()=>{const fallback=document.createElement('span');fallback.className='family-avatar-fallback';fallback.textContent=(name||'G').trim().slice(0,1).toUpperCase();image.replaceWith(fallback);};return image;}
   function render(items,older=false){
     const target=$('familyMessages'),fragment=document.createDocumentFragment();
@@ -44,10 +51,10 @@
   $('discardFamilyAudio').onclick=()=>{discard();message('Recording discarded.');};
   $('sendFamilyAudio').onclick=async()=>{if(!audioBlob)return;const button=$('sendFamilyAudio'),targetRoom=room;button.disabled=true;const data=new FormData();data.append('clientId',audioId);data.append('audio',audioBlob,'family-recording.'+(audioBlob.type.includes('mp4')?'m4a':audioBlob.type.includes('ogg')?'ogg':'webm'));try{await api('/family-chat/'+targetRoom+'/messages',{method:'POST',body:data});discard();message('Audio sent.');if(targetRoom===room)await load();}catch(error){message(error.message);}finally{button.disabled=false;}};
   $('saveFamilyPhoto').onclick=async()=>{const file=$('familyProfileFile').files[0],status=$('profileMessage'),button=$('saveFamilyPhoto');if(!file){status.textContent='Choose your picture first.';return;}button.disabled=true;try{if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024)throw Error('Choose a JPG, PNG or WebP picture under 8 MB.');const image=await createImageBitmap(file);const canvas=document.createElement('canvas');canvas.width=canvas.height=320;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,320,320);const scale=Math.max(320/image.width,320/image.height);ctx.drawImage(image,(320-image.width*scale)/2,(320-image.height*scale)/2,image.width*scale,image.height*scale);image.close();const data=canvas.toDataURL('image/jpeg',0.85).split(',')[1];await api('/profile/photo',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({base64:data})});$('familyProfileImage').src=base+'/profile/photo?v='+Date.now();status.textContent='Your profile picture is saved.';}catch(error){status.textContent=error.message;}finally{button.disabled=false;}};
-  $('familySignOut').onclick=async()=>{try{await api('/logout',{method:'POST'});location.replace('beneficiary-login.html');}catch(error){message(error.message);}};
+  $('familySignOut').onclick=async()=>{try{await api('/logout',{method:'POST'});setChatWatermark('');location.replace('beneficiary-login.html');}catch(error){message(error.message);}};
   window.addEventListener('pagehide',()=>{clearTimeout(recordTimer);if(recorder?.state==='recording')recorder.stop();stream?.getTracks().forEach(track=>track.stop());});
   window.addEventListener('pageshow',event=>{if(event.persisted)lockWallet().catch(error=>message(error.message));});
   window.addEventListener('focus',()=>{if(active)lockWallet().catch(error=>message(error.message));});
   setInterval(()=>{if(!document.hidden)load();},10000);
-  (async()=>{try{await lockWallet();const result=await api('/me');$('familyName').textContent=result.beneficiary.fullName||'Family member';$('familySystemId').textContent=result.beneficiary.systemId||'';$('familyProfileImage').src=base+'/profile/photo';$('familyProfileImage').onerror=()=>{$('familyProfileImage').onerror=null;$('familyProfileImage').src='/assets/gft-app-192.png';};active=true;await load(false,true);}catch(error){message(error.message);}})();
+  (async()=>{try{await lockWallet();const result=await api('/me');$('familyName').textContent=result.beneficiary.fullName||'Family member';$('familySystemId').textContent=result.beneficiary.systemId||'';setChatWatermark(result.beneficiary.systemId);$('familyProfileImage').src=base+'/profile/photo';$('familyProfileImage').onerror=()=>{$('familyProfileImage').onerror=null;$('familyProfileImage').src='/assets/gft-app-192.png';};active=true;await load(false,true);}catch(error){message(error.message);}})();
 })();

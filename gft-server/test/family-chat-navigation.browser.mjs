@@ -5,11 +5,13 @@ import {chromium} from 'playwright';
 const file=name=>readFile(new URL('../../'+name,import.meta.url),'utf8');
 test('Family Home and standalone chat retain navigation, wallet locks and both rooms',async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true});try{
- for(const chat of [false,true]){
+ let identity=56;
+ for(const chat of [false,true,true]){
+ const systemId="GFT-GEN4-"+String(++identity).padStart(3,"0");
  const page=await browser.newPage();const calls=[];
  await page.route('https://fixture.test/**',route=>{
   const request=route.request();const url=new URL(request.url());calls.push({path:url.pathname,method:request.method(),body:request.postData()});
-  return route.fulfill({json:url.pathname.endsWith('/me')?{ok:true,beneficiary:{fullName:'Fixture Family Member',systemId:'GFT-GEN4-057'}}:url.pathname.endsWith('/messages')?{ok:true,messages:[]}:{ok:true}});
+  return route.fulfill({json:url.pathname.endsWith('/me')?{ok:true,beneficiary:{fullName:'Fixture Family Member',systemId}}:url.pathname.endsWith('/messages')?{ok:true,messages:[]}:{ok:true}});
  });
  await page.goto('https://fixture.test/'+(chat?'beneficiary-chat.html':'beneficiary-family.html'));
  const html=await file(chat?'beneficiary-chat.html':'beneficiary-family.html');
@@ -22,6 +24,11 @@ test('Family Home and standalone chat retain navigation, wallet locks and both r
   assert.equal(await page.locator('a[href="beneficiary-family.html"]').textContent(),'Family Home');
   assert.equal(await page.locator('#libraryContent').count(),0);assert.equal(await page.locator('#familyBenefits').count(),0);
   assert(await page.locator('#saveFamilyPhoto').isVisible());
+  const watermark=await page.evaluate(()=>document.body.style.getPropertyValue('--family-id-watermark'));
+  assert(decodeURIComponent(watermark).includes(systemId));
+  assert(await page.locator('.family-chat').evaluate(e=>getComputedStyle(e).backgroundImage.includes('data:image/svg+xml')));
+  assert(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundImage.includes('data:image/svg+xml')));
+
   await page.getByRole('tab',{name:'Elders Chat',exact:true}).click();assert.equal(await page.getByRole('tab',{name:'Elders Chat',exact:true}).getAttribute('aria-selected'),'true');
   await page.locator('#familyText').fill('Isolated family message');await page.locator('#sendFamilyText').click();
   assert(calls.some(c=>c.method==='POST'&&c.path==='/api/beneficiary/family-chat/elders/messages'&&JSON.parse(c.body).text==='Isolated family message'));
