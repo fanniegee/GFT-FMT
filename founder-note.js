@@ -33,7 +33,7 @@
     return v.ok===true&&v.authenticated===true&&Boolean(v.admin)&&!['EMPLOYEE','FOUNDER'].includes(String(v.admin.role||'').trim().toUpperCase())&&Boolean(v.admin.role);
   }
   let busy=false;
-  async function refresh(){if(busy||document.hidden)return;busy=true;try{const allowed=await eligible();const target=anchor();if(allowed&&target&&!card.isConnected){target.prepend(card);window.dispatchEvent(new Event('gft-branding-updated'));}card.hidden=!allowed;}catch{card.hidden=true;}finally{busy=false;}}
+  async function refresh(){if(busy||document.hidden)return;busy=true;try{const allowed=await eligible();const target=anchor();if(allowed&&target&&!card.isConnected){const guideRow=context==='beneficiary'?document.getElementById('familyTrustGuides'):null;const intro=context==='beneficiary'?target.querySelector(':scope > .family-intro'):null;if(guideRow)guideRow.prepend(card);else if(intro)intro.after(card);else target.prepend(card);window.dispatchEvent(new Event('gft-branding-updated'));}card.hidden=!allowed;}catch{card.hidden=true;}finally{busy=false;}}
   refresh();const timer=setInterval(refresh,30000);window.addEventListener('focus',refresh);
   document.addEventListener('submit',()=>setTimeout(refresh,1200));
   document.addEventListener('click',()=>{if(card.hidden||!card.isConnected)setTimeout(refresh,1200);});
