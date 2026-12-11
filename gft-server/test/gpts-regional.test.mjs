@@ -20,11 +20,16 @@ test('existing country and currency constraints upgrade without losing records; 
   await db.exec("ALTER TABLE gpts_customers DROP CONSTRAINT gpts_customers_country_check; ALTER TABLE gpts_customers ADD CONSTRAINT gpts_customers_country_check CHECK(country IN('ZW','ZA','BW','ZM','MZ')); ALTER TABLE gpts_payment_instructions DROP CONSTRAINT gpts_payment_instructions_currency_check; ALTER TABLE gpts_payment_instructions ADD CONSTRAINT gpts_payment_instructions_currency_check CHECK(currency IN('USD','ZWG','ZAR','BWP','ZMW','MZN'));");
   await init();
   assert.equal((await query('SELECT customer_id FROM gpts_customers')).rows[0].customer_id,id);
+  const migratedAccount=(await query('SELECT account_number FROM gpts_client_accounts WHERE customer_id=$1',[id])).rows[0];
+  assert.match(migratedAccount.account_number,/^GPTS-\d{14}$/,'existing customers receive a permanent internal reference during migration');
+  assert.equal(BigInt(migratedAccount.account_number.slice(5))%97n,1n,'migration uses the same account-reference checksum');
+  await init();
+  assert.equal((await query('SELECT account_number FROM gpts_client_accounts WHERE customer_id=$1',[id])).rows[0].account_number,migratedAccount.account_number,'schema re-entry does not replace an existing reference');
   await query("INSERT INTO gpts_customers(customer_id,email,full_name,password_hash,country,service) VALUES($1,'malawi@isolated.test','Malawi Customer','isolated-test-hash','MW','PAYMENTS')",[randomUUID()]);
   await query("INSERT INTO gpts_payment_instructions(instruction_id,customer_id,client_request_id,payload_hash,corridor_id,currency,amount,recipient_name,payout_method) VALUES($1,$2,$3,'isolated','MW-ZW','MWK',100,'Recipient','BANK')",[randomUUID(),id,randomUUID()]);
   await assert.rejects(query("UPDATE gpts_customers SET country='XX' WHERE customer_id=$1",[id]));
   const routes=(await query("SELECT * FROM gpts_payment_corridors WHERE corridor_id IN('ZW-MW','MW-ZW')")).rows;
-  assert.equal(routes.length,2);assert.ok(routes.every(r=>r.status==='AWAITING_PROVIDER'));assert.equal(corridors.length,10);
+  assert.equal(routes.length,2);assert.ok(routes.every(r=>r.status==='AWAITING_PROVIDER'));assert.equal(corridors.length,30);
  }finally{await db.close();}
 });
 

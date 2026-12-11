@@ -55,13 +55,13 @@ test('GPTS instructions preserve ownership, idempotency and atomic audit without
     assert.equal((await request(root + '/overview', '')).status, 401);
     assert.equal((await request(root + '/overview')).status, 503, 'schema failure is surfaced');
     const overview = await (await request(root + '/overview')).json();
-    assert.equal(overview.corridors.length, 10); assert.equal(overview.moneyMovementAvailable, false);
-    assert.equal(corridors.length, 10); assert.ok(overview.corridors.every(row => row.status === 'AWAITING_PROVIDER'));
+    assert.equal(overview.corridors.length, 30); assert.equal(overview.moneyMovementAvailable, false);
+    assert.equal(corridors.length, 30); assert.ok(overview.corridors.every(row => row.status === 'AWAITING_PROVIDER'));
     assert.deepEqual((await (await request(root + '/instructions')).json()).instructions, []);
     for (const amount of ['0', '-1', '1e4', '1.001', 'NaN', '99999999999999999', 12]) assert.throws(() => normalizeAmount(amount));
     assert.equal(normalizeAmount('00025.5'), '25.50'); assert.equal(normalizeAmount('9999999999999999.99'), '9999999999999999.99');
     assert.equal((await create({ ...payload(), status: 'SETTLED' })).status, 400);
-    assert.equal((await create({ ...payload(), corridor: 'ZA-BW' })).status, 400);
+    assert.equal((await create({ ...payload(), corridor: 'ZA-ZA' })).status, 400);
     assert.equal((await create({ ...payload(), currency: 'ZAR' })).status, 400);
     assert.equal((await create({ ...payload(), amount: '0' })).status, 400);
     failAudit = true; assert.equal((await create(payload())).status, 503); assert.equal(state.instructions.length, 0); assert.equal(state.events.length, 0); failAudit = false;

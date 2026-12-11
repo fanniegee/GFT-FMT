@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test:gpts": "node --test test/gpts-regional.test.mjs test/gpts-controls-client.test.mjs test/gpts-controls.test.mjs test/gpts-customers.test.mjs test/gpts-exchange-rates.test.mjs test/gpts-payments.test.mjs test/beneficiary-family.test.mjs",
+    "test:gpts": "node --test test/gpts-regional.test.mjs test/gpts-controls-client.test.mjs test/gpts-controls.test.mjs test/gpts-customers.test.mjs test/gpts-account-reference.test.mjs test/gpts-account-profile.test.mjs test/gpts-exchange-rates.test.mjs test/gpts-payments.test.mjs test/beneficiary-family.test.mjs",
     "test:pitstop": "node --test test/pitstop-store.test.mjs test/pitstop-photos.test.mjs test/pitstop-showcase.test.mjs",
     "test:office-workbench": "node --test test/office-workbench.test.mjs test/office-workbench-notices.test.mjs",
     "test:office-browser": "node --test test/office-workbench.browser.mjs"

@@ -10,8 +10,7 @@ export const countries = Object.freeze({
   MZ: { name: 'Mozambique', currencies: ['MZN'] },
   MW: { name: 'Malawi', currencies: ['MWK'] }
 });
-export const corridors = Object.keys(countries).filter(code => code !== 'ZW')
-  .flatMap(code => [{ id: `ZW-${code}`, origin: 'ZW', destination: code }, { id: `${code}-ZW`, origin: code, destination: 'ZW' }]);
+export const corridors = Object.keys(countries).flatMap(origin => Object.keys(countries).filter(destination => destination !== origin).map(destination => ({id: `${origin}-${destination}`,origin,destination})));
 const failure = (status, message) => Object.assign(new Error(message), { status });
 export function normalizeAmount(value) {
   if (typeof value !== 'string' || !/^\d{1,16}(?:\.\d{1,2})?$/.test(value)) throw failure(400, 'Enter a positive amount with up to two decimal places.');

@@ -1,3 +1,4 @@
+import {installGptsAccountProfile} from './gpts-account-profile.js';
 import { requireDescendantClaim, lockDescendantReservations } from './descendant-reservation-guard.js';
 import {brandCompanyWallets} from './company-wallet-branding.js';
 import {installGpgEmailSetup} from './gpg-email-setup.js';
@@ -127,6 +128,7 @@ const gptsCustomers = createGptsCustomers({ query, withTransaction, getCookie, c
 let gptsOperations;
 const gptsPaymentEngine=createGptsPaymentEngine({ query,withTransaction,ensureFoundation:()=>gptsPaymentFoundation.ensureSchema() });
 const publicFiles = [
+  '/gpts-account-client.js','/gpts-account.css',
   '/account-display.js',
   '/central-company-panel.js',
   '/company-finance-cards.js',
@@ -8051,6 +8053,7 @@ gptsCustomers.installApi(app);
 const gptsPaymentFoundation=installGptsPayments(app, { query, withTransaction, getBeneficiary: getAuthenticatedBeneficiary, getAdmin: getAuthenticatedAdmin,
   getCustomer: gptsCustomers.getCustomer, ensureCustomers: gptsCustomers.ensureSchema });
 gptsOperations=installGptsPaymentOperations(app,{engine:gptsPaymentEngine,query,getCustomer:gptsCustomers.getCustomer,getAdmin:getAuthenticatedAdmin,getCookie,verifyPassword});
+installGptsAccountProfile(app,{engine:gptsPaymentEngine,query,getCustomer:gptsCustomers.getCustomer});
 if(gptsPaymentEngine.adapters.size){
   let running=false;
   const queueTimer=setInterval(async()=>{

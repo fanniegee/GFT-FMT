@@ -1,3 +1,4 @@
+import {gptsAccountSchema,openGptsAccount} from './gpts-account-reference.js';
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
@@ -14,7 +15,7 @@ const registerInput = z.object({
 const tokenInput = z.string().regex(/^[a-f0-9]{64}$/);
 const publicCustomer = customer => ({ customerId: customer.customer_id, name: customer.full_name,
   email: customer.email, country: customer.country, service: customer.service,
-  emailVerified: Boolean(customer.email_verified_at), financialVerification: customer.financial_verification });
+  emailVerified: Boolean(customer.email_verified_at), financialVerification: customer.financial_verification, accountNumber: customer.account_number || null, accountNumberType: 'GPTS_INTERNAL_REFERENCE' });
 
 export function createGptsCustomers({ query, withTransaction, getCookie, createPasswordHash, verifyPassword, sendEmail,
   publicOrigin = 'https://guvazafamilytrust.com', secure = process.env.NODE_ENV === 'production' }) {
@@ -56,6 +57,9 @@ export function createGptsCustomers({ query, withTransaction, getCookie, createP
       DROP TRIGGER IF EXISTS gpts_customer_events_immutable ON gpts_customer_events;
       CREATE TRIGGER gpts_customer_events_immutable BEFORE UPDATE OR DELETE OR TRUNCATE ON gpts_customer_events
         FOR EACH STATEMENT EXECUTE FUNCTION gpts_customer_event_guard();`);
+      await client.query(gptsAccountSchema);
+      const missing=await client.query('SELECT customer_id FROM gpts_customers WHERE NOT EXISTS(SELECT 1 FROM gpts_client_accounts a WHERE a.customer_id=gpts_customers.customer_id) ORDER BY customer_id');
+      for(const row of missing.rows)await openGptsAccount(client,row.customer_id);
     }).catch(cause => { ready = undefined; throw cause; });
     return ready;
   }
@@ -66,8 +70,8 @@ export function createGptsCustomers({ query, withTransaction, getCookie, createP
     const token = getCookie(req,cookieName);
     if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
     await ensureSchema();
-    const { rows } = await query(`SELECT c.customer_id,c.full_name,c.email,c.country,c.service,c.email_verified_at,c.financial_verification
-      FROM gpts_customer_sessions s JOIN gpts_customers c USING(customer_id)
+    const { rows } = await query(`SELECT c.customer_id,c.full_name,c.email,c.country,c.service,c.email_verified_at,c.financial_verification,a.account_number
+      FROM gpts_customer_sessions s JOIN gpts_customers c USING(customer_id) JOIN gpts_client_accounts a USING(customer_id)
       WHERE s.token_hash=$1 AND s.expires_at>NOW() AND c.email_verified_at IS NOT NULL`, [digest(token)]);
     return rows[0] || null;
   }
@@ -101,13 +105,15 @@ export function createGptsCustomers({ query, withTransaction, getCookie, createP
     }
     route('post','/register',async(req,res)=>{
       const data=registerInput.parse(req.body),id=randomUUID(),token=randomBytes(32).toString('hex'),passwordHash=await createPasswordHash(data.password);
+      let accountNumber;
       await withTransaction(async client=>{
         await client.query('INSERT INTO gpts_customers(customer_id,email,full_name,password_hash,country,service) VALUES($1,$2,$3,$4,$5,$6)',[id,data.email,data.name,passwordHash,data.country,data.service]);
+        accountNumber=await openGptsAccount(client,id);
         await client.query("INSERT INTO gpts_customer_tokens(token_hash,customer_id,purpose,expires_at) VALUES($1,$2,'VERIFY',NOW()+INTERVAL '30 minutes')",[digest(token),id]);
         await event(client,id,'REGISTERED');
       });
       try { await deliver(data.email,token,'VERIFY'); } catch { throw error(503,'Your account is saved but the verification email could not be delivered. Use Resend verification to retry.'); }
-      res.status(201).json({ok:true,message:'Account created. Check your email and confirm the verification link before signing in.'});
+      res.status(201).json({ok:true,accountNumber,message:'Account created. Your GPTS account reference is '+accountNumber+'. Check your email and confirm the verification link before signing in.'});
     },true);
     route('post','/login',async(req,res)=>{
       const data=z.object({email:emailInput,password:passwordInput}).strict().parse(req.body);
@@ -126,7 +132,7 @@ export function createGptsCustomers({ query, withTransaction, getCookie, createP
         await client.query('UPDATE gpts_customers SET failed_attempts=0,locked_until=NULL WHERE customer_id=$1',[customer.customer_id]);
         await client.query('DELETE FROM gpts_customer_sessions WHERE customer_id=$1 AND expires_at<=NOW()',[customer.customer_id]);
         await client.query("INSERT INTO gpts_customer_sessions(token_hash,customer_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '8 hours')",[digest(session),customer.customer_id]);
-        await event(client,customer.customer_id,'SIGNED_IN');return {customer:publicCustomer(customer)};
+        await event(client,customer.customer_id,'SIGNED_IN');const accountNumber=await openGptsAccount(client,customer.customer_id);return {customer:publicCustomer({...customer,account_number:accountNumber})};
       });
       if(result.status)throw error(result.status,result.message);
       res.cookie(cookieName,session,cookieOptions).json({ok:true,customer:result.customer});

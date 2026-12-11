@@ -8,11 +8,13 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 const createPasswordHash = async password => { const salt=randomBytes(16).toString('hex');return `scrypt$${salt}$${scryptSync(password,salt,64).toString('hex')}`; };
 const verifyPassword = async(password,encoded) => {const [,salt,key]=encoded.split('$');return timingSafeEqual(scryptSync(password,salt,64),Buffer.from(key,'hex'));};
 async function fixture(){
-  let state={customers:[],tokens:[],sessions:[],events:[]},queue=Promise.resolve(),failAudit=false,failMail=false;
+  let state={customers:[],tokens:[],sessions:[],events:[],accounts:[]},queue=Promise.resolve(),failAudit=false,failMail=false;
   const emails=[],calls=[];
   async function query(sql,args=[]){
     calls.push(sql);
     if(sql.includes('pg_advisory')||sql.includes('CREATE TABLE'))return {rows:[]};
+    if(sql.startsWith('INSERT INTO gpts_client_accounts')){if(state.accounts.some(a=>a.customer_id===args[0]||a.account_number===args[1]))return {rows:[]};const row={customer_id:args[0],account_number:args[1]};state.accounts.push(row);const customer=state.customers.find(c=>c.customer_id===args[0]);if(customer)customer.account_number=args[1];return {rows:[row]};}
+    if(sql.startsWith('SELECT account_number FROM gpts_client_accounts'))return {rows:state.accounts.filter(a=>a.customer_id===args[0])};
     if(sql.startsWith('INSERT INTO gpts_customers')){
       if(state.customers.some(c=>c.email===args[1]))throw Object.assign(Error('Duplicate'),{code:'23505'});
       state.customers.push({customer_id:args[0],email:args[1],full_name:args[2],password_hash:args[3],country:args[4],service:args[5],email_verified_at:null,financial_verification:'NOT_STARTED',failed_attempts:0,locked_until:null});return {rows:[]};

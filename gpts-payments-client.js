@@ -53,8 +53,25 @@
       const origin = $('paymentCorridor').value.split('-')[0];
       $('paymentCurrency').replaceChildren(...overview.countries[origin].currencies.map(code => new Option(code, code)));
     }
+    const sending=$('paymentOrigin'),receiving=$('paymentDestination');
+    function updateCountries(preserve=false){
+      if(!sending||!receiving)return;
+      const destination=preserve?receiving.value:'';
+      const routes=overview.corridors.filter(route=>route.origin_country.trim()===sending.value);
+      receiving.replaceChildren(...routes.map(route=>new Option(overview.countries[route.destination_country.trim()].name,route.destination_country.trim())));
+      if(destination&&routes.some(route=>route.destination_country.trim()===destination))receiving.value=destination;
+      updateCorridor();
+    }
+    function updateCorridor(){
+      if(!sending||!receiving)return;
+      $('paymentCorridor').value=sending.value+'-'+receiving.value;
+      currencies();
+      for(const card of $('paymentRoutes').children)card.hidden=card.dataset.origin!==sending.value;
+    }
     $('paymentCorridor').onchange = currencies;
-    $('newInstruction').onclick = () => { $('instructionForm').reset(); currencies(); requestId = crypto.randomUUID(); saved = false; submission = null; status('Ready for a new instruction.'); };
+    if(sending&&receiving){sending.onchange=()=>updateCountries(true);receiving.onchange=updateCorridor;}
+
+    $('newInstruction').onclick = () => { $('instructionForm').reset(); if(sending&&receiving)updateCountries();else currencies(); requestId = crypto.randomUUID(); saved = false; submission = null; status('Ready for a new instruction.'); };
     $('instructionForm').onsubmit = async event => {
       event.preventDefault(); if (saved) { status('This instruction is already saved. Choose Start another for a new instruction.'); return; }
       const current = { ...Object.fromEntries(new FormData($('instructionForm'))), requestId };
@@ -71,10 +88,15 @@
       overview = await api('/overview');
       for (const route of overview.corridors) {
         const label = `${overview.countries[route.origin_country.trim()].name} → ${overview.countries[route.destination_country.trim()].name}`;
-        const card = text('div', '', 'route'); card.append(text('strong', label), text('div', 'Awaiting provider connection', 'caption')); $('paymentRoutes').append(card);
+        const card = text('div', '', 'route'); if(sending&&receiving)card.dataset.origin=route.origin_country.trim(); card.append(text('strong', label), text('div', 'Awaiting provider connection', 'caption')); $('paymentRoutes').append(card);
         $('paymentCorridor').append(new Option(label, route.corridor_id));
       }
-      currencies(); $('instructionFields').disabled = false; await load();
+      if(sending&&receiving){
+        sending.replaceChildren(...Object.entries(overview.countries).map(([code,value])=>new Option(value.name,code)));
+        const legacy=$('legacyPaymentRoute');if(legacy)legacy.hidden=true;
+        updateCountries();
+      }else currencies();
+      $('instructionFields').disabled = false; await load();
     } catch (error) { status(error.message); } })();
   } else load();
 })();
