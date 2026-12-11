@@ -6,8 +6,8 @@
     <title>Your GPTS payments workspace</title>
     <link rel="icon" href="assets/company7.png" />
     <link rel="stylesheet" href="typography.css" />
-    <link rel="stylesheet" href="gpts-controls.css?v=20261212-auth-key-visible" />
-    <script src="gpts-controls-client.js?v=20261212-auth-setup" defer></script>
+    <link rel="stylesheet" href="gpts-controls.css?v=20261212-auth-key-focus" />
+    <script src="gpts-controls-client.js?v=20261212-auth-key-focus" defer></script>
 
 <link rel="manifest" href="/apps/gpts.webmanifest">
 <meta name="theme-color" content="#075985">
@@ -57,6 +57,14 @@
           Sensitive actions require a recent authenticator confirmation. Codes
           and security confirmations stay in this page's memory.
         </p>
+        <div id="securitySecret" class="control-secret gpts-mfa-enrollment" hidden role="status" aria-live="polite">
+          <p id="securitySecretMessage"></p>
+          <div id="securitySetupKeyWrap" hidden>
+            <label for="securitySetupKey">Authenticator setup key</label>
+            <div class="gpts-setup-key-row"><input id="securitySetupKey" type="text" readonly autocomplete="off" spellcheck="false" aria-label="Authenticator setup key"><button type="button" id="copySecuritySetupKey" class="secondary">Copy setup key</button></div>
+          </div>
+          <pre id="securityRecoveryCodes" hidden></pre>
+        </div>
         <div class="control-grid">
           <form id="mfaSetup">
             <h3>Add an authenticator</h3>
@@ -79,14 +87,6 @@
                 required /></label
             ><button type="submit">Confirm security</button>
           </form>
-        </div>
-        <div id="securitySecret" class="control-secret gpts-mfa-enrollment" hidden role="status" aria-live="polite">
-          <p id="securitySecretMessage"></p>
-          <div id="securitySetupKeyWrap" hidden>
-            <label for="securitySetupKey">Authenticator setup key</label>
-            <div class="gpts-setup-key-row"><input id="securitySetupKey" type="text" readonly autocomplete="off" spellcheck="false" aria-label="Authenticator setup key"><button type="button" id="copySecuritySetupKey" class="secondary">Copy setup key</button></div>
-          </div>
-          <pre id="securityRecoveryCodes" hidden></pre>
         </div>
         <p id="securityExpiry" class="control-caption"></p>
       </section>

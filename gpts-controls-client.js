@@ -204,6 +204,8 @@
     $("securityRecoveryCodes").hidden = true;
     say("Authenticator setup key is shown below the security forms. Enter the current six-digit app code to finish.");
     $("securitySecret").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("securitySetupKey").focus({ preventScroll: true });
+    $("securitySetupKey").select();
   });
   $("copySecuritySetupKey").onclick = async () => {
     const input = $("securitySetupKey");

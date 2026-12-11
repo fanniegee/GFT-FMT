@@ -49,3 +49,6 @@ body[data-payments-role="customer"] .gpts-portal-nav button[aria-pressed="true"]
 .gpts-flip-button{position:relative;z-index:2;min-height:46px}
 @media(max-width:760px){body[data-payments-role="customer"] .gpts-portal-nav{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:480px){body[data-payments-role="customer"] .gpts-portal-nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding-left:4px;padding-right:4px}body[data-payments-role="customer"] .gpts-portal-nav button{font-size:8px;padding-left:0;padding-right:0;letter-spacing:-.03em}}
+
+.gpts-graphite-card,.gpts-card-back{cursor:pointer;touch-action:manipulation}
+@supports not (transform-style:preserve-3d){.gpts-card-flipper.is-flipped{transform:none}.gpts-graphite-card.gpts-card-face,.gpts-card-back{transform:none;-webkit-transform:none}}
