@@ -199,6 +199,8 @@
     $("securitySecretMessage").textContent =
       "1. Open your authenticator app and add a time-based account named GPTS. 2. Enter the setup key shown below. 3. Enter the current six-digit code in Confirm a code. This private setup key can create future codes, so never share it.";
     $("securitySetupKey").value = result.secret;
+    $("securitySetupKey").setAttribute("aria-label", "Your private GPTS authenticator setup key");
+    $("securityExpiry").textContent = "Setup key expires in 10 minutes. Add it to your authenticator app, then confirm the current six-digit code.";
     $("securitySetupKeyWrap").hidden = false;
     $("securityRecoveryCodes").textContent = "";
     $("securityRecoveryCodes").hidden = true;
@@ -229,11 +231,12 @@
   async function security() {
     const data = await api("/security");
     $("securitySummary").textContent = !data.encryptedStorage
-      ? "Secure storage configuration is required before sensitive account information can be saved."
+      ? "Authenticator setup is unavailable because secure GPTS storage is not configured on the server. The setup key cannot be created until GPTS_DATA_KEY is configured in the live server environment."
       : data.mfaEnabled
         ? "Authenticator enabled. Confirm a fresh code for sensitive actions."
         : "Add your authenticator before saving sensitive details or making payment decisions.";
     $("mfaSetup").hidden = data.mfaEnabled;
+    $("mfaSetup").querySelector("button[type=submit]").disabled = !data.encryptedStorage || data.mfaEnabled;
   }
   async function customerRefresh() {
     overview = await api("/overview");
