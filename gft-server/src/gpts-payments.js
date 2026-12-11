@@ -30,12 +30,35 @@ const fields = 'instruction_id,corridor_id,currency,amount,recipient_name,payout
 
 // This book records instructions, not customer money. Only a contracted provider's
 // authenticated quote/funding/settlement integration may introduce money movement.
-export function installGptsPayments(app, { query, withTransaction, getBeneficiary, getAdmin, getCustomer = async()=>null, ensureCustomers = async()=>{} }) {
+export function installGptsPayments(app, { query, withTransaction, getBeneficiary, getAdmin, getCustomer = async()=>null, ensureCustomers = async()=>{}, engine }) {
   let ready;
   function ensureSchema() {
     ready ??= (async()=>{ await ensureCustomers(); return withTransaction(async client => {
       await client.query("SELECT pg_advisory_xact_lock(hashtext('gpts-payments-v1'))");
       await client.query(`
+        CREATE TABLE IF NOT EXISTS gpts_beneficiary_recipients (
+          recipient_id UUID PRIMARY KEY, beneficiary_id TEXT NOT NULL, label TEXT NOT NULL,
+          country CHAR(2) NOT NULL CHECK(country IN('ZW','ZA','BW','ZM','MZ','MW')),
+          method TEXT NOT NULL CHECK(method IN('BANK','MOBILE_WALLET')), details_enc BYTEA NOT NULL,
+          fingerprint TEXT NOT NULL, last_four TEXT NOT NULL, archived_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS gpts_beneficiary_recipient_active_idx ON gpts_beneficiary_recipients(beneficiary_id,fingerprint) WHERE archived_at IS NULL;
+        CREATE INDEX IF NOT EXISTS gpts_beneficiary_recipient_owner_idx ON gpts_beneficiary_recipients(beneficiary_id,created_at DESC);
+        CREATE TABLE IF NOT EXISTS gpts_beneficiary_card_requests (
+          beneficiary_id TEXT PRIMARY KEY, request_id UUID NOT NULL UNIQUE,
+          status TEXT NOT NULL DEFAULT 'WAITING_FOR_ISSUER' CHECK(status='WAITING_FOR_ISSUER'),
+          requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE TABLE IF NOT EXISTS gpts_beneficiary_service_events (
+          event_id UUID PRIMARY KEY, beneficiary_id TEXT NOT NULL, action TEXT NOT NULL CHECK(action IN('RECIPIENT_SAVED','RECIPIENT_ARCHIVED','CARD_INTEREST_RECORDED')),
+          reference TEXT NOT NULL, details JSONB NOT NULL DEFAULT '{}', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE OR REPLACE FUNCTION gpts_beneficiary_service_event_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN RAISE EXCEPTION 'GPTS beneficiary service history is permanent'; END $$;
+        DROP TRIGGER IF EXISTS gpts_beneficiary_service_events_immutable ON gpts_beneficiary_service_events;
+        CREATE TRIGGER gpts_beneficiary_service_events_immutable BEFORE UPDATE OR DELETE OR TRUNCATE ON gpts_beneficiary_service_events
+          FOR EACH STATEMENT EXECUTE FUNCTION gpts_beneficiary_service_event_guard();
         CREATE TABLE IF NOT EXISTS gpts_payment_corridors (
           corridor_id TEXT PRIMARY KEY, origin_country CHAR(2) NOT NULL,
           destination_country CHAR(2) NOT NULL,
@@ -168,6 +191,50 @@ export function installGptsPayments(app, { query, withTransaction, getBeneficiar
     res.json({ ok: true, instruction });
   });
   }
+  route('get', '/api/beneficiary/gpts-payments/recipients', false, async (req, res, actor) => {
+    if (!engine?.vault?.configured()) throw failure(503, 'Secure recipient storage is not configured.');
+    const { rows } = await query('SELECT recipient_id,label,country,method,details_enc,last_four,created_at FROM gpts_beneficiary_recipients WHERE beneficiary_id=$1 AND archived_at IS NULL ORDER BY created_at DESC LIMIT 100', [String(actor.beneficiary_id)]);
+    const recipients = rows.map(row => {
+      const details = engine.vault.open(row.details_enc, 'beneficiary-recipient:' + row.recipient_id);
+      return { recipientId: row.recipient_id, label: row.label, country: row.country.trim(), method: row.method, name: details.name, network: details.network, lastFour: row.last_four, createdAt: row.created_at };
+    });
+    res.json({ ok: true, recipients });
+  });
+  route('post', '/api/beneficiary/gpts-payments/recipients', false, async (req, res, actor) => {
+    const data = z.object({ label:z.string().trim().min(2).max(80), country:z.enum(['ZW','ZA','BW','ZM','MZ','MW']), method:z.enum(['BANK','MOBILE_WALLET']), name:z.string().trim().min(2).max(120), account:z.string().trim().min(4).max(80), network:z.string().trim().min(2).max(80) }).strict().parse(req.body);
+    if (!engine?.vault?.configured()) throw failure(503, 'Secure recipient storage is not configured.');
+    const recipientId = randomUUID(), owner = String(actor.beneficiary_id), fingerprint = engine.vault.fingerprint(data);
+    await withTransaction(async client => {
+      const existing = await client.query('SELECT recipient_id FROM gpts_beneficiary_recipients WHERE beneficiary_id=$1 AND fingerprint=$2 AND archived_at IS NULL', [owner, fingerprint]);
+      if (existing.rows.length) throw failure(409, 'This recipient is already saved.');
+      await client.query('INSERT INTO gpts_beneficiary_recipients(recipient_id,beneficiary_id,label,country,method,details_enc,fingerprint,last_four) VALUES($1,$2,$3,$4,$5,$6,$7,$8)', [recipientId, owner, data.label, data.country, data.method, engine.vault.seal(data, 'beneficiary-recipient:' + recipientId), fingerprint, data.account.slice(-4)]);
+      await client.query("INSERT INTO gpts_beneficiary_service_events(event_id,beneficiary_id,action,reference,details) VALUES($1,$2,'RECIPIENT_SAVED',$3,$4::jsonb)", [randomUUID(),owner,recipientId,JSON.stringify({country:data.country,method:data.method})]);
+    });
+    res.status(201).json({ok:true,recipientId,message:'Recipient saved securely for your GPTS transfer instructions.'});
+  });
+  route('post', '/api/beneficiary/gpts-payments/recipients/:id/archive', false, async (req, res, actor) => {
+    const recipientId = idInput.parse(req.params.id); z.object({}).strict().parse(req.body); const owner=String(actor.beneficiary_id);
+    await withTransaction(async client => {
+      const result=await client.query('UPDATE gpts_beneficiary_recipients SET archived_at=COALESCE(archived_at,NOW()) WHERE recipient_id=$1 AND beneficiary_id=$2 AND archived_at IS NULL RETURNING recipient_id',[recipientId,owner]);
+      if(!result.rows.length)throw failure(404,'Saved recipient not found.');
+      await client.query("INSERT INTO gpts_beneficiary_service_events(event_id,beneficiary_id,action,reference) VALUES($1,$2,'RECIPIENT_ARCHIVED',$3)", [randomUUID(),owner,recipientId]);
+    });
+    res.json({ok:true,message:'Recipient removed from your active list.'});
+  });
+  route('get', '/api/beneficiary/gpts-payments/card-application', false, async (req, res, actor) => {
+    const {rows}=await query('SELECT status,requested_at FROM gpts_beneficiary_card_requests WHERE beneficiary_id=$1',[String(actor.beneficiary_id)]);
+    res.json({ok:true,cardProgram:'ISSUER_NOT_CONNECTED',application:rows[0]||null});
+  });
+  route('post', '/api/beneficiary/gpts-payments/card-application', false, async (req, res, actor) => {
+    z.object({}).strict().parse(req.body); const owner=String(actor.beneficiary_id), requestId=randomUUID();
+    const result=await withTransaction(async client=>{
+      const {rows}=await client.query("INSERT INTO gpts_beneficiary_card_requests(beneficiary_id,request_id) VALUES($1,$2) ON CONFLICT(beneficiary_id) DO UPDATE SET beneficiary_id=EXCLUDED.beneficiary_id RETURNING status,requested_at,request_id",[owner,requestId]);
+      if(rows[0].request_id===requestId)await client.query("INSERT INTO gpts_beneficiary_service_events(event_id,beneficiary_id,action,reference,details) VALUES($1,$2,'CARD_INTEREST_RECORDED',$3,'{\"status\":\"WAITING_FOR_ISSUER\"}'::jsonb)", [randomUUID(),owner,requestId]);
+      return rows[0];
+    });
+    res.status(201).json({ok:true,application:result,message:'Your GPTS Visa card request is recorded and waiting for an issuing partner. No card number or CVV has been created.'});
+  });
+
   route('get', '/api/founder/gpts-payments/instructions', true, async (req, res) => {
     const before = req.query.before ? idInput.parse(req.query.before) : null;
     const { rows } = await query(`SELECT ${fields},beneficiary_id,customer_id FROM gpts_payment_instructions

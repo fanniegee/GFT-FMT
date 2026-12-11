@@ -8051,7 +8051,7 @@ installGpgEmailSetup(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin})
 installGptsExchangeRates(app, { query });
 gptsCustomers.installApi(app);
 const gptsPaymentFoundation=installGptsPayments(app, { query, withTransaction, getBeneficiary: getAuthenticatedBeneficiary, getAdmin: getAuthenticatedAdmin,
-  getCustomer: gptsCustomers.getCustomer, ensureCustomers: gptsCustomers.ensureSchema });
+  getCustomer: gptsCustomers.getCustomer, ensureCustomers: gptsCustomers.ensureSchema, engine: gptsPaymentEngine });
 gptsOperations=installGptsPaymentOperations(app,{engine:gptsPaymentEngine,query,getCustomer:gptsCustomers.getCustomer,getAdmin:getAuthenticatedAdmin,getCookie,verifyPassword});
 installGptsAccountProfile(app,{engine:gptsPaymentEngine,query,getCustomer:gptsCustomers.getCustomer});
 if(gptsPaymentEngine.adapters.size){

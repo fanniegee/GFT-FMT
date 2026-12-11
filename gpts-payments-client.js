@@ -48,6 +48,29 @@
     } catch (error) { status(error.message); } finally { loading = false; $('refreshInstructions').disabled = $('moreInstructions').disabled = false; }
   }
   $('refreshInstructions').onclick = () => load(); $('moreInstructions').onclick = () => load(true);
+  async function loadBeneficiaryServices() {
+    const form=$('gptsBeneficiaryRecipientForm');
+    if(!form)return;
+    const button=$('gptsCardApplicationButton');
+    try{
+      const result=await api('/recipients'),list=$('gptsBeneficiaryRecipients'),select=$('savedRecipientSelect');
+      list.replaceChildren();select.replaceChildren(new Option('Enter a new recipient below',''));
+      if(!result.recipients.length)list.append(text('p','No saved GPTS recipients yet.'));
+      for(const recipient of result.recipients){
+        const row=text('article','');row.className='gpts-beneficiary-recipient';
+        const details=text('div','');details.append(text('strong',recipient.label),text('p',recipient.name+' · '+recipient.country+' · '+recipient.method.replace('_',' ')),text('small',recipient.network+' · ending '+recipient.lastFour));
+        const remove=text('button','Remove');remove.type='button';remove.className='secondary';remove.onclick=async()=>{remove.disabled=true;try{await post('/recipients/'+encodeURIComponent(recipient.recipientId)+'/archive',{});$('gptsRecipientStatus').textContent='Recipient removed from your active list.';await loadBeneficiaryServices();}catch(error){$('gptsRecipientStatus').textContent=error.message;}finally{remove.disabled=false;}};
+        row.append(details,remove);list.append(row);select.add(new Option(recipient.label+' · '+recipient.country+' · ••••'+recipient.lastFour,recipient.recipientId));
+      }
+      select.onchange=()=>{const recipient=result.recipients.find(item=>item.recipientId===select.value);if(!recipient)return;$('instructionForm').elements.recipientName.value=recipient.name;$('instructionForm').elements.payoutMethod.value=recipient.method;const origin=$('paymentOrigin').value;if(recipient.country!==origin&&overview.corridors.some(route=>route.origin_country.trim()===origin&&route.destination_country.trim()===recipient.country)){$('paymentDestination').value=recipient.country;$('paymentDestination').dispatchEvent(new Event('change'));$('gptsRecipientStatus').textContent='Saved recipient selected and receiving country matched. Transfer channels are not connected; no money moves.';}else $('gptsRecipientStatus').textContent='Recipient selected. Check the sending and receiving countries before saving; transfer channels are not connected.';};
+    }catch(error){$('gptsRecipientStatus').textContent=error.message;}
+    try{
+      const data=await api('/card-application'),application=data.application;
+      if(application){$('gptsCardApplicationStatus').textContent='Your request is recorded and waiting for an authorised card issuer. No card number or CVV exists yet.';button.textContent='Interest recorded';button.disabled=true;}
+      else {$('gptsCardApplicationStatus').textContent='No card request recorded. GPTS is awaiting an authorised issuer before it can issue cards.';button.onclick=async()=>{button.disabled=true;try{const saved=await post('/card-application',{});$('gptsCardApplicationStatus').textContent=saved.message;button.textContent='Interest recorded';}catch(error){$('gptsCardApplicationStatus').textContent=error.message;button.disabled=false;}};}
+    }catch(error){$('gptsCardApplicationStatus').textContent=error.message;}
+    form.onsubmit=async event=>{event.preventDefault();const save=form.querySelector('button[type=submit]');save.disabled=true;try{const data=Object.fromEntries(new FormData(form));const result=await post('/recipients',data);form.reset();$('gptsRecipientStatus').textContent=result.message;await loadBeneficiaryServices();}catch(error){$('gptsRecipientStatus').textContent=error.message;}finally{save.disabled=false;}};
+  }
   if (!founder) {
     function currencies() {
       const origin = $('paymentCorridor').value.split('-')[0];
@@ -96,7 +119,7 @@
         const legacy=$('legacyPaymentRoute');if(legacy)legacy.hidden=true;
         updateCountries();
       }else currencies();
-      $('instructionFields').disabled = false; await load();
+      $('instructionFields').disabled = false; await load(); if(!customer) await loadBeneficiaryServices();
     } catch (error) { status(error.message); } })();
   } else load();
 })();
