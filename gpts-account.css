@@ -34,3 +34,18 @@ body[data-payments-role="customer"]{--purple:#075985;background:linear-gradient(
 @media(max-width:760px){.gpts-portal-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.gpts-quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.gpts-portal-nav{grid-template-columns:repeat(2,minmax(0,1fr));top:0}.gpts-portal-nav button{min-height:44px}.gpts-profile-list{grid-template-columns:1fr}.gpts-card-back{padding:17px}.gpts-card-magnetic-stripe{margin:0 -17px 4px;height:28px}.gpts-card-back p{font-size:9px}.gpts-card-back dl{gap:4px}.gpts-card-back dl>div{padding:4px 0}.gpts-card-network{right:18px;bottom:58px;font-size:20px}}
 @media(prefers-reduced-motion:reduce){.gpts-card-flipper{transition:none}}
+
+/* Keep the customer section bar at the bottom on every screen size. */
+body[data-payments-role="customer"] main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+body[data-payments-role="customer"] .gpts-portal-nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:100;width:100%;max-width:none;margin:0;box-sizing:border-box;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border-radius:16px 16px 0 0;background:#071326f5;box-shadow:0 -8px 24px #07132630;backdrop-filter:blur(14px)}
+body[data-payments-role="customer"] .gpts-portal-nav button{min-width:0;min-height:48px;padding:6px 2px;font-size:clamp(9px,2.5vw,12px);line-height:1.15;white-space:nowrap}
+body[data-payments-role="customer"] .gpts-portal-nav button[aria-pressed="true"]{background:linear-gradient(110deg,#075985,#123b5a);border-color:#18c6e4}
+.gpts-card-scene{overflow:visible;isolation:auto;transform:translateZ(0)}
+.gpts-card-flipper{transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform}
+.gpts-card-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.gpts-card-face[hidden]{display:none!important}
+.gpts-graphite-card.gpts-card-face{transform:rotateY(0deg);-webkit-transform:rotateY(0deg)}
+.gpts-card-back{transform:rotateY(180deg);-webkit-transform:rotateY(180deg)}
+.gpts-flip-button{position:relative;z-index:2;min-height:46px}
+@media(max-width:760px){body[data-payments-role="customer"] .gpts-portal-nav{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:480px){body[data-payments-role="customer"] .gpts-portal-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding-left:4px;padding-right:4px}body[data-payments-role="customer"] .gpts-portal-nav button{font-size:9px;padding-left:0;padding-right:0;letter-spacing:-.02em}}

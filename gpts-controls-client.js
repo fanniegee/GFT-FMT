@@ -173,26 +173,49 @@
     $("securityExpiry").textContent = "Security confirmed for five minutes.";
     if (result.recoveryCodes) {
       $("securitySecret").hidden = false;
-      $("securitySecret").textContent =
-        "Save these recovery codes securely. Each works once:\n\n" +
-        result.recoveryCodes.join("\n");
+      $("securitySecretMessage").textContent =
+        "Authenticator setup is complete. Save these recovery codes somewhere private; each code works once.";
+      $("securitySetupKeyWrap").hidden = true;
+      $("securitySetupKey").value = "";
+      $("securityRecoveryCodes").hidden = false;
+      $("securityRecoveryCodes").textContent = result.recoveryCodes.join("\n");
     } else {
       $("securitySecret").hidden = true;
-      $("securitySecret").textContent = "";
+      $("securitySecretMessage").textContent = "";
+      $("securitySetupKey").value = "";
+      $("securitySetupKeyWrap").hidden = true;
+      $("securityRecoveryCodes").textContent = "";
+      $("securityRecoveryCodes").hidden = true;
     }
     say("Security confirmed. You can continue your sensitive action.");
   }
   bind("mfaSetup", async (data, form) => {
     const result = await api("/security/setup", { body: data });
+    if (typeof result.secret !== "string" || !result.secret)
+      throw Error("The authenticator setup key was not returned. Please retry setup.");
     form.reset();
     enrolling = true;
     $("securitySecret").hidden = false;
-    $("securitySecret").textContent =
-      "In your authenticator, add a time-based account named GPTS. Enter this setup key:\n\n" +
-      result.secret +
-      "\n\nThen confirm the six-digit code below. Never share this key.";
-    say("Authenticator setup started. Enter the code to finish.");
+    $("securitySecretMessage").textContent =
+      "1. Open your authenticator app and add a time-based account named GPTS. 2. Enter the setup key shown below. 3. Enter the current six-digit code in Confirm a code. This private setup key can create future codes, so never share it.";
+    $("securitySetupKey").value = result.secret;
+    $("securitySetupKeyWrap").hidden = false;
+    $("securityRecoveryCodes").textContent = "";
+    $("securityRecoveryCodes").hidden = true;
+    say("Authenticator setup key is shown below the security forms. Enter the current six-digit app code to finish.");
+    $("securitySecret").scrollIntoView({ behavior: "smooth", block: "center" });
   });
+  $("copySecuritySetupKey").onclick = async () => {
+    const input = $("securitySetupKey");
+    try {
+      await navigator.clipboard.writeText(input.value);
+      say("Setup key copied. Keep it private and remove it from your clipboard after adding GPTS to the authenticator app.");
+    } catch {
+      input.focus();
+      input.select();
+      say("Select the highlighted setup key and copy it into your authenticator app. Keep it private.");
+    }
+  };
   bind("mfaConfirm", async (data, form) => {
     const result = await api("/security/confirm", {
       body: { code: data.code.trim(), enrol: enrolling },
@@ -1189,7 +1212,6 @@
     policyRoutes = [];
     for (const form of document.querySelectorAll("form")) form.reset();
     for (const id of [
-      "securitySecret",
       "verificationDetail",
       "receiptBody",
       "accountOverview",
@@ -1217,6 +1239,11 @@
       if (element) element.replaceChildren();
     }
     $("securitySecret").hidden = true;
+    $("securitySecretMessage").textContent = "";
+    $("securitySetupKey").value = "";
+    $("securitySetupKeyWrap").hidden = true;
+    $("securityRecoveryCodes").textContent = "";
+    $("securityRecoveryCodes").hidden = true;
     $("receiptPanel").hidden = true;
     $("securityExpiry").textContent = "";
     for (const url of objects) URL.revokeObjectURL(url);
