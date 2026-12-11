@@ -39,6 +39,8 @@
   }
   for (const button of document.querySelectorAll("[data-tab]"))
     button.onclick = () => tab(button.dataset.tab);
+  const requestedTab = new URLSearchParams(location.search).get("tab");
+  if (["overview", "security", "verification", "recipients", "transfers", "support"].includes(requestedTab)) tab(requestedTab);
   async function api(path, { body, method, form, binary = false } = {}) {
     if (Date.now() >= expires) securityToken = "";
     const response = await fetch(root + path, {
