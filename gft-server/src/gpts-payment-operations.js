@@ -213,16 +213,27 @@ export function installGptsPaymentOperations(
       providers: [...engine.adapters.keys()],
     });
   });
-  route("get", "/recipients", false, null, false, async (_req, res, actor) =>
-    ok(res, {
-      recipients: (
-        await query(
-          "SELECT recipient_id,replaces_id,label,country,method,last_four,archived_at,created_at FROM gpts_recipients WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 100",
-          [actor.id],
-        )
-      ).rows,
-    }),
-  );
+  route("get", "/recipients", false, null, false, async (_req, res, actor) => {
+    const { rows } = await query(
+      "SELECT recipient_id,replaces_id,label,country,method,details_enc,last_four,archived_at,created_at FROM gpts_recipients WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 100",
+      [actor.id],
+    );
+    const recipients = rows.map((row) => {
+      const details = engine.vault.open(row.details_enc, "recipient:" + row.recipient_id);
+      return {
+        recipient_id: row.recipient_id,
+        replaces_id: row.replaces_id,
+        label: row.label,
+        name: details.name,
+        country: row.country,
+        method: row.method,
+        last_four: row.last_four,
+        archived_at: row.archived_at,
+        created_at: row.created_at,
+      };
+    });
+    ok(res, { recipients });
+  });
   route("post", "/recipients", false, null, true, async (req, res, actor) =>
     ok(res, { recipientId: await engine.addRecipient(actor, req.body) }),
   );

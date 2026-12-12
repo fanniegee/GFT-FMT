@@ -264,8 +264,8 @@
     const recipients = (await api("/recipients")).recipients;
     list("recipientList", recipients, (row) => {
       const card = record(
-        row.label,
-        `${row.country} · ${human(row.method)} · ending ${row.last_four}`,
+        row.name,
+        `${row.label} · ${row.country} · ${human(row.method)} · ending ${row.last_four}`,
       );
       if (row.archived_at) card.append(el("span", "Archived", "control-tag"));
       else {
@@ -273,6 +273,12 @@
           button("Replace receiving details", async () => {
             replaces = row.recipient_id;
             $("recipientForm").reset();
+            const relationship = $("recipientRelationship");
+            const known = [...relationship.options].some((option) => option.value === row.label);
+            relationship.value = known ? row.label : "OTHER";
+            $("recipientCustomLabelWrap").hidden = known;
+            $("recipientForm").elements.customLabel.required = !known;
+            if (!known) $("recipientForm").elements.customLabel.value = row.label;
             $("recipientSave").textContent = "Save replacement recipient";
             say(
               "Enter all replacement details. Previous transfers will retain the original recipient.",
@@ -294,7 +300,7 @@
         .map(
           (r) =>
             new Option(
-              `${r.label} · ${r.country} · ${r.last_four}`,
+              `${r.name} · ${r.label} · ${r.country} · ${r.last_four}`,
               r.recipient_id,
             ),
         ),
@@ -1023,12 +1029,21 @@
       target.append(form);
     }
   }
+  const recipientRelationship = $("recipientRelationship");
+  if (recipientRelationship)
+    recipientRelationship.onchange = () => {
+      $("recipientCustomLabelWrap").hidden = recipientRelationship.value !== "OTHER";
+      $("recipientForm").elements.customLabel.required = recipientRelationship.value === "OTHER";
+    };
   bind("recipientForm", async (data, form) => {
+    if (data.label === "OTHER") data.label = String(data.customLabel || "").trim();
+    delete data.customLabel;
     await api(
       replaces ? "/recipients/" + replaces + "/replace" : "/recipients",
       { body: data },
     );
     form.reset();
+    recipientRelationship?.onchange?.();
     replaces = null;
     $("recipientSave").textContent = "Save recipient";
     say("Recipient saved securely.");
@@ -1038,6 +1053,7 @@
     $("recipientNew").onclick = () => {
       replaces = null;
       $("recipientForm").reset();
+      recipientRelationship?.onchange?.();
       $("recipientSave").textContent = "Save recipient";
     };
   bind("verificationForm", async (data, form) => {

@@ -7,7 +7,7 @@
     <link rel="icon" href="assets/company7.png" />
     <link rel="stylesheet" href="typography.css" />
     <link rel="stylesheet" href="gpts-controls.css?v=20261212-auth-key-focus" />
-    <script src="gpts-controls-client.js?v=20261212-auth-key-reveal" defer></script>
+    <script src="gpts-controls-client.js?v=20261212-recipient-label" defer></script>
 
 <link rel="manifest" href="/apps/gpts.webmanifest">
 <meta name="theme-color" content="#075985">
@@ -147,19 +147,23 @@
       <section class="control-panel" data-panel="recipients" hidden>
         <h2>Your recipients</h2>
         <p class="control-caption">
-          Changing receiving details creates a new recipient version. Accepted
-          transfers retain the original details.
+          Choose how you know this person or organisation. The label is a private reminder, such as “Daughter” or “Supplier”; enter the recipient’s legal/full name separately. Changing receiving details creates a new recipient version. Accepted transfers retain the original details.
         </p>
         <form id="recipientForm">
           <div class="control-grid">
             <label
-              >Recipient label<input
-                name="label"
+              >Relationship or recipient type<select id="recipientRelationship" name="label" required>
+                <option value="">Choose a relationship or type</option>
+                <option>Spouse or partner</option><option>Child</option><option>Parent</option><option>Sibling</option><option>Grandparent</option><option>Grandchild</option><option>Aunt or uncle</option><option>Niece or nephew</option><option>Cousin</option><option>Other family member</option><option>Friend</option><option>Business or organisation</option><option value="OTHER">Other / custom label</option>
+              </select></label
+            ><label id="recipientCustomLabelWrap" hidden
+              >Custom recipient label<input
+                name="customLabel"
                 minlength="2"
                 maxlength="80"
-                required /></label
+                autocomplete="off" /></label
             ><label
-              >Recipient's full name<input
+              >Recipient’s full name<input
                 name="name"
                 minlength="2"
                 maxlength="120"
