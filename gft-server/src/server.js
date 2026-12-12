@@ -168,6 +168,7 @@ const publicFiles = [
   '/gpts-payments-admin.html',
   '/gpts-payments.css',
   '/gpts-payments-client.js',
+  '/gpts-beneficiary-navigation.js',
   '/about.html',
   '/admin.html',
   '/assets/gftggc.html',
