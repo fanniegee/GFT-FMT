@@ -133,10 +133,12 @@ CREATE TABLE IF NOT EXISTS gpts_reconciliation_issues (
 );
 CREATE TABLE IF NOT EXISTS gpts_support_cases (
   case_id UUID PRIMARY KEY, customer_id UUID NOT NULL REFERENCES gpts_customers,
-  transfer_id UUID REFERENCES gpts_payment_transfers, category TEXT NOT NULL CHECK(category IN('PAYMENT','ACCOUNT','COMPLAINT')),
+  transfer_id UUID REFERENCES gpts_payment_transfers, category TEXT NOT NULL CHECK(category IN('PAYMENT','ACCOUNT','COMPLAINT','TECHNOLOGY')),
   subject TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'OPEN' CHECK(status IN('OPEN','IN_PROGRESS','CLOSED')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE gpts_support_cases DROP CONSTRAINT IF EXISTS gpts_support_cases_category_check;
+ALTER TABLE gpts_support_cases ADD CONSTRAINT gpts_support_cases_category_check CHECK(category IN('PAYMENT','ACCOUNT','COMPLAINT','TECHNOLOGY'));
 CREATE TABLE IF NOT EXISTS gpts_support_messages (
   message_id UUID PRIMARY KEY, case_id UUID NOT NULL REFERENCES gpts_support_cases,
   actor_type TEXT NOT NULL, actor_id TEXT NOT NULL, internal BOOLEAN NOT NULL DEFAULT FALSE,

@@ -1827,7 +1827,7 @@ export function createGptsPaymentEngine({
     const data = z
       .object({
         transferId: id.optional(),
-        category: z.enum(["PAYMENT", "ACCOUNT", "COMPLAINT"]),
+        category: z.enum(["PAYMENT", "ACCOUNT", "COMPLAINT", "TECHNOLOGY"]),
         subject: z.string().trim().min(3).max(120),
         message: note,
       })

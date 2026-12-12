@@ -83,9 +83,10 @@ export function createGptsCustomers({ query, withTransaction, getCookie, createP
   function installPages(app) {
     app.get('/gpts-customer.html',async(req,res,next)=>{
       res.set('Cache-Control','no-store');
-      try { if (!await getCustomer(req)) return res.redirect('/gpts-customer-access.html'); next(); } catch(cause) { next(cause); }
+      try { const customer=await getCustomer(req); if (!customer) return res.redirect('/gpts-customer-access.html?entry=payments'); if(customer.service==='TECHNOLOGY') return res.redirect('/gpts-technology-customer.html'); next(); } catch(cause) { next(cause); }
     });
-    app.get('/gpts-customer-access.html',(_req,res,next)=>{ res.set('Cache-Control','no-store'); res.set('Referrer-Policy','no-referrer'); next(); });
+    app.get('/gpts-technology-customer.html',async(req,res,next)=>{ res.set('Cache-Control','no-store'); try { const customer=await getCustomer(req); if (!customer) return res.redirect('/gpts-technology-access.html'); if(customer.service==='PAYMENTS') return res.redirect('/gpts-customer.html'); next(); } catch(cause) { next(cause); } });
+    app.get(['/gpts-customer-access.html','/gpts-technology-access.html','/gpts-payments-access.html'],(_req,res,next)=>{ res.set('Cache-Control','no-store'); res.set('Referrer-Policy','no-referrer'); next(); });
   }
   function installApi(app) {
     const limiter = rateLimit({ windowMs: 15*60*1000,limit:20,standardHeaders:true,legacyHeaders:false,message:{ok:false,error:'Too many account attempts. Please try again later.'} });
