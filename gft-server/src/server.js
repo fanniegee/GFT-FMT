@@ -31,6 +31,7 @@ import { ensurePersonNameCleanup } from './person-name-cleanup.js';
 import 'dotenv/config';
 import { installSpotlightStudioBridge } from './spotlight-studio-bridge.js';
 import { installSpotlightWorkrooms } from './spotlight-workrooms.js';
+import { installSpotlightPublishing } from './spotlight-publishing.js';
 import { installLibrary } from './library-readers.js';
 import { installVirtualCardRequests } from './virtual-card-requests.js';
 import { installDepartmentAdmin } from './department-admin.js';
@@ -100,6 +101,16 @@ const beneficiaryPhotoUpload = multer({
     }
 
     cb(null, true);
+  }
+});
+
+const spotlightPublicationUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 50 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    const allowed = ['application/pdf','audio/mpeg','audio/mp4','audio/wav','audio/x-wav','audio/aac','video/mp4','video/webm','video/quicktime'];
+    if (!allowed.includes(file.mimetype)) return cb(new Error('Upload a PDF book, supported audio file, or MP4/WebM video.'));
+    cb(null,true);
   }
 });
 
@@ -7994,6 +8005,15 @@ installSpotlightStudioBridge(app, {
   getMember: getAuthenticatedSpotlightMember,
   ensureProfiles: ensureSpotlightProfileTable,
   ensureWorkrooms: ensureSpotlightWorkroomSchema
+});
+
+installSpotlightPublishing(app, {
+  query,
+  withTransaction,
+  getMember: getAuthenticatedSpotlightMember,
+  ensureProfiles: ensureSpotlightProfileTable,
+  requireReviewer: requireRegistrationReviewer,
+  upload: spotlightPublicationUpload
 });
 
 app.get('/api/spotlight/profiles', async (req, res) => {

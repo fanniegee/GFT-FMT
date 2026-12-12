@@ -218,12 +218,7 @@
 (function(){
 "use strict";
 
-const books=[
-{id:"LIB-001",title:"The Rising Generations",author:"Guvaza Library",category:"books",type:"Free",price:"Free",badge:"free",icon:"auto_stories",description:"A foundational publication space reserved for the stories, ideas and values that shape generations."},
-{id:"LIB-002",title:"Roots, Memory & Identity",author:"Guvaza Originals",category:"history",type:"Premium",price:"Coming Soon",badge:"paid",icon:"account_tree",description:"A future publication exploring heritage, family identity, memory and preservation of lineage."},
-{id:"LIB-003",title:"African Knowledge",author:"Guvaza Originals",category:"education",type:"Free",price:"Free",badge:"free",icon:"school",description:"A future educational collection celebrating knowledge, learning and African perspectives."},
-{id:"LIB-004",title:"Songs For The Generations",author:"Guvaza Originals",category:"music",type:"Original",price:"Coming Soon",badge:"new",icon:"music_note",description:"An original music collection for songs, compositions and cultural works."}
-];
+let books=[];
 
 const grid=document.getElementById("bookGrid");
 
@@ -244,7 +239,7 @@ function render(list){
         const ci=document.createElement("span");ci.className="material-icons-round";ci.style.fontSize="40px";ci.textContent=book.icon;
         const ct=document.createElement("h3");ct.textContent=book.title;
         const ca=document.createElement("span");ca.textContent=book.author;
-        cc.append(ci,ct,ca);cover.append(badge,cc);
+        cc.append(ci,ct,ca);cover.append(badge,cc);const portrait=book.profile?.details?.portraitUrl;if(portrait){const image=document.createElement('img');image.src=portrait;image.alt='Creator profile portrait';image.loading='lazy';image.style='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.28';cover.prepend(image);}
 
         const info=document.createElement("div");info.className="book-info";
         const title=document.createElement("h3");title.textContent=book.title;
@@ -266,10 +261,11 @@ function render(list){
                 save.textContent='Saved';
             }catch(error){alert(error.message);save.disabled=false;}
         };
-        actions.append(preview,save);info.append(title,author,meta,actions);card.append(cover,info);grid.appendChild(card);
+        actions.append(preview,save);if(book.mediaUrl){const download=document.createElement('a');download.className='book-action';download.href=book.mediaUrl;download.download='';download.textContent='Download free';actions.appendChild(download);}if(book.profile){const profile=document.createElement('p');profile.className='book-author';profile.textContent='Creator profile · '+(book.profile.display_name||book.author)+(book.profile.headline?' · '+book.profile.headline:'')+(book.profile.biography?' — '+book.profile.biography:'');info.appendChild(profile);}info.append(title,author,meta,actions);card.append(cover,info);grid.appendChild(card);
     });
 }
-render(books);
+async function loadPublishedWorks(){try{const response=await fetch('/api/spotlight/publishing/catalog?destination=library',{cache:'no-store'});if(!response.ok)throw Error();const data=await response.json();books=(data.items||[]).map(item=>({id:item.publication_id,title:item.title,author:item.profile?.display_name||'Spotlight Creator',category:item.project_type==='audio'?'music':'books',type:'Free',price:'Free',badge:'free',icon:item.project_type==='audio'?'music_note':'auto_stories',description:item.description,mediaUrl:item.mediaUrl,profile:item.profile}));render(books);}catch{books=[];render(books);}}
+loadPublishedWorks();
 
 const search=document.getElementById("librarySearch");
 function doSearch(){

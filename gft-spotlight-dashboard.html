@@ -257,6 +257,19 @@
           </div>
         </section>
       </section>
+      <section class="panel" id="publishing-desk" style="grid-column:1/-1">
+        <h2>Submit a finished project</h2>
+        <p class="panel-intro">Choose one of your saved profiles. Books and audio go to the GFT Library; films, dramas, comedies and video go to GFT.TV. Submissions stay private until an authorised reviewer approves them. Free releases are available in this first workflow; paid releases are not offered.</p>
+        <form id="spotlightPublishForm" enctype="multipart/form-data">
+          <label>Creator profile<select name="profileId" id="publishProfile" required><option value="">Loading your profiles…</option></select></label>
+          <label>Project type<select name="projectType" required><option value="book">Book · GFT Library</option><option value="audio">Audio music · GFT Library</option><option value="film">Film · GFT.TV</option><option value="drama">Drama · GFT.TV</option><option value="comedy">Comedy · GFT.TV</option><option value="video">Other video · GFT.TV</option></select></label>
+          <label>Project title<input name="title" maxlength="180" required></label><label>Description<textarea name="description" maxlength="3000"></textarea></label>
+          <label>Language<input name="language" maxlength="80"></label><label>Finished work (PDF, audio, MP4 or WebM; up to 50 MB)<input name="media" type="file" accept="application/pdf,audio/mpeg,audio/mp4,audio/wav,audio/aac,video/mp4,video/webm,video/quicktime" required></label>
+          <label>Contributor credits (one name and role per line)<textarea name="credits" placeholder="Name — Author / Producer / Cast / Contributor"></textarea></label>
+          <label><input type="checkbox" name="rightsConfirmed" value="true" required> I have the rights and permissions to submit this work, and the listed contributors have agreed to the proposed free release and profile display.</label>
+          <button type="submit">Submit privately for review</button>
+        </form><p id="publishingStatus" role="status" aria-live="polite"></p><h3>My submissions</h3><div id="publishingItems"></div>
+      </section>
 
       <aside class="side-stack">
         <section class="panel completion" id="account">
@@ -333,6 +346,7 @@
   </script>
 <script src="spotlight-profile-card.js"></script>
 <script src="spotlight-workrooms.js"></script>
+<script src="spotlight-publishing-client.js?v=20261212-publish-workflow"></script>
 <script>
 (function(){
  const status=document.getElementById('myProfilesStatus');

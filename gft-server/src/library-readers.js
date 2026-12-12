@@ -79,14 +79,19 @@ export function installLibrary(app,{query,withTransaction,getCookie,sha256,creat
     const reader=await member(req);
     if(!reader) return res.sendStatus(401);
     const {rows}=await query('SELECT book_id,progress,updated_at FROM gft_library_reading WHERE member_id=$1 ORDER BY updated_at DESC,book_id',[reader.member_id]);
-    return res.json({reader:{name:reader.name,email:reader.email},books:rows.filter(row=>titles.has(row.book_id)).map(row=>({...row,title:titles.get(row.book_id)}))});
+    const hasPublishing=(await query("SELECT to_regclass('public.spotlight_publications') AS name")).rows[0]?.name;
+    const published=hasPublishing?await query("SELECT publication_id::text AS book_id,title FROM spotlight_publications WHERE destination='library' AND status='approved' AND release_type='free'"): {rows:[]};
+    const titlesForReader=new Map([...titles,...published.rows.map(row=>[row.book_id,row.title])]);
+    return res.json({reader:{name:reader.name,email:reader.email},books:rows.filter(row=>titlesForReader.has(row.book_id)).map(row=>({...row,title:titlesForReader.get(row.book_id)}))});
   });
 
   route('post','/reading/:id',async(req,res)=>{
     const reader=await member(req);
     if(!reader) return res.sendStatus(401);
     const id=req.params.id, {action,progress}=req.body || {};
-    if(!titles.has(id) || !['save','progress','remove'].includes(action) ||
+    const hasPublishing=(await query("SELECT to_regclass('public.spotlight_publications') AS name")).rows[0]?.name;
+    const published=hasPublishing?await query("SELECT 1 FROM spotlight_publications WHERE publication_id::text=$1 AND destination='library' AND status='approved' AND release_type='free'",[id]): {rowCount:0};
+    if(!titles.has(id) && !published.rowCount || !['save','progress','remove'].includes(action) ||
        (action==='progress' && (!Number.isInteger(progress)||progress<0||progress>100))) return res.sendStatus(400);
     if(action==='remove'){
       await query('DELETE FROM gft_library_reading WHERE member_id=$1 AND book_id=$2',[reader.member_id,id]);
