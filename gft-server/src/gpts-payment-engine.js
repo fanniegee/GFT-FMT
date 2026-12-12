@@ -500,14 +500,50 @@ export function createGptsPaymentEngine({
       return recipientId;
     });
   }
-  async function archiveRecipient(actor, recipientId) {
+  async function deleteRecipient(actor, recipientId) {
     return tx(async (client) => {
       const result = await client.query(
-        "UPDATE gpts_recipients SET archived_at=COALESCE(archived_at,NOW()) WHERE recipient_id=$1 AND customer_id=$2 RETURNING recipient_id",
+        "SELECT recipient_id FROM gpts_recipients WHERE recipient_id=$1 AND customer_id=$2 FOR UPDATE",
         [id.parse(recipientId), actor.id],
       );
       if (!result.rows.length) throw fail(404, "Recipient not found.");
-      await audit(client, actor, "RECIPIENT_ARCHIVED", recipientId);
+      const children = await client.query(
+        "SELECT recipient_id FROM gpts_recipients WHERE replaces_id=$1 LIMIT 1",
+        [recipientId],
+      );
+      if (children.rows.length)
+        throw fail(
+          409,
+          "Delete this recipient’s newer edited version first, then try again.",
+          "RECIPIENT_HAS_NEWER_VERSION",
+        );
+      const history = await client.query(
+        "SELECT EXISTS(SELECT 1 FROM gpts_quotes WHERE recipient_id=$1) OR EXISTS(SELECT 1 FROM gpts_payment_transfers WHERE recipient_id=$1) AS used_in_history",
+        [recipientId],
+      );
+      if (history.rows[0]?.used_in_history)
+        throw fail(
+          409,
+          "This recipient is retained because a payment quote or transfer references it. Its account details remain protected; it cannot be permanently deleted without breaking payment history.",
+          "RECIPIENT_HAS_PAYMENT_HISTORY",
+        );
+      try {
+        await client.query(
+          "DELETE FROM gpts_recipients WHERE recipient_id=$1 AND customer_id=$2",
+          [recipientId, actor.id],
+        );
+      } catch (error) {
+        if (error.code === "23503")
+          throw fail(
+            409,
+            "This recipient is linked to payment history and cannot be permanently deleted.",
+            "RECIPIENT_HAS_PAYMENT_HISTORY",
+          );
+        throw error;
+      }
+      await audit(client, actor, "RECIPIENT_DELETED", recipientId, {
+        permanent: true,
+      });
     });
   }
   async function verification(actor, input, existingCase) {
@@ -2057,7 +2093,7 @@ export function createGptsPaymentEngine({
     linkStaffCustomer,
     audit,
     addRecipient,
-    archiveRecipient,
+    deleteRecipient,
     verification,
     uploadIdentity,
     submitVerification,

@@ -270,28 +270,49 @@
       if (row.archived_at) card.append(el("span", "Archived", "control-tag"));
       else {
         card.append(
-          button("Replace receiving details", async () => {
-            replaces = row.recipient_id;
-            $("recipientForm").reset();
-            const relationship = $("recipientRelationship");
-            const known = [...relationship.options].some((option) => option.value === row.label);
-            relationship.value = known ? row.label : "OTHER";
-            $("recipientCustomLabelWrap").hidden = known;
-            $("recipientForm").elements.customLabel.required = !known;
-            if (!known) $("recipientForm").elements.customLabel.value = row.label;
-            $("recipientSave").textContent = "Save replacement recipient";
-            say(
-              "Enter all replacement details. Previous transfers will retain the original recipient.",
+          button("Edit recipient", async () => {
+            const { recipient } = await api(
+              "/recipients/" + row.recipient_id + "/details",
             );
-          }),
-          button("Archive", async () => {
-            await api("/recipients/" + row.recipient_id + "/archive", {
-              body: {},
-            });
-            await refresh();
+            replaces = row.recipient_id;
+            const form = $("recipientForm");
+            form.reset();
+            const relationship = $("recipientRelationship");
+            const known = [...relationship.options].some(
+              (option) => option.value === recipient.label,
+            );
+            relationship.value = known ? recipient.label : "OTHER";
+            $("recipientCustomLabelWrap").hidden = known;
+            form.elements.customLabel.required = !known;
+            if (!known) form.elements.customLabel.value = recipient.label;
+            form.elements.name.value = recipient.name;
+            form.elements.country.value = recipient.country.trim();
+            form.elements.method.value = recipient.method;
+            form.elements.network.value = recipient.network;
+            form.elements.account.value = recipient.account;
+            $("recipientSave").textContent = "Save edited recipient";
+            say(
+              "Edit the available details below. Saving creates a new secure recipient version; existing transfer records keep their original details.",
+            );
+            form.scrollIntoView({ behavior: "smooth", block: "center" });
           }),
         );
       }
+      card.append(
+        button("Delete permanently", async () => {
+          if (
+            !window.confirm(
+              `Permanently delete ${row.name} (${row.label})? This cannot be undone. Payment history may require the record to be retained.`,
+            )
+          )
+            return;
+          await api("/recipients/" + row.recipient_id + "/delete", {
+            body: {},
+          });
+          say("Recipient permanently deleted.");
+          await refresh();
+        }),
+      );
       return card;
     });
     $("quoteRecipient").replaceChildren(
@@ -1036,6 +1057,7 @@
       $("recipientForm").elements.customLabel.required = recipientRelationship.value === "OTHER";
     };
   bind("recipientForm", async (data, form) => {
+    const wasEdit = Boolean(replaces);
     if (data.label === "OTHER") data.label = String(data.customLabel || "").trim();
     delete data.customLabel;
     await api(
@@ -1046,7 +1068,11 @@
     recipientRelationship?.onchange?.();
     replaces = null;
     $("recipientSave").textContent = "Save recipient";
-    say("Recipient saved securely.");
+    say(
+      wasEdit
+        ? "Edited recipient saved as a new secure version. Existing transfer records remain unchanged."
+        : "Recipient saved securely.",
+    );
     await refresh();
   });
   if ($("recipientNew"))

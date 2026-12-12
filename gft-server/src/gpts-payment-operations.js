@@ -238,6 +238,37 @@ export function installGptsPaymentOperations(
     ok(res, { recipientId: await engine.addRecipient(actor, req.body) }),
   );
   route(
+    "get",
+    "/recipients/:id/details",
+    false,
+    null,
+    true,
+    async (req, res, actor) => {
+      const recipientId = uuid.parse(req.params.id);
+      const row = (
+        await query(
+          "SELECT label,country,method,details_enc FROM gpts_recipients WHERE recipient_id=$1 AND customer_id=$2 AND archived_at IS NULL",
+          [recipientId, actor.id],
+        )
+      ).rows[0];
+      if (!row) throw fail(404, "Active recipient not found.");
+      const details = engine.vault.open(
+        row.details_enc,
+        "recipient:" + recipientId,
+      );
+      ok(res, {
+        recipient: {
+          label: row.label,
+          name: details.name,
+          country: row.country,
+          method: row.method,
+          network: details.network,
+          account: details.account,
+        },
+      });
+    },
+  );
+  route(
     "post",
     "/recipients/:id/replace",
     false,
@@ -254,13 +285,13 @@ export function installGptsPaymentOperations(
   );
   route(
     "post",
-    "/recipients/:id/archive",
+    "/recipients/:id/delete",
     false,
     null,
     true,
     async (req, res, actor) => {
       z.object({}).strict().parse(req.body);
-      await engine.archiveRecipient(actor, uuid.parse(req.params.id));
+      await engine.deleteRecipient(actor, uuid.parse(req.params.id));
       ok(res);
     },
   );
