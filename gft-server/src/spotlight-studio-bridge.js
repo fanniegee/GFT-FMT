@@ -32,6 +32,11 @@ export function installSpotlightStudioBridge(app, { query, getMember, ensureProf
         expires_at TIMESTAMPTZ NOT NULL
       );
       CREATE INDEX IF NOT EXISTS spotlight_studio_codes_expiry_idx ON spotlight_studio_codes (expires_at);
+      CREATE TABLE IF NOT EXISTS spotlight_studio_api_tokens (
+        token_hash TEXT PRIMARY KEY, owner_system_id TEXT NOT NULL, department TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS spotlight_studio_api_tokens_expiry_idx ON spotlight_studio_api_tokens(expires_at);
     `).catch(error => {
       schema = undefined;
       throw error;
@@ -119,7 +124,11 @@ export function installSpotlightStudioBridge(app, { query, getMember, ensureProf
       const grant = result.rows[0];
       const scope = await access(grant.owner_system_id, grant.department, grant.collaboration_id);
       if (scope.error) return res.status(403).json(scope);
-      return res.json(scope);
+      const publishingToken = randomBytes(32).toString('base64url');
+      await query('DELETE FROM spotlight_studio_api_tokens WHERE expires_at <= NOW()');
+      await query(`INSERT INTO spotlight_studio_api_tokens(token_hash,owner_system_id,department,expires_at)
+        VALUES($1,$2,$3,NOW()+INTERVAL '30 minutes')`, [digest(publishingToken), grant.owner_system_id, scope.preferred]);
+      return res.json({ ...scope, publishingToken });
     } catch (error) {
       console.error('Spotlight Studio handoff exchange failed:', error);
       return res.status(500).json({ error: 'handoff_unavailable' });
