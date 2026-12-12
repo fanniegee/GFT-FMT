@@ -59,6 +59,15 @@ export function installGptsPayments(app, { query, withTransaction, getBeneficiar
         DROP TRIGGER IF EXISTS gpts_beneficiary_service_events_immutable ON gpts_beneficiary_service_events;
         CREATE TRIGGER gpts_beneficiary_service_events_immutable BEFORE UPDATE OR DELETE OR TRUNCATE ON gpts_beneficiary_service_events
           FOR EACH STATEMENT EXECUTE FUNCTION gpts_beneficiary_service_event_guard();
+        CREATE TABLE IF NOT EXISTS gpts_customer_updates (
+          update_id UUID PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL,
+          published_by TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE OR REPLACE FUNCTION gpts_customer_updates_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN RAISE EXCEPTION 'GPTS service updates are permanent'; END $$;
+        DROP TRIGGER IF EXISTS gpts_customer_updates_immutable ON gpts_customer_updates;
+        CREATE TRIGGER gpts_customer_updates_immutable BEFORE UPDATE OR DELETE OR TRUNCATE ON gpts_customer_updates
+          FOR EACH STATEMENT EXECUTE FUNCTION gpts_customer_updates_guard();
         CREATE TABLE IF NOT EXISTS gpts_payment_corridors (
           corridor_id TEXT PRIMARY KEY, origin_country CHAR(2) NOT NULL,
           destination_country CHAR(2) NOT NULL,
@@ -150,6 +159,10 @@ export function installGptsPayments(app, { query, withTransaction, getBeneficiar
       [randomUUID(), id, String(actor.customer_id||actor.beneficiary_id), actor.customer_id?'CUSTOMER':'BENEFICIARY', action]);
   }
   for(const [base,access] of [['/api/beneficiary/gpts-payments',false],['/api/gpts-payments/customer','CUSTOMER']]){
+  route('get', `${base}/updates`, access, async (_req,res) => {
+    const {rows}=await query('SELECT update_id,title,body,published_by,created_at FROM gpts_customer_updates ORDER BY created_at DESC,update_id DESC LIMIT 100');
+    res.json({ok:true,updates:rows});
+  });
   route('get', `${base}/overview`, access, async (_req, res) => {
     const { rows } = await query('SELECT corridor_id,origin_country,destination_country,status FROM gpts_payment_corridors ORDER BY corridor_id');
     res.json({ ok: true, companyId: 7, companyName: 'GPTS | Guvaza Pro-Technology Solutions', countries, corridors: rows,
@@ -246,6 +259,16 @@ export function installGptsPayments(app, { query, withTransaction, getBeneficiar
     const id = idInput.parse(req.params.id);
     const { rows } = await query('SELECT event_id,instruction_id,actor_id,actor_role,action,created_at FROM gpts_payment_events WHERE instruction_id=$1 ORDER BY created_at,event_id', [id]);
     res.json({ ok: true, events: rows });
+  });
+  route('get', '/api/founder/gpts-payments/updates', true, async (_req,res) => {
+    const {rows}=await query('SELECT update_id,title,body,published_by,created_at FROM gpts_customer_updates ORDER BY created_at DESC,update_id DESC LIMIT 100');
+    res.json({ok:true,updates:rows});
+  });
+  route('post', '/api/founder/gpts-payments/updates', true, async (req,res,actor) => {
+    const data=z.object({title:z.string().trim().min(3).max(120),body:z.string().trim().min(8).max(3000)}).strict().parse(req.body);
+    const update={update_id:randomUUID(),title:data.title,body:data.body,published_by:String(actor.email||actor.admin_id)};
+    await query('INSERT INTO gpts_customer_updates(update_id,title,body,published_by) VALUES($1,$2,$3,$4)',[update.update_id,update.title,update.body,update.published_by]);
+    res.status(201).json({ok:true,update});
   });
   return { ensureSchema };
 }

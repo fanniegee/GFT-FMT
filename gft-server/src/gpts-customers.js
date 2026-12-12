@@ -56,7 +56,13 @@ export function createGptsCustomers({ query, withTransaction, getCookie, createP
         BEGIN RAISE EXCEPTION 'GPTS customer security history is permanent'; END $$;
       DROP TRIGGER IF EXISTS gpts_customer_events_immutable ON gpts_customer_events;
       CREATE TRIGGER gpts_customer_events_immutable BEFORE UPDATE OR DELETE OR TRUNCATE ON gpts_customer_events
-        FOR EACH STATEMENT EXECUTE FUNCTION gpts_customer_event_guard();`);
+        FOR EACH STATEMENT EXECUTE FUNCTION gpts_customer_event_guard();
+      CREATE TABLE IF NOT EXISTS gpts_customer_profile_photos(
+        customer_id UUID PRIMARY KEY REFERENCES gpts_customers(customer_id) ON DELETE CASCADE,
+        mime_type TEXT NOT NULL CHECK(mime_type IN('image/jpeg','image/png','image/webp')),
+        image_bytes BYTEA NOT NULL CHECK(octet_length(image_bytes)<=512000),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );`);
       await client.query(gptsAccountSchema);
       const missing=await client.query('SELECT customer_id FROM gpts_customers WHERE NOT EXISTS(SELECT 1 FROM gpts_client_accounts a WHERE a.customer_id=gpts_customers.customer_id) ORDER BY customer_id');
       for(const row of missing.rows)await openGptsAccount(client,row.customer_id);
@@ -94,7 +100,7 @@ export function createGptsCustomers({ query, withTransaction, getCookie, createP
       app[method]('/api/gpts-payments/auth'+suffix,...(limited?[limiter]:[]),async(req,res)=>{
         res.set('Cache-Control','no-store');
         try {
-          if (method==='post'&&!req.is('application/json')) throw error(415,'Send application/json.');
+          if (['post','put'].includes(method)&&!req.is('application/json')) throw error(415,'Send application/json.');
           await ensureSchema(); await handler(req,res);
         } catch(cause) {
           if(cause instanceof z.ZodError)return res.status(400).json({ok:false,error:'Check your details. Passwords must contain 12 to 200 characters.'});
@@ -165,6 +171,53 @@ export function createGptsCustomers({ query, withTransaction, getCookie, createP
         await client.query("UPDATE gpts_customer_tokens SET consumed_at=NOW() WHERE customer_id=$1 AND purpose='RESET' AND consumed_at IS NULL",[id]);await event(client,id,'PASSWORD_RESET');
       });
       res.clearCookie(cookieName,{...cookieOptions,maxAge:undefined}).json({ok:true,message:'Password changed. Sign in with your new password.'});
+    },true);
+    route('post','/change-password',async(req,res)=>{
+      const token=getCookie(req,cookieName);
+      if(!token||!/^[a-f0-9]{64}$/.test(token))throw error(401,'Sign in to change your password.');
+      const data=z.object({currentPassword:passwordInput,newPassword:passwordInput}).strict().parse(req.body);
+      if(data.currentPassword===data.newPassword)throw error(400,'Choose a new password that differs from your current one.');
+      const sessionHash=digest(token),session=await query('SELECT c.customer_id,c.password_hash FROM gpts_customer_sessions s JOIN gpts_customers c USING(customer_id) WHERE s.token_hash=$1 AND s.expires_at>NOW() AND c.email_verified_at IS NOT NULL',[sessionHash]);
+      if(!session.rows[0])throw error(401,'Sign in to change your password.');
+      if(!await verifyPassword(data.currentPassword,session.rows[0].password_hash))throw error(400,'Current password is incorrect.');
+      const passwordHash=await createPasswordHash(data.newPassword);
+      await withTransaction(async client=>{
+        const locked=await client.query('SELECT password_hash FROM gpts_customers WHERE customer_id=$1 FOR UPDATE',[session.rows[0].customer_id]);
+        if(!locked.rows[0]||!await verifyPassword(data.currentPassword,locked.rows[0].password_hash))throw error(400,'Current password is incorrect. Sign in again if it has changed.');
+        await client.query('UPDATE gpts_customers SET password_hash=$2,failed_attempts=0,locked_until=NULL WHERE customer_id=$1',[session.rows[0].customer_id,passwordHash]);
+        await client.query('DELETE FROM gpts_customer_sessions WHERE customer_id=$1 AND token_hash<>$2',[session.rows[0].customer_id,sessionHash]);
+        await event(client,session.rows[0].customer_id,'PASSWORD_CHANGED');
+      });
+      res.json({ok:true,message:'Password changed. Other signed-in devices were signed out.'});
+    },true);
+    route('get','/profile-photo',async(req,res)=>{
+      const customer=await getCustomer(req);if(!customer)throw error(401,'Sign in to view your profile photo.');
+      const result=await query('SELECT mime_type,image_bytes FROM gpts_customer_profile_photos WHERE customer_id=$1',[customer.customer_id]);
+      const photo=result.rows[0];res.json({ok:true,photo:photo?{mimeType:photo.mime_type,dataUrl:`data:${photo.mime_type};base64,${Buffer.from(photo.image_bytes).toString('base64')}`} : null});
+    });
+    route('put','/profile-photo',async(req,res)=>{
+      const customer=await getCustomer(req);if(!customer)throw error(401,'Sign in to update your profile photo.');
+      const {dataUrl}=z.object({dataUrl:z.string().max(700000)}).strict().parse(req.body);
+      const match=/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
+      if(!match)throw error(400,'Use a JPEG, PNG or WebP image.');
+      const image=Buffer.from(match[2],'base64');
+      if(image.length<16||image.length>512000)throw error(400,'Profile images must be smaller than 500 KB.');
+      const valid=match[1]==='image/png'?image.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):match[1]==='image/jpeg'?image[0]===0xff&&image[1]===0xd8&&image[image.length-2]===0xff&&image[image.length-1]===0xd9:image[0]===0x52&&image[1]===0x49&&image.toString('ascii',8,12)==='WEBP';
+      if(!valid)throw error(400,'The selected file does not match its image type.');
+      await withTransaction(async client=>{
+        await client.query(`INSERT INTO gpts_customer_profile_photos(customer_id,mime_type,image_bytes) VALUES($1,$2,$3)
+          ON CONFLICT(customer_id) DO UPDATE SET mime_type=EXCLUDED.mime_type,image_bytes=EXCLUDED.image_bytes,updated_at=NOW()`,[customer.customer_id,match[1],image]);
+        await event(client,customer.customer_id,'PROFILE_PHOTO_UPDATED');
+      });
+      res.json({ok:true,message:'Profile photo saved.'});
+    },true);
+    route('delete','/profile-photo',async(req,res)=>{
+      const customer=await getCustomer(req);if(!customer)throw error(401,'Sign in to remove your profile photo.');
+      await withTransaction(async client=>{
+        await client.query('DELETE FROM gpts_customer_profile_photos WHERE customer_id=$1',[customer.customer_id]);
+        await event(client,customer.customer_id,'PROFILE_PHOTO_REMOVED');
+      });
+      res.json({ok:true,message:'Profile photo removed.'});
     },true);
     route('get','/me',async(req,res)=>{const customer=await getCustomer(req);if(!customer)throw error(401,'Sign in to your GPTS account.');res.json({ok:true,customer:publicCustomer(customer)});});
     route('post','/logout',async(req,res)=>{

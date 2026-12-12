@@ -47,6 +47,19 @@
       next = data.next; $('moreInstructions').hidden = !next;
     } catch (error) { status(error.message); } finally { loading = false; $('refreshInstructions').disabled = $('moreInstructions').disabled = false; }
   }
+  async function loadGptsUpdates() {
+    const target=$('gptsUpdatesList');
+    if(!target)return;
+    target.replaceChildren(text('p','Loading GPTS Updates…'));
+    try{
+      const data=await api('/updates');target.replaceChildren();
+      if(!data.updates.length){target.append(text('p','No GPTS Updates have been published yet.'));return;}
+      for(const update of data.updates){const card=text('article','');card.className='instruction';card.append(text('h3',update.title),text('p',update.body),text('small',new Date(update.created_at).toLocaleString(),'caption'));target.append(card);}
+    }catch(error){target.replaceChildren(text('p',error.message));}
+  }
+  const refreshGptsUpdates=$('refreshGptsUpdates');if(refreshGptsUpdates)refreshGptsUpdates.onclick=loadGptsUpdates;
+  const updatesForm=$('gptsUpdateForm');if(updatesForm)updatesForm.onsubmit=async event=>{event.preventDefault();const button=updatesForm.querySelector('button[type=submit]');button.disabled=true;try{const savedUpdate=await post('/updates',Object.fromEntries(new FormData(updatesForm)));updatesForm.reset();status('Update published to GPTS customers and beneficiaries.');await loadGptsUpdates();}catch(error){status(error.message);}finally{button.disabled=false;}};
+  if($('gptsUpdatesList'))loadGptsUpdates();
   $('refreshInstructions').onclick = () => load(); $('moreInstructions').onclick = () => load(true);
   async function loadBeneficiaryServices() {
     const form=$('gptsBeneficiaryRecipientForm');

@@ -25,7 +25,10 @@
   const accounts = document.createElement('section');
   accounts.className = 'gpts-beneficiary-view';
   accounts.dataset.gptsBeneficiaryView = 'accounts';
-  accounts.append(accountPanel);
+  const accountActivity = document.createElement('section');
+  accountActivity.className = 'panel';
+  accountActivity.innerHTML = '<h2>Transaction history</h2><p>No confirmed GPTS transactions are recorded for this beneficiary service account. Saved instructions remain under Transfer and are not completed payments.</p><h2>Deposits and cardless withdrawals</h2><p class="notice">Cash-in and cash-out reference codes are unavailable until GPTS connects an authorised deposit and redemption provider. No code or account credit will be created before a provider can confirm the payment or cash redemption.</p>';
+  accounts.append(accountPanel, accountActivity);
 
   const recipients = document.createElement('section');
   recipients.className = 'gpts-beneficiary-view';
@@ -71,6 +74,33 @@
     button.addEventListener('click', () => show(button.dataset.gptsJump));
   }
   document.body.append(nav);
+  const cardFront = document.getElementById('gptsBeneficiaryCardFront');
+  const cardBack = document.getElementById('gptsBeneficiaryCardBack');
+  const cardFlipper = document.getElementById('gptsBeneficiaryCardFlipper');
+  const flipButton = document.getElementById('gptsBeneficiaryFlipCard');
+  if (cardFront && cardBack && cardFlipper && flipButton) {
+    const flip = () => {
+      const showBack = cardBack.hidden;
+      cardFlipper.classList.toggle('is-flipped', showBack);
+      cardFront.hidden = showBack;
+      cardBack.hidden = !showBack;
+      cardFront.setAttribute('aria-hidden', String(showBack));
+      cardBack.setAttribute('aria-hidden', String(!showBack));
+      flipButton.setAttribute('aria-pressed', String(showBack));
+      flipButton.textContent = showBack ? 'Show card front' : 'Show card back';
+    };
+    cardBack.hidden = true;
+    cardBack.setAttribute('aria-hidden', 'true');
+    flipButton.addEventListener('click', flip);
+    cardFront.addEventListener('click', flip);
+    cardBack.addEventListener('click', flip);
+    fetch('/api/beneficiary/me', { credentials: 'same-origin', cache: 'no-store' })
+      .then(response => response.ok ? response.json() : null)
+      .then(result => {
+        const name = result?.beneficiary?.fullName || result?.beneficiary?.name;
+        if (name) document.getElementById('gptsBeneficiaryCardHolder').textContent = name;
+      }).catch(() => {});
+  }
   const requested = location.hash.slice(1);
   show(labels[requested] ? requested : 'home', false);
 })();
