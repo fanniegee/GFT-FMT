@@ -42,6 +42,8 @@ button { display:block; margin-top:20px; border:0; border-radius:10px; backgroun
 body[data-department="spotlight"] form button { background:linear-gradient(115deg,#d22231,#171b25 48%,#164b9a); }
 button:disabled { opacity:.6; cursor:wait; }
 input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+#spotlightReview { margin:18px 0; padding:16px; border:1px solid var(--line); border-radius:12px; background:var(--wash); }
+.review-link { display:inline-flex; border-radius:9px; padding:11px 14px; background:var(--dark); color:white; text-decoration:none; font-weight:700; }
 #status:not(:empty) { border:1px solid var(--line); border-left:4px solid var(--accent); background:#fff; border-radius:10px; padding:14px 18px; line-height:1.6; }
 [hidden] { display:none!important; }
 @media(max-width:680px) { .department-top { padding:16px; flex-wrap:wrap; } main { padding:24px 16px 45px; } .department-forms { grid-template-columns:1fr; } form,#account { padding:22px; } .department-brand strong { font-size:16px; } }
@@ -77,6 +79,7 @@ body[data-department="tv"] nav a[aria-current="page"] { background:#0878e8; bord
   <div class="department-forms">
   <section id="account" hidden>
     <p id="identity"></p>
+    <div id="spotlightReview" hidden><p><strong>Publishing review</strong></p><p>Review creator submissions assigned to the Spotlight Studio publishing office.</p><a class="review-link" href="/spotlight-publishing-review.html">Open Spotlight Publishing Review</a></div>
     <button id="logout" type="button">Sign out</button>
   </section>
   <form id="login" hidden>

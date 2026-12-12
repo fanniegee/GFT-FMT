@@ -271,6 +271,11 @@ app.get(['/gpts-payments-admin.html','/gpts-founder-manual.html'], async (req,re
     next();
   }catch(error){next(error);}
 });
+app.get('/spotlight-publishing-review.html', requireSpotlightPublishingReviewer, (_req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  return res.sendFile('spotlight-publishing-review.html', { root: publicRoot, dotfiles: 'deny' });
+});
+
 app.get(publicFiles, (req, res) => {
   // Settings forms and their handlers must update together after deployment.
   if (['/companies-settings.html', '/companies-settings-client.js'].includes(req.path))
@@ -6699,6 +6704,50 @@ async function requireRegistrationReviewer(req, res, next) {
   }
 }
 
+// Spotlight publishing is a separate office from Trust registration review.
+// Only the Founder or an authenticated Spotlight department SUPER_ADMIN may review.
+async function requireSpotlightPublishingReviewer(req, res, next) {
+  try {
+    const admin = await getAuthenticatedAdmin(req);
+    if (String(admin?.role || '').toUpperCase() === 'FOUNDER') {
+      req.admin = admin;
+      return next();
+    }
+
+    const departmentToken = getCookie(req, 'gft_department_session');
+    if (!departmentToken) {
+      return res.status(admin ? 403 : 401).json({
+        ok: false,
+        error: admin ? 'Spotlight publishing access is reserved for the Founder and Spotlight Super Admin.' : 'Spotlight Super Admin or Founder sign-in required.'
+      });
+    }
+
+    const staffResult = await query(`
+      SELECT a.id, a.name, a.email
+      FROM gft_department_sessions s
+      JOIN gft_department_staff a ON a.id = s.staff_id
+      WHERE s.token_hash = $1 AND s.expires_at > NOW()
+        AND a.department = 'spotlight' AND UPPER(a.role) = 'SUPER_ADMIN'
+        AND NOT EXISTS (
+          SELECT 1 FROM gft_admin_accounts trust_admin
+          WHERE LOWER(trust_admin.email) = LOWER(a.email)
+            AND UPPER(trust_admin.role) <> 'FOUNDER'
+        )
+      LIMIT 1
+    `, [sha256(departmentToken)]);
+    const staff = staffResult.rows[0];
+    if (!staff) {
+      return res.status(403).json({ ok: false, error: 'Spotlight publishing access is reserved for the Founder and Spotlight Super Admin.' });
+    }
+
+    req.admin = { admin_id: staff.id, name: staff.name, email: staff.email, role: 'SPOTLIGHT_SUPER_ADMIN' };
+    return next();
+  } catch (error) {
+    console.error('Spotlight reviewer authorization error:', error.code || error.name);
+    return res.status(500).json({ ok: false, error: 'Unable to verify Spotlight publishing authority.' });
+  }
+}
+
 /* ============================================================
    GUVAZA GERIATRIC CLINIC — PUBLIC APPLICATION API
    Separate from GFT beneficiary registration.
@@ -8012,7 +8061,7 @@ installSpotlightPublishing(app, {
   withTransaction,
   getMember: getAuthenticatedSpotlightMember,
   ensureProfiles: ensureSpotlightProfileTable,
-  requireReviewer: requireRegistrationReviewer,
+  requireReviewer: requireSpotlightPublishingReviewer,
   upload: spotlightPublicationUpload
 });
 

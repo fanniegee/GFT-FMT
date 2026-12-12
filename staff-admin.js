@@ -42,13 +42,14 @@
   }
 
   async function refresh() {
-    const { staff, canInviteSuperAdmin, canInviteAdmin, founder } = await request('/me');
+    const { staff, canInviteSuperAdmin, canInviteAdmin, canReviewPublishing, founder } = await request('/me');
     get('account').hidden = !staff || Boolean(invitation);
     get('login').hidden = Boolean(staff || invitation);
     get('accept').hidden = !invitation;
     get('invite').hidden = Boolean(invitation) || !(canInviteSuperAdmin || canInviteAdmin);
     get('delegation').hidden = !founder || Boolean(invitation);
     get('identity').textContent = staff ? staff.name + ' · ' + (staff.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Admin') : '';
+    get('spotlightReview').hidden = department !== 'spotlight' || !staff || !canReviewPublishing;
     const roles = get('invite').elements.role;
     roles.replaceChildren();
     if (canInviteSuperAdmin) roles.add(new Option('Super Admin', 'SUPER_ADMIN'));

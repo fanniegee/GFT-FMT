@@ -53,7 +53,7 @@ export function installDepartmentAdmin(app, services) {
     const staff = await current(req, department);
     const grant = 'INVITE_' + department.toUpperCase() + '_SUPER_ADMIN';
     const canInviteSuperAdmin = String(admin?.role).toUpperCase() === 'FOUNDER'
-      || (Array.isArray(admin?.deployment?.permissions) && admin.deployment.permissions.includes(grant));
+      || (department !== 'spotlight' && Array.isArray(admin?.deployment?.permissions) && admin.deployment.permissions.includes(grant));
     const canInviteAdmin = staff?.role === 'SUPER_ADMIN' ||
       (department === 'spotlight' && String(admin?.role).toUpperCase() === 'FOUNDER');
     return { staff, admin, canInviteSuperAdmin, canInviteAdmin };
@@ -61,7 +61,7 @@ export function installDepartmentAdmin(app, services) {
 
   route('get', '/me', async (req, res, department) => {
     const { staff, admin, canInviteSuperAdmin, canInviteAdmin } = await authority(req, department);
-    return res.json({ staff, canInviteSuperAdmin, canInviteAdmin, founder: String(admin?.role).toUpperCase() === 'FOUNDER' });
+    return res.json({ staff, canInviteSuperAdmin, canInviteAdmin, canReviewPublishing: department === 'spotlight' && staff?.role === 'SUPER_ADMIN', founder: String(admin?.role).toUpperCase() === 'FOUNDER' });
   });
 
   route('post', '/delegation', async (req, res, department) => {
@@ -111,6 +111,9 @@ export function installDepartmentAdmin(app, services) {
     }
     if (department === 'trust' && (await query('SELECT 1 FROM gft_admin_accounts WHERE LOWER(email) = $1', [email])).rows.length) {
       return res.status(409).json({ error: 'A Trust Admin account already exists for this email.' });
+    }
+    if (department === 'spotlight' && (await query("SELECT 1 FROM gft_admin_accounts WHERE LOWER(email) = $1 AND UPPER(role) <> 'FOUNDER'", [email])).rows.length) {
+      return res.status(409).json({ error: 'Trust Admin accounts cannot be invited into Spotlight Studio.' });
     }
     const phone = String(req.body?.phone || '').trim();
     const notes = String(req.body?.notes || '').trim();
