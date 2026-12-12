@@ -7,7 +7,7 @@
     <link rel="icon" href="assets/company7.png" />
     <link rel="stylesheet" href="typography.css" />
     <link rel="stylesheet" href="gpts-controls.css?v=20261212-auth-key-focus" />
-    <script src="gpts-controls-client.js?v=20261212-recipient-edit-delete" defer></script>
+    <script src="gpts-controls-client.js?v=20261212-document-verification" defer></script>
 
 <link rel="manifest" href="/apps/gpts.webmanifest">
 <meta name="theme-color" content="#075985">
@@ -103,8 +103,8 @@
         <h2>Financial identity verification</h2>
         <p class="control-caption">
           Email verification and financial identity verification are separate.
-          Uploaded images are sanitised, encrypted and restricted to authorised
-          reviewers.
+          Upload the chosen identity document and a separate proof of residence.
+          Images are sanitised, encrypted and restricted to authorised reviewers.
         </p>
         <form id="verificationForm">
           <div class="control-grid">
@@ -123,6 +123,7 @@
               >Identity document<select name="identityType">
                 <option value="NATIONAL_ID">National identity document</option>
                 <option value="PASSPORT">Passport</option>
+                <option value="DRIVERS_LICENSE">Driver’s license</option>
               </select></label
             ><label
               >Document number<input
@@ -132,6 +133,10 @@
                 required
                 autocomplete="off"
             /></label>
+            <label id="documentExpiryWrap" hidden
+              >Document expiry date<input
+                name="documentExpiry"
+                type="date" /></label>
           </div>
           <label
             >Residential address<textarea
@@ -142,6 +147,7 @@
             ></textarea></label
           ><button type="submit">Create verification draft</button>
         </form>
+        <p class="control-caption">For each draft, upload the selected ID’s front/photo page and a separate proof of residence. A valid passport or driver’s license expiry date is required. An expired or undocumented passport pauses Visa card services; other GPTS account areas remain available.</p>
         <div id="verificationCases"></div>
       </section>
       <section class="control-panel" data-panel="recipients" hidden>

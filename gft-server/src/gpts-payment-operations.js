@@ -308,6 +308,14 @@ export function installGptsPaymentOperations(
           [actor.id],
         )
       ).rows;
+      const evidence = cases.length
+        ? (
+            await query(
+              "SELECT case_id,kind FROM gpts_identity_images WHERE case_id=ANY($1::uuid[])",
+              [cases.map((row) => row.case_id)],
+            )
+          ).rows
+        : [];
       const messages = (
         await query(
           "SELECT r.case_id,r.customer_message_enc FROM gpts_verification_reviews r JOIN gpts_verifications v USING(case_id) WHERE v.customer_id=$1 AND r.customer_message_enc IS NOT NULL ORDER BY r.created_at",
@@ -317,6 +325,9 @@ export function installGptsPaymentOperations(
       ok(res, {
         cases: cases.map((row) => ({
           ...row,
+          uploadedKinds: evidence
+            .filter((item) => item.case_id === row.case_id)
+            .map((item) => item.kind),
           messages: messages
             .filter((message) => message.case_id === row.case_id)
             .map((message) =>

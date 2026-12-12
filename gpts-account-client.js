@@ -9,9 +9,9 @@
  async function load(){if(loading)return;loading=true;$('refreshAccount').disabled=true;
   try{const data=await api('');number=data.account.number;$('gptsAccountNumber').textContent=number||'Reference not available';$('gptsAccountHolder').textContent=data.account.customerName;$('copyAccountNumber').disabled=!number;
    $('gptsAccountState').textContent=({RESTRICTED:'Account restricted — contact payments support',IDENTITY_VERIFIED:'Financial identity verified',VERIFICATION_PENDING:'Financial identity verification pending'})[data.account.status]||'Account status unavailable';
-    $('gptsCardState').textContent='Design preview · not issued';$('gptsCardNumber').textContent='No card issued';$('gptsCardCvv').textContent='Not issued';
+    const card=data.card||{};$('gptsCardState').textContent=card.frozen?'VISA SERVICES PAUSED':'Design preview · not issued';$('gptsCardNumber').textContent='No card issued';$('gptsCardCvv').textContent='Not issued';
    $('gptsBankDetails').textContent='Receiving details are not issued. Do not send a bank transfer to your GPTS reference.';
-   $('gptsCardDetails').textContent='Your selected design is Graphite Circuit. Visa card issuance requires an approved issuing partner; no card number, expiry or spending facility has been issued.';
+   $('gptsCardDetails').textContent=card.frozen?(card.freezeReason||'Card services are paused until current identity evidence is approved.')+(card.documentExpiry?' Expiry date on file: '+card.documentExpiry+'.':'')+' Your other GPTS account functions remain available. No Visa has been issued yet.':'Your selected design is Graphite Circuit. Visa card issuance requires an approved issuing partner; no card number, expiry or spending facility has been issued.';
    const balances=$('gptsAccountBalances');balances.replaceChildren();
    if(!data.balances.length)balances.append(node('p','No customer funds are recorded.'));
    for(const row of data.balances){const card=node('article','');card.className='gpts-funds-row';card.append(node('strong',row.currency.trim()),node('span','Available: '+amount(row.available_minor)),node('span','Reserved: '+amount(row.reserved_minor)));balances.append(card);}

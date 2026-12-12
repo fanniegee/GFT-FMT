@@ -332,14 +332,24 @@
         human(row.status),
         "Verification reference: " + row.case_id,
       );
+      const uploaded = new Set(row.uploadedKinds || []);
+      card.append(
+        el(
+          "p",
+          `Chosen identity document: ${uploaded.has("IDENTITY_FRONT") ? "uploaded" : "required"} · Proof of residence: ${uploaded.has("ADDRESS") ? "uploaded" : "required"}`,
+          "control-caption",
+        ),
+      );
       for (const message of row.messages || [])
         card.append(el("p", message, "control-note"));
       if (row.status === "DRAFT") {
         card.append(
           button("Edit draft identity details", async () => {
             const data = await api("/verification/" + row.case_id + "/draft");
+            $("verificationForm").reset();
             for (const [name, value] of Object.entries(data.identity))
               $("verificationForm").elements[name].value = value;
+            verificationIdentityType?.onchange?.();
             editingVerification = row.case_id;
             say(
               "Editing this verification draft. Save your details before submitting.",
@@ -349,9 +359,9 @@
         const form = el("form");
         const kind = field(form, "Document image", "kind", {
           options: [
-            ["IDENTITY_FRONT", "Identity front"],
-            ["IDENTITY_BACK", "Identity back"],
-            ["ADDRESS", "Address document"],
+            ["IDENTITY_FRONT", "Chosen ID · front / passport photo page"],
+            ["IDENTITY_BACK", "Chosen ID · back (if applicable)"],
+            ["ADDRESS", "Proof of residence"],
           ],
         });
         const file = field(form, "JPEG or PNG, up to 5 MB", "image", {
@@ -364,14 +374,23 @@
           body.append("kind", kind.value);
           body.append("image", file.files[0]);
           await api("/verification/" + row.case_id + "/images", { form: body });
-          say("Document image saved securely.");
+          say(
+            kind.value === "ADDRESS"
+              ? "Proof of residence uploaded securely."
+              : "Chosen identity document image uploaded securely.",
+          );
           form.reset();
+          await refresh();
         });
         card.append(
           form,
           button(
             "Submit for review",
             async () => {
+              if (!uploaded.has("IDENTITY_FRONT"))
+                throw Error("Upload the chosen identity document first.");
+              if (!uploaded.has("ADDRESS"))
+                throw Error("Upload proof of residence before submitting.");
               await api("/verification/" + row.case_id + "/submit", {
                 body: {},
               });
@@ -1082,7 +1101,20 @@
       recipientRelationship?.onchange?.();
       $("recipientSave").textContent = "Save recipient";
     };
+  const verificationIdentityType = $("verificationForm").elements.identityType;
+  if (verificationIdentityType)
+    verificationIdentityType.onchange = () => {
+      const requiresExpiry = ["PASSPORT", "DRIVERS_LICENSE"].includes(
+        verificationIdentityType.value,
+      );
+      $("documentExpiryWrap").hidden = !requiresExpiry;
+      $("verificationForm").elements.documentExpiry.required = requiresExpiry;
+      if (!requiresExpiry)
+        $("verificationForm").elements.documentExpiry.value = "";
+    };
+  verificationIdentityType?.onchange?.();
   bind("verificationForm", async (data, form) => {
+    if (!data.documentExpiry) delete data.documentExpiry;
     await api(
       editingVerification
         ? "/verification/" + editingVerification + "/update"
@@ -1091,6 +1123,7 @@
     );
     editingVerification = null;
     form.reset();
+    verificationIdentityType?.onchange?.();
     say("Verification draft saved. Attach an identity image below.");
     await refresh();
   });

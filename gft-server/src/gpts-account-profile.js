@@ -20,10 +20,28 @@ export function installGptsAccountProfile(app,{engine,query,getCustomer}){
   const receipts=(await query(`SELECT r.receipt_id,r.transfer_id,r.summary,r.created_at
    FROM gpts_payment_receipts r JOIN gpts_payment_transfers t USING(transfer_id)
    WHERE t.customer_id=$1 ORDER BY r.created_at DESC,r.receipt_id DESC LIMIT 20`,[customer.customer_id])).rows;
+  const verifiedDocument=(await query(`SELECT case_id,identity_enc FROM gpts_verifications
+   WHERE customer_id=$1 AND status='VERIFIED' ORDER BY created_at DESC LIMIT 1`,[customer.customer_id])).rows[0];
+  let cardStatus='AWAITING_ISSUER',cardFreezeReason=null,verifiedDocumentType=null,documentExpiry=null;
+  if(verifiedDocument){
+   try{
+    const identity=engine.vault.open(verifiedDocument.identity_enc,'identity:'+verifiedDocument.case_id);
+    verifiedDocumentType=identity.identityType||null;documentExpiry=identity.documentExpiry||null;
+    if(['PASSPORT','DRIVERS_LICENSE'].includes(verifiedDocumentType)){
+     const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Harare'}).format(new Date());
+     const expiryTime=documentExpiry?Date.parse(documentExpiry):NaN;
+     const expiryValid=Number.isFinite(expiryTime)&&new Date(expiryTime).toISOString().slice(0,10)===documentExpiry;
+     if(!expiryValid){cardStatus='FROZEN_DOCUMENT_EXPIRY_REQUIRED';cardFreezeReason='A valid expiry date is missing from the verified identity document. Upload a current document and complete review.';}
+     else if(documentExpiry<=today){cardStatus='FROZEN_DOCUMENT_EXPIRED';cardFreezeReason='The verified identity document has reached its expiry date. Upload a current document and complete review to restore card services.';}
+    }
+   }catch{
+    cardStatus='FROZEN_DOCUMENT_REVIEW_REQUIRED';cardFreezeReason='The latest identity record could not be validated. Submit current documents for review before card services can resume.';
+   }
+  }
   res.json({ok:true,account:{number:customer.account_number,numberType:'GPTS_INTERNAL_REFERENCE',customerName:customer.full_name,country:customer.country,
    status:holds?.frozen?'RESTRICTED':customer.financial_verification==='VERIFIED'?'IDENTITY_VERIFIED':'VERIFICATION_PENDING',verification:customer.financial_verification,
    bankDetails:null,canReceiveExternalDeposits:false},balances,receipts,
-   card:{design:'GRAPHITE_CIRCUIT',status:'AWAITING_ISSUER',issued:false,network:null,lastFour:null,expiry:null,canIssue:false},
+   card:{design:'GRAPHITE_CIRCUIT',status:cardStatus,issued:false,network:null,lastFour:null,expiry:null,canIssue:false,canUse:false,frozen:cardStatus.startsWith('FROZEN_'),freezeReason:cardFreezeReason,verifiedDocumentType,documentExpiry},
    balanceScope:'Recorded transfer funds only. This is not a bank deposit account or an issued card balance.'});
  });
  route('/statement',async(req,res,customer)=>{

@@ -551,12 +551,31 @@ export function createGptsPaymentEngine({
       .object({
         legalName: z.string().trim().min(2).max(120),
         dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-        identityType: z.enum(["NATIONAL_ID", "PASSPORT"]),
+        identityType: z.enum(["NATIONAL_ID", "PASSPORT", "DRIVERS_LICENSE"]),
         identityNumber: z.string().trim().min(3).max(80),
+        documentExpiry: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         address: z.string().trim().min(8).max(500),
       })
       .strict()
       .parse(input);
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Harare",
+    }).format(new Date(now()));
+    if (
+      ["PASSPORT", "DRIVERS_LICENSE"].includes(data.identityType) &&
+      !data.documentExpiry
+    )
+      throw fail(400, "Enter the expiry date printed on this document.");
+    if (data.documentExpiry) {
+      const expiryTime = Date.parse(data.documentExpiry);
+      if (
+        !Number.isFinite(expiryTime) ||
+        new Date(expiryTime).toISOString().slice(0, 10) !==
+          data.documentExpiry ||
+        data.documentExpiry < today
+      )
+        throw fail(400, "Upload a document that has not expired.");
+    }
     if (
       !Number.isFinite(Date.parse(data.dateOfBirth)) ||
       new Date(data.dateOfBirth).toISOString().slice(0, 10) !==
@@ -662,22 +681,33 @@ export function createGptsPaymentEngine({
       if (rows[0]?.status !== "DRAFT")
         throw fail(409, "This verification is not a draft.");
       const images = await client.query(
-        "SELECT image_id FROM gpts_identity_images WHERE case_id=$1",
+        "SELECT kind FROM gpts_identity_images WHERE case_id=$1",
         [caseId],
       );
-      if (!images.rows.length)
+      const kinds = new Set(images.rows.map((row) => row.kind));
+      if (!kinds.has("IDENTITY_FRONT"))
         throw fail(
           400,
-          "Attach your identity-document image before submitting.",
+          "Upload the chosen identity document’s front or passport photo page before submitting.",
+        );
+      if (!kinds.has("ADDRESS"))
+        throw fail(
+          400,
+          "Upload proof of residence, such as an accepted address document, before submitting.",
         );
       await client.query(
         "UPDATE gpts_verifications SET status='SUBMITTED',policy_version=$2,submitted_at=NOW() WHERE case_id=$1",
         [caseId, configured.version],
       );
-      await client.query(
-        "UPDATE gpts_customers SET financial_verification='SUBMITTED' WHERE customer_id=$1",
-        [actor.id],
+      const previousVerification = await client.query(
+        "SELECT 1 FROM gpts_verifications WHERE customer_id=$1 AND case_id<>$2 AND status='VERIFIED' LIMIT 1",
+        [actor.id, caseId],
       );
+      if (!previousVerification.rows.length)
+        await client.query(
+          "UPDATE gpts_customers SET financial_verification='SUBMITTED' WHERE customer_id=$1",
+          [actor.id],
+        );
       await audit(client, actor, "VERIFICATION_SUBMITTED", caseId);
     });
   }
@@ -757,10 +787,15 @@ export function createGptsPaymentEngine({
         "UPDATE gpts_verifications SET status=$2 WHERE case_id=$1",
         [caseId, status],
       );
-      await client.query(
-        "UPDATE gpts_customers SET financial_verification=$2 WHERE customer_id=$1",
-        [record.customer_id, status],
+      const previousVerification = await client.query(
+        "SELECT 1 FROM gpts_verifications WHERE customer_id=$1 AND case_id<>$2 AND status='VERIFIED' LIMIT 1",
+        [record.customer_id, caseId],
       );
+      if (status === "VERIFIED" || !previousVerification.rows.length)
+        await client.query(
+          "UPDATE gpts_customers SET financial_verification=$2 WHERE customer_id=$1",
+          [record.customer_id, status],
+        );
       await audit(client, actor, "VERIFICATION_REVIEWED", caseId, {
         status,
         decision: data.decision,
