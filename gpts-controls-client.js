@@ -356,19 +356,25 @@
             );
           }),
         );
+        const uploadHeading = el("h3", "Upload your documents");
+        const uploadHelp = el(
+          "p",
+          "Choose one file at a time: first your selected identity document, then proof of residence. JPEG or PNG photos up to 5 MB are accepted.",
+          "control-caption",
+        );
         const form = el("form");
-        const kind = field(form, "Document image", "kind", {
+        const kind = field(form, "Document to upload", "kind", {
           options: [
             ["IDENTITY_FRONT", "Chosen ID · front / passport photo page"],
             ["IDENTITY_BACK", "Chosen ID · back (if applicable)"],
             ["ADDRESS", "Proof of residence"],
           ],
         });
-        const file = field(form, "JPEG or PNG, up to 5 MB", "image", {
+        const file = field(form, "Choose document photo (JPEG or PNG, up to 5 MB)", "image", {
           type: "file",
         });
         file.accept = "image/jpeg,image/png";
-        submit(form, "Upload image", async () => {
+        submit(form, "Upload selected document", async () => {
           if (!file.files[0]) return;
           const body = new FormData();
           body.append("kind", kind.value);
@@ -383,6 +389,8 @@
           await refresh();
         });
         card.append(
+          uploadHeading,
+          uploadHelp,
           form,
           button(
             "Submit for review",
