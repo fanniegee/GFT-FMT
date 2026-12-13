@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 
 const departments = new Set(['author','artist','music','film']);
 const statuses = new Set(['draft','submitted','changes_required','approved','rejected','withdrawn']);
@@ -303,7 +303,7 @@ export function installSpotlightMarketing(app,{query,withTransaction,ensureProfi
       const age=Date.now()-Number(timestamp);
       if(!/^\\d{13}$/.test(timestamp)||!Number.isFinite(age)||Math.abs(age)>5*60*1000)
         return res.status(401).json({ok:false,error:'Expired analytics request.'});
-      const expected=createHash('sha256').update(createHmac('sha256',secret).update(timestamp+'.').update(raw).digest()).digest('base64url');
+      const expected=createHmac('sha256',secret).update(timestamp+'.').update(raw).digest('base64url');
       const a=Buffer.from(signature),b=Buffer.from(expected);
       if(a.length!==b.length||!timingSafeEqual(a,b))return res.status(401).json({ok:false,error:'Invalid analytics signature.'});
       const eventId=clean(req.body?.eventId,36),distributionId=clean(req.body?.distributionId,36),eventType=clean(req.body?.eventType,16);
