@@ -66,7 +66,7 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
   function route(method, path, department, handler) {
     app[method]('/api/staff-admin/' + department + '/operations' + path, async (req,res) => {
       res.set('Cache-Control','private, no-store');
-      try { if(department==='spotlight'){ await ensureProfiles(); await ensureWorkrooms(); await ensurePublishing(); await ensureMarketplace(); await ensureMarketing(); } await ensure(); const who=await actor(req,res,department); if(!who)return; await handler(req,res,who); }
+      try { await ensurePublishing(); if(department==='spotlight'){ await ensureProfiles(); await ensureWorkrooms(); await ensureMarketplace(); await ensureMarketing(); } await ensure(); const who=await actor(req,res,department); if(!who)return; await handler(req,res,who); }
       catch (e) { console.error('Department operations failed', e.code || e.name); res.status(500).json({error:'Unable to complete this operations request.'}); }
     });
   }
@@ -170,7 +170,7 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
   });
 
   route('get','', 'tv', async (_req,res) => {
-    const [channels,programming,placements,events] = await Promise.all([
+    const [channels,programming,placements,events,works] = await Promise.all([
       query(`SELECT channel,display_name,description,enabled,featured,updated_at FROM gft_tv_channel_settings ORDER BY display_name`),
       query(`SELECT s.slot_id,s.channel,s.starts_at,s.ends_at,s.slot_label,s.status,p.title,p.publication_id
         FROM gft_tv_programming s JOIN spotlight_publications p ON p.publication_id=s.publication_id
@@ -202,7 +202,7 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
       SELECT $1,$2,p.publication_id,$4,$5,$6,$7 FROM spotlight_publications p
       WHERE p.publication_id=$3 AND p.destination='tv' AND p.status='approved'
       RETURNING slot_id,channel,publication_id,starts_at,ends_at,slot_label,status`,[randomUUID(),channel,publicationId,starts,ends,label,who.id]);
-    if(!r.rowCount)return res.status(409).json({error:'Programming can only use a publication already approved for GFT.TV.'});
+    if(!r.rowCount)return res.status(409).json({error:'The work must be approved for GFT.TV and the requested channel time must be free.'});
     await audit(who,'tv','TV_PROGRAMMING_SLOT_CREATED',r.rows[0].slot_id,{channel,publicationId});
     res.status(201).json({ok:true,item:r.rows[0]});
   });
