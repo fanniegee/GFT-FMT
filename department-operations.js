@@ -2,7 +2,7 @@
 const dept=document.body.dataset.department,base='/api/staff-admin/'+dept+'/operations',root=document.createElement('section');
 root.id='operationsWorkspace';root.className='tab ops-tab';
 const nav=document.querySelector('.nav');const teamButton=nav?.querySelector('[data-tab="team"]');
-if(teamButton){const b=document.createElement('button');b.dataset.tab='operations';b.textContent='Operations';nav.insertBefore(b,teamButton);}
+if(teamButton){const b=document.createElement('button');b.dataset.tab='operations';b.textContent='Operations';b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.id==='operationsWorkspace'));nav.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));});nav.insertBefore(b,teamButton);}
 const overview=document.getElementById('overview');overview?.after(root);
 const link=document.createElement('link');link.rel='stylesheet';link.href='department-operations.css?v=20261214-2';document.head.append(link);
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
