@@ -52,3 +52,14 @@ test('GFT.TV public site receives only enabled channel settings and approved sch
   assert.match(source, /\/api\/gft-tv\/public-operations/);
   assert.match(source, /s\.status='scheduled' AND s\.ends_at>NOW\(\) AND p\.destination='tv' AND p\.status='approved'/);
 });
+
+test('Creator moderation affects Workroom visibility without altering publication approval', () => {
+  assert.match(source, /workroom_suspended/);
+  assert.match(source, /CREATOR_WORKROOM_MODERATION_CHANGED/);
+  assert.doesNotMatch(source, /UPDATE spotlight_profiles SET status/);
+});
+
+test('Marketplace administrator controls do not impersonate buyer or seller decisions', () => {
+  assert.match(source, /\['new','closed'\]/);
+  assert.match(source, /buyer and seller decisions remain theirs/);
+});
