@@ -68,6 +68,7 @@ export function installDepartmentAdmin(app, services) {
   });
 
   async function dashboardActor(req, res, department) {
+    if (department === 'trust') { res.sendStatus(404); return null; }
     const { staff, admin } = await authority(req, department);
     const founder = String(admin?.role).toUpperCase() === 'FOUNDER';
     if (!founder && staff?.role !== 'SUPER_ADMIN') {
@@ -130,7 +131,7 @@ export function installDepartmentAdmin(app, services) {
     }
     let channelBreakdown = [];
     let eventBreakdown = [];
-    if (await tableExists('spotlight_marketing_distributions')) {
+    if (await tableExists('spotlight_marketing_distributions') && await tableExists('spotlight_marketing_analytics_events')) {
       const result = await query(`SELECT d.channel, COUNT(DISTINCT d.distribution_id)::int AS placements,
         COUNT(e.event_id) FILTER (WHERE e.event_type = 'impression')::int AS impressions,
         COUNT(e.event_id) FILTER (WHERE e.event_type = 'play')::int AS plays,
