@@ -10,10 +10,12 @@ const validAsset = v => {
   catch { return false; }
 };
 
-export function installSpotlightMarketing(app,{query,withTransaction,ensureProfiles,requireReviewer}) {
+export function installSpotlightMarketing(app,{query,withTransaction,ensureProfiles,ensurePublishing,requireReviewer}) {
   let ready;
-  const ensure = () => ready ??= withTransaction(async client => {
+  const ensure = () => ready ??= (async()=>{
     await ensureProfiles();
+    if(ensurePublishing) await ensurePublishing();
+    return withTransaction(async client => {
     await client.query(`
       CREATE TABLE IF NOT EXISTS spotlight_marketing_campaigns (
         campaign_id UUID PRIMARY KEY,
@@ -76,7 +78,8 @@ export function installSpotlightMarketing(app,{query,withTransaction,ensureProfi
         ON spotlight_marketing_campaigns(status,submitted_at)
         WHERE status IN ('submitted','changes_required');
     `);
-  }).catch(error => { ready = undefined; throw error; });
+    });
+  })().catch(error => { ready = undefined; throw error; });
 
   async function identity(req) {
     const auth=String(req.get('authorization')||'');
