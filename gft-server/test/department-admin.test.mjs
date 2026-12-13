@@ -7,8 +7,9 @@ import { installDepartmentAdmin } from '../src/department-admin.js';
 
 test('Department Super Admin dashboards enforce branch-scoped access and record staff changes', async t => {
   const db = new PGlite();
-  const query = (sql, params = []) => db.query(sql, params);
-  const withTransaction = fn => db.transaction(client => fn({ query: (sql, params = []) => client.query(sql, params) }));
+  const run = (client, sql, params = []) => params.length ? client.query(sql, params) : client.exec(sql).then(results => results.at(-1) || { rows: [] });
+  const query = (sql, params = []) => run(db, sql, params);
+  const withTransaction = fn => db.transaction(client => fn({ query: (sql, params = []) => run(client, sql, params) }));
   const sha256 = value => createHash('sha256').update(String(value)).digest('hex');
   const actors = {
     founder: { admin_id: 'founder-1', name: 'Founder', email: 'founder@example.test', role: 'FOUNDER' },
