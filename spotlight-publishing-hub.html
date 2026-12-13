@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07152b">
+<title>Publishing Hub | GFT Spotlight</title>
+<style>
+:root{color-scheme:dark;--bg:#061326;--panel:#10233d;--line:#294564;--blue:#56baff;--muted:#b9c9dc;--white:#f7fbff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#16385d 0,transparent 42%),var(--bg);color:var(--white);font:16px/1.6 Inter,Arial,sans-serif}
+a{color:inherit;text-decoration:none}.wrap{width:min(1180px,calc(100% - 32px));margin:auto}
+header{border-bottom:1px solid var(--line);background:#061326eF;position:sticky;top:0}
+nav{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{font-weight:900;letter-spacing:.1em}.brand span{color:var(--blue)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}.btn{display:inline-flex;padding:10px 15px;border:1px solid var(--line);border-radius:999px;font-weight:750;font-size:.88rem}.primary{background:linear-gradient(100deg,#69e2ef,#3998ff);color:#061326;border:0}
+.hero{padding:55px 0 32px}.eyebrow{color:var(--blue);font-weight:850;font-size:.72rem;letter-spacing:.2em}.hero h1{font-size:clamp(2.5rem,6vw,4.5rem);line-height:1.02;letter-spacing:-.05em;margin:12px 0}.hero p{max-width:750px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}.stat,.card,.empty{border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#122b49,#0a1a30);padding:19px}.stat strong{display:block;font-size:1.8rem}.stat span,.muted{color:var(--muted);font-size:.86rem}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:20px 0 65px}.card h2{font-size:1.18rem;margin:0 0 8px}.meta{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tag{font-size:.72rem;padding:5px 9px;border:1px solid var(--line);border-radius:8px;color:#d7eaff}.status{font-weight:850;text-transform:capitalize}.note{border-left:3px solid #e9bf68;padding:10px 12px;background:#e9bf6810;color:#ffe6b2;border-radius:0 9px 9px 0;margin-top:12px;font-size:.88rem}
+.card footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:15px;padding-top:12px;color:var(--muted);font-size:.78rem}
+.empty{text-align:center;grid-column:1/-1;padding:36px}.empty h2{margin:5px 0}.sectionhead{display:flex;justify-content:space-between;align-items:end;gap:15px;flex-wrap:wrap}.sectionhead h2{margin:0}
+@media(max-width:650px){.stats{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.hero{padding-top:38px}}
+</style></head>
+<body>
+<header><div class="wrap"><nav><a class="brand" href="/gft-spotlight-dashboard.html">GFT <span>SPOTLIGHT</span> · PUBLISHING</a><div class="actions"><a class="btn" href="/gft-spotlight-dashboard.html">Creator dashboard</a><a class="btn primary" href="https://gft-spotlight-studio.onrender.com/">Open Creator Workrooms</a></div></nav></div></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">YOUR CREATIVE RELEASES</div><h1>Publishing Hub</h1><p>One place to follow every work you have submitted for publication. Prepare finished work in Creator Workrooms, submit it for authorised review, and follow its progress here. Nothing is made public until it is approved.</p><div class="actions"><a class="btn primary" href="https://gft-spotlight-studio.onrender.com/">Prepare or submit a project ↗</a><a class="btn" href="/spotlight-publishing-review.html">Publishing administration</a></div></section>
+<section class="stats" aria-label="Submission summary"><article class="stat"><strong id="total">—</strong><span>Total submissions</span></article><article class="stat"><strong id="pending">—</strong><span>Awaiting review</span></article><article class="stat"><strong id="approved">—</strong><span>Approved releases</span></article></section>
+<div class="sectionhead"><div><div class="eyebrow">YOUR SUBMISSION RECORD</div><h2>My publications</h2></div><p class="muted" id="status" role="status" aria-live="polite">Loading your submissions…</p></div>
+<section class="grid" id="items" aria-live="polite"></section>
+</main>
+<script>
+(async()=>{
+ const status=document.getElementById('status'),grid=document.getElementById('items');
+ const labels={draft:'Draft',submitted:'Awaiting review',changes_required:'Changes required',approved:'Approved and published',rejected:'Not approved',withdrawn:'Withdrawn'};
+ const date=value=>value?new Date(value).toLocaleString():'—';
+ const node=(tag,value)=>{const el=document.createElement(tag);el.textContent=value||'';return el};
+ try{
+  const response=await fetch('/api/spotlight/publishing/hub/mine',{credentials:'same-origin',cache:'no-store'});
+  const data=await response.json();if(response.status===401){location.href='/gft-spotlight-membership.html';return}
+  if(!response.ok||!data.ok)throw Error(data.error||'Unable to load submissions.');
+  const items=data.items||[];
+  document.getElementById('total').textContent=items.length;
+  document.getElementById('pending').textContent=items.filter(x=>['submitted','changes_required'].includes(x.status)).length;
+  document.getElementById('approved').textContent=items.filter(x=>x.status==='approved').length;
+  grid.replaceChildren();
+  if(!items.length){const empty=document.createElement('article');empty.className='empty';empty.append(node('h2','Your publishing journey starts here'),node('p','You have not submitted a finished project yet. Open a Creator Workroom to prepare your work and submit it for review.'),Object.assign(document.createElement('a'),{className:'btn primary',href:'https://gft-spotlight-studio.onrender.com/',textContent:'Open Creator Workrooms'}));grid.append(empty)}
+  for(const item of items){
+   const card=document.createElement('article');card.className='card';
+   card.append(node('h2',item.title));
+   const desc=node('p',item.description||'No description supplied.');desc.className='muted';card.append(desc);
+   const meta=document.createElement('div');meta.className='meta';
+   [item.destination==='library'?'GFT Library':'GFT.TV',item.tv_face_label,item.publication_class_label,item.language,item.project_type].filter(Boolean).forEach(v=>{const t=node('span',v);t.className='tag';meta.append(t)});
+   card.append(meta);
+   const state=node('p',labels[item.status]||item.status);state.className='status';card.append(state);
+   if(item.reviewer_note){const note=node('p','Reviewer note: '+item.reviewer_note);note.className='note';card.append(note)}
+   const foot=document.createElement('footer');foot.append(node('span','Submitted: '+date(item.submitted_at||item.created_at)),node('span',item.published_at?'Published: '+date(item.published_at):item.reviewed_at?'Reviewed: '+date(item.reviewed_at):'Not yet reviewed'));card.append(foot);grid.append(card);
+  }
+  status.textContent=items.length+' submission(s) loaded';
+ }catch(error){status.textContent=error.message;grid.replaceChildren(node('p','Your submissions could not be loaded. Please refresh and try again.'))}
+})();
+</script>
+</body></html>
