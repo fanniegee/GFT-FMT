@@ -40,3 +40,15 @@ test('all operational mutations write department audit events', () => {
   assert.match(source, /LIBRARY_COLLECTION_CREATED/);
   assert.match(source, /APPROVED_CAMPAIGN_EXECUTION_CHANGED/);
 });
+
+test('Library reader support cases are auditable and manageable', () => {
+  assert.match(source, /gft_library_support_cases/);
+  assert.match(source, /READER_SUPPORT_CASE_CREATED/);
+  assert.match(source, /READER_SUPPORT_CASE_STATUS_CHANGED/);
+  assert.match(source, /route\('post','\/readers\/:id\/support','library'/);
+});
+
+test('GFT.TV public site receives only enabled channel settings and approved scheduled content', () => {
+  assert.match(source, /\/api\/gft-tv\/public-operations/);
+  assert.match(source, /s\.status='scheduled' AND s\.ends_at>NOW\(\) AND p\.destination='tv' AND p\.status='approved'/);
+});
