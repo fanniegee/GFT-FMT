@@ -269,6 +269,13 @@ export function installDepartmentAdmin(app, services) {
     catch { delivery = {email:{status:'FAILED'},whatsapp:{status:'FAILED'}}; }
     await query('UPDATE gft_department_staff SET invitation_delivery=$1::jsonb WHERE id=$2 AND invite_hash=$3',
       [JSON.stringify(delivery),result.rows[0].id,sha256(invitation)]);
+    if (department !== 'trust') {
+      const actorId = staff?.id || admin?.admin_id || inviter;
+      const actorEmail = staff?.email || admin?.email || '';
+      await query('INSERT INTO gft_department_audit_events(event_id, department, actor_id, actor_email, action, target_id, details) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',
+        ['DEA-' + secret(), department, actorId, actorEmail, 'STAFF_INVITATION_CREATED', result.rows[0].id,
+          JSON.stringify({ email, name, role, delivery })]);
+    }
     return res.status(201).json({ path, delivery });
   });
 
@@ -332,8 +339,11 @@ export function installDepartmentAdmin(app, services) {
         await client.query('DELETE FROM gft_department_staff WHERE id = $1', [id]);
         return true;
       }
-      await client.query('UPDATE gft_department_staff SET password_hash = $1, invite_hash = NULL, invite_expires = NULL WHERE id = $2',
+      await client.query('UPDATE gft_department_staff SET password_hash = $1, invite_hash = NULL, invite_expires = NULL, updated_at = NOW() WHERE id = $2',
         [await createPasswordHash(password), match.rows[0].id]);
+      await client.query('INSERT INTO gft_department_audit_events(event_id, department, actor_id, actor_email, action, target_id, details) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',
+        ['DEA-' + secret(), department, match.rows[0].id, match.rows[0].email, 'STAFF_INVITATION_ACCEPTED', match.rows[0].id,
+          JSON.stringify({ role: match.rows[0].role })]);
       return true;
     });
     return accepted ? res.json({ ok: true }) : res.status(400).json({ error: 'This invitation has expired or has already been used.' });
