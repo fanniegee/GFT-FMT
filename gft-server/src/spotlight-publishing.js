@@ -142,4 +142,5 @@ export function installSpotlightPublishing(app,{query,withTransaction,getMember,
     res.set('Content-Length',String(media.length));
     return res.send(media);
   });
+  return ensure;
 }
