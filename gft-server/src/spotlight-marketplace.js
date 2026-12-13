@@ -201,18 +201,30 @@ export function installSpotlightMarketplace(app, { query, withTransaction, ensur
     const action=req.body?.action;
     if(!['accepted','declined','withdrawn'].includes(action))return res.status(400).json({ok:false,error:'Choose accept, decline or withdraw.'});
     const result=await withTransaction(async client=>{
-      const quote=await client.query(`SELECT q.quote_id,q.enquiry_id,q.seller_system_id,q.buyer_system_id,q.status
+      const quote=await client.query(`SELECT q.quote_id,q.enquiry_id,q.seller_system_id,q.buyer_system_id,q.status,q.valid_until
         FROM spotlight_marketplace_quotes q JOIN spotlight_marketplace_enquiries e ON e.enquiry_id=q.enquiry_id
         JOIN spotlight_marketplace_listings l ON l.listing_id=e.listing_id
-        WHERE q.quote_id=$1 AND l.department=$2 FOR UPDATE`,[req.params.id,user.department]);
+        WHERE q.quote_id=$1 AND l.department=$2 FOR UPDATE OF q`,[req.params.id,user.department]);
       if(!quote.rowCount)return null;
       const q=quote.rows[0];
-      const allowed=(action==='withdrawn'&&q.seller_system_id===user.owner_system_id&&q.status==='proposed')||
-        (['accepted','declined'].includes(action)&&q.buyer_system_id===user.owner_system_id&&q.status==='proposed');
+      const enquiry=await client.query(`SELECT status FROM spotlight_marketplace_enquiries WHERE enquiry_id=$1 FOR UPDATE`,[q.enquiry_id]);
+      if(!enquiry.rowCount)return null;
+      const current=enquiry.rows[0].status;
+      const allowed=(action==='withdrawn'&&q.seller_system_id===user.owner_system_id&&q.status==='proposed'&&current==='quoted')||
+        (action==='accepted'&&q.buyer_system_id===user.owner_system_id&&q.status==='proposed'&&current==='quoted'&&(!q.valid_until||String(q.valid_until)>=new Date().toISOString().slice(0,10)))||
+        (action==='declined'&&q.buyer_system_id===user.owner_system_id&&q.status==='proposed'&&current==='quoted');
       if(!allowed)return false;
       await client.query(`UPDATE spotlight_marketplace_quotes SET status=$2,updated_at=NOW() WHERE quote_id=$1`,[q.quote_id,action]);
-      if(action==='accepted')await client.query(`UPDATE spotlight_marketplace_enquiries SET status='accepted',updated_at=NOW() WHERE enquiry_id=$1`,[q.enquiry_id]);
-      if(action==='declined')await client.query(`UPDATE spotlight_marketplace_enquiries SET status='declined',updated_at=NOW() WHERE enquiry_id=$1`,[q.enquiry_id]);
+      if(action==='accepted'){
+        await client.query(`UPDATE spotlight_marketplace_quotes SET status='declined',updated_at=NOW()
+          WHERE enquiry_id=$1 AND quote_id<>$2 AND status='proposed'`,[q.enquiry_id,q.quote_id]);
+        await client.query(`UPDATE spotlight_marketplace_enquiries SET status='accepted',updated_at=NOW() WHERE enquiry_id=$1`,[q.enquiry_id]);
+      } else {
+        const remaining=await client.query(`SELECT COUNT(*)::int AS count FROM spotlight_marketplace_quotes
+          WHERE enquiry_id=$1 AND status='proposed'`,[q.enquiry_id]);
+        const nextStatus=remaining.rows[0].count>0?'quoted':(action==='declined'?'declined':'new');
+        await client.query(`UPDATE spotlight_marketplace_enquiries SET status=$2,updated_at=NOW() WHERE enquiry_id=$1`,[q.enquiry_id,nextStatus]);
+      }
       return true;
     });
     if(result===null)return res.status(404).json({ok:false,error:'Quotation not found.'});
