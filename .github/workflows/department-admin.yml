@@ -1,10 +1,12 @@
-name: Department administration tests
+name: Department administration and operations tests
 
 on:
   pull_request:
     paths:
-      - 'gft-server/src/department-admin.js\n      - 'gft-server/src/department-operations.js''
-      - 'gft-server/test/department-admin.test.mjs\n      - 'gft-server/test/department-operations.test.mjs''
+      - 'gft-server/src/department-admin.js'
+      - 'gft-server/src/department-operations.js'
+      - 'gft-server/test/department-admin.test.mjs'
+      - 'gft-server/test/department-operations.test.mjs'
       - 'gft-server/package.json'
       - 'gft-server/package-lock.json'
       - '.github/workflows/department-admin.yml'
@@ -12,8 +14,10 @@ on:
     branches:
       - build/full-capacity-department-operations
     paths:
-      - 'gft-server/src/department-admin.js\n      - 'gft-server/src/department-operations.js''
-      - 'gft-server/test/department-admin.test.mjs\n      - 'gft-server/test/department-operations.test.mjs''
+      - 'gft-server/src/department-admin.js'
+      - 'gft-server/src/department-operations.js'
+      - 'gft-server/test/department-admin.test.mjs'
+      - 'gft-server/test/department-operations.test.mjs'
       - 'gft-server/package.json'
       - 'gft-server/package-lock.json'
       - '.github/workflows/department-admin.yml'
