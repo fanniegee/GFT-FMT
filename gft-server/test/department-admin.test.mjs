@@ -41,7 +41,9 @@ test('Department Super Admin dashboards enforce branch-scoped access and record 
     return { status: response.status, body: await response.json().catch(() => ({})), cookie: response.headers.get('set-cookie') || '' };
   };
   const path = '/api/staff-admin/spotlight';
-  await call('GET', path + '/me'); // creates the department schema
+  await db.exec('CREATE TABLE gft_admin_accounts(admin_id TEXT PRIMARY KEY)');
+  const initialMe = await call('GET', path + '/me'); // creates the department schema
+  assert.equal(initialMe.status, 200);
   await query("INSERT INTO gft_department_staff(id,department,email,name,role,password_hash,invited_by) VALUES ('super-1','spotlight','super@example.test','Studio Super','SUPER_ADMIN','fixture:secret-password','founder-1'),('admin-1','spotlight','admin@example.test','Studio Admin','ADMIN','fixture:admin-password','super-1'),('super-2','spotlight','other-super@example.test','Second Super','SUPER_ADMIN','fixture:secret-password','founder-1')");
 
   const superLogin = await call('POST', path + '/login', { email: 'super@example.test', password: 'secret-password' });
