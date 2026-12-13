@@ -29,6 +29,7 @@ export function installSpotlightMarketing(app,{query,withTransaction,ensureProfi
         start_date DATE,
         end_date DATE,
         status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','submitted','changes_required','approved','rejected','withdrawn')),
+        execution_status TEXT NOT NULL DEFAULT 'planning',
         reviewer_id TEXT,
         reviewer_note TEXT,
         submitted_at TIMESTAMPTZ,
@@ -37,6 +38,18 @@ export function installSpotlightMarketing(app,{query,withTransaction,ensureProfi
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         CHECK(end_date IS NULL OR start_date IS NULL OR end_date >= start_date)
       );
+      ALTER TABLE spotlight_marketing_campaigns ADD COLUMN IF NOT EXISTS execution_status TEXT NOT NULL DEFAULT 'planning';
+      CREATE TABLE IF NOT EXISTS spotlight_marketing_reports (
+        report_id UUID PRIMARY KEY,
+        campaign_id UUID NOT NULL REFERENCES spotlight_marketing_campaigns(campaign_id) ON DELETE CASCADE,
+        owner_system_id TEXT NOT NULL,
+        report_date DATE NOT NULL DEFAULT CURRENT_DATE,
+        metrics JSONB NOT NULL DEFAULT '{}'::jsonb,
+        source_note TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS spotlight_marketing_reports_campaign_idx
+        ON spotlight_marketing_reports(campaign_id,report_date DESC,created_at DESC);
       CREATE INDEX IF NOT EXISTS spotlight_marketing_owner_idx
         ON spotlight_marketing_campaigns(owner_system_id,updated_at DESC);
       CREATE INDEX IF NOT EXISTS spotlight_marketing_review_idx
@@ -83,7 +96,9 @@ export function installSpotlightMarketing(app,{query,withTransaction,ensureProfi
 
   app.get('/api/spotlight/marketing/campaigns',creator(async(req,res,user)=>{
     const rows=await query(`SELECT campaign_id,profile_id,department,title,objective,audience,description,
-      channels,assets,start_date,end_date,status,reviewer_note,submitted_at,reviewed_at,created_at,updated_at
+      channels,assets,start_date,end_date,status,execution_status,reviewer_note,submitted_at,reviewed_at,created_at,updated_at,
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('reportId',r.report_id,'reportDate',r.report_date,'metrics',r.metrics,'sourceNote',r.source_note,'createdAt',r.created_at) ORDER BY r.report_date DESC,r.created_at DESC)
+        FROM spotlight_marketing_reports r WHERE r.campaign_id=spotlight_marketing_campaigns.campaign_id),'[]'::jsonb) AS reports
       FROM spotlight_marketing_campaigns WHERE owner_system_id=$1 AND department=$2
       ORDER BY updated_at DESC LIMIT 100`,[user.owner_system_id,user.department]);
     res.json({ok:true,items:rows.rows});
@@ -129,6 +144,52 @@ export function installSpotlightMarketing(app,{query,withTransaction,ensureProfi
       RETURNING campaign_id,status`,[req.params.id,user.owner_system_id,user.department]);
     if(!result.rowCount)return res.status(409).json({ok:false,error:'Only a submitted campaign can be withdrawn.'});
     res.json({ok:true,item:result.rows[0]});
+  }));
+
+  app.patch('/api/spotlight/marketing/campaigns/:id/schedule',creator(async(req,res,user)=>{
+    const executionStatus=req.body?.executionStatus;
+    const start=clean(req.body?.startDate,10),end=clean(req.body?.endDate,10);
+    if(!['scheduled','active','completed'].includes(executionStatus)||!validDate(start)||!validDate(end)||!start||!end||end<start)
+      return res.status(400).json({ok:false,error:'Choose a valid campaign stage and complete start and end dates.'});
+    const result=await withTransaction(async client=>{
+      const row=await client.query(`SELECT campaign_id,execution_status FROM spotlight_marketing_campaigns
+        WHERE campaign_id=$1 AND owner_system_id=$2 AND department=$3 AND status='approved' FOR UPDATE`,
+        [req.params.id,user.owner_system_id,user.department]);
+      if(!row.rowCount)return null;
+      const current=row.rows[0].execution_status||'planning';
+      const next={planning:'scheduled',scheduled:'active',active:'completed'}[current];
+      if(next!==executionStatus)return false;
+      const saved=await client.query(`UPDATE spotlight_marketing_campaigns SET execution_status=$2,
+        start_date=$3,end_date=$4,updated_at=NOW() WHERE campaign_id=$1 RETURNING campaign_id,execution_status,start_date,end_date`,
+        [req.params.id,executionStatus,start,end]);
+      return saved.rows[0];
+    });
+    if(result===null)return res.status(404).json({ok:false,error:'Approved campaign not found.'});
+    if(!result)return res.status(409).json({ok:false,error:'Campaign stages must progress in order: planning, scheduled, active, completed.'});
+    res.json({ok:true,item:result});
+  }));
+  app.post('/api/spotlight/marketing/campaigns/:id/reports',creator(async(req,res,user)=>{
+    const metrics=req.body?.metrics||{},keys=['reach','impressions','clicks','conversions'];
+    const cleanMetrics={};
+    for(const key of keys){
+      const value=metrics[key];
+      if(value!==''&&value!==null&&value!==undefined){
+        const n=Number(value);
+        if(!Number.isSafeInteger(n)||n<0||n>1000000000)return res.status(400).json({ok:false,error:'Enter non-negative whole-number campaign metrics.'});
+        cleanMetrics[key]=n;
+      }
+    }
+    const sourceNote=clean(req.body?.sourceNote,500),reportDate=clean(req.body?.reportDate,10)||null;
+    if(!Object.keys(cleanMetrics).length||sourceNote.length<5||!validDate(reportDate))
+      return res.status(400).json({ok:false,error:'Enter at least one metric, its source and a valid report date.'});
+    const result=await query(`INSERT INTO spotlight_marketing_reports(report_id,campaign_id,owner_system_id,report_date,metrics,source_note)
+      SELECT $1,campaign_id,$2,COALESCE($3::date,CURRENT_DATE),$4::jsonb,$5
+      FROM spotlight_marketing_campaigns WHERE campaign_id=$6 AND owner_system_id=$2 AND department=$7
+        AND status='approved' AND execution_status IN ('scheduled','active','completed')
+      RETURNING report_id,report_date,metrics,source_note,created_at`,
+      [randomUUID(),user.owner_system_id,reportDate,JSON.stringify(cleanMetrics),sourceNote,req.params.id,user.department]);
+    if(!result.rowCount)return res.status(409).json({ok:false,error:'Reports can be added only to your approved, scheduled campaigns.'});
+    res.status(201).json({ok:true,item:result.rows[0]});
   }));
 
   app.get('/api/spotlight/marketing/review',requireReviewer,async(_req,res)=>{
