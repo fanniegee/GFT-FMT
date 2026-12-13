@@ -36,7 +36,15 @@
 .room-head h3, .room-head p { margin: 0; }
 .room-head p { color: #d6e6f9; margin-top: 6px; }
 .room-content { max-width: 1180px; margin: 0 auto; padding: 18px; }
-.room-content section + section { border-top: 1px solid #d7e5f4; margin-top: 20px; padding-top: 20px; }
+.room-functions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.room-functions > section { min-width: 0; margin: 0; padding: 18px; border: 1px solid #ffffff45; border-radius: 16px; color: #fff; background: linear-gradient(145deg, #123e68, #0878e8); box-shadow: 0 10px 24px #07152a24; }
+.room-functions > section:nth-child(2) { background: linear-gradient(145deg, #8f2147, #d52258); }
+.room-functions > section:nth-child(3) { background: linear-gradient(145deg, #392968, #0878a6); }
+.room-functions > section h4 { color: #fff; font-size: 16px; }
+.room-functions > section p { color: #f0f6ff; }
+.room-functions > section .room-search label { color: #fff; }
+.room-functions > section .room-creator,
+.room-functions > section .room-thread { color: #102744; }
 .room-content h4 { margin: 0 0 8px; }
 .room-content h5 { margin: 12px 0 4px; font-size: 14px; }
 .room-content p, .room-head p, .room-content small { font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
@@ -97,4 +105,5 @@
 .room-messages li.mine { background: #e7f2ff; }
 .room-messages p { margin: 4px 0 0; }
 
-@media (max-width: 600px) { .room-head { align-items: center; padding: 14px; } .room-content { padding: 14px; } .room-head .room-button { flex: 0 0 auto; } }
+@media (max-width: 900px) { .room-functions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .room-head { align-items: center; padding: 14px; } .room-content { padding: 14px; } .room-head .room-button { flex: 0 0 auto; } .room-functions { grid-template-columns: minmax(0, 1fr); } }

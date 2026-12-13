@@ -236,24 +236,26 @@
           </div>
           <div class="room-content">
             <p role="status" aria-live="polite"></p>
-            <section aria-label="Your directory listings">
-              <h4>Your listings</h4>
-              <p>Listing shares your professional details and portfolio links with signed-in Spotlight members. You can remove a draft listing at any time. Public publication remains under Founder control.</p>
-              <div data-my-listings></div>
-            </section>
-            <section aria-label="Creator directory">
-              <h4>Creator directory</h4>
-              <form class="room-search" role="search">
-                <label>Search creators<input name="q" type="search" maxlength="120" placeholder="Name, speciality or location"></label>
-                <button type="submit" class="room-button">Search</button>
-              </form>
-              <div data-creators></div>
-            </section>
-            <section aria-label="Private collaborations">
-              <h4>Private collaborations</h4>
-              <div class="room-actions"><a class="room-button room-primary" data-studio-entrance href="/api/spotlight/studio/launch">Enter Production Studio</a><button type="button" class="room-button" data-refresh-inbox>Refresh proposals</button></div>
-              <div data-collaborations></div>
-            </section>
+            <div class="room-functions">
+              <section aria-label="Your directory listings">
+                <h4>Your listings</h4>
+                <p>Listing shares your professional details and portfolio links with signed-in Spotlight members. You can remove a draft listing at any time. Public publication remains under Founder control.</p>
+                <div data-my-listings></div>
+              </section>
+              <section aria-label="Creator directory">
+                <h4>Creator directory</h4>
+                <form class="room-search" role="search">
+                  <label>Search creators<input name="q" type="search" maxlength="120" placeholder="Name, speciality or location"></label>
+                  <button type="submit" class="room-button">Search</button>
+                </form>
+                <div data-creators></div>
+              </section>
+              <section aria-label="Private collaborations">
+                <h4>Private collaborations</h4>
+                <div class="room-actions"><a class="room-button room-primary" data-studio-entrance href="/api/spotlight/studio/launch">Enter Production Studio</a><button type="button" class="room-button" data-refresh-inbox>Refresh proposals</button></div>
+                <div data-collaborations></div>
+              </section>
+            </div>
           </div>
         </section>
       </section>
