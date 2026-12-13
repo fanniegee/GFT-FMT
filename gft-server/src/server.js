@@ -8076,7 +8076,7 @@ installSpotlightStudioBridge(app, {
   ensureWorkrooms: ensureSpotlightWorkroomSchema
 });
 
-installSpotlightPublishing(app, {
+const ensureSpotlightPublishingSchema = installSpotlightPublishing(app, {
   query,
   withTransaction,
   getMember: getAuthenticatedSpotlightMember,
@@ -8095,6 +8095,7 @@ installSpotlightMarketing(app, {
   query,
   withTransaction,
   ensureProfiles: ensureSpotlightProfileTable,
+  ensurePublishing: ensureSpotlightPublishingSchema,
   requireReviewer: requireSpotlightPublishingReviewer
 });
 
