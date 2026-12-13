@@ -13,6 +13,7 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
   function ensureSchema() {
     schema ??= (async () => {
       await ensureProfiles();
+      await query(`ALTER TABLE spotlight_profiles ADD COLUMN IF NOT EXISTS workroom_suspended BOOLEAN NOT NULL DEFAULT FALSE;`);
       await query(`
         ALTER TABLE spotlight_profiles ADD COLUMN IF NOT EXISTS workroom_listed BOOLEAN NOT NULL DEFAULT FALSE;
         CREATE INDEX IF NOT EXISTS spotlight_profiles_workroom_idx ON spotlight_profiles (department, display_name)
@@ -83,7 +84,7 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
              owner_system_id = $2 AS is_mine, (status = 'published' OR workroom_listed) AS listed, status = 'draft' AS can_change_listing
       FROM spotlight_profiles
       WHERE department = $1 AND status <> 'archived'
-        AND (status = 'published' OR workroom_listed OR owner_system_id = $2)
+        AND (owner_system_id = $2 OR (workroom_suspended = FALSE AND (status = 'published' OR workroom_listed)))
         AND (owner_system_id = $2 OR $3 = '' OR position(lower($3) IN lower(concat_ws(
           ' ', display_name, headline, biography, details->>'distinctions', details->>'location'
         ))) > 0)
