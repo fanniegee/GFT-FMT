@@ -22,8 +22,11 @@ export function installDepartmentAdmin(app, services) {
       try {
         schema ??= withTransaction(async client => {
           await client.query("CREATE TABLE IF NOT EXISTS gft_department_staff (id TEXT PRIMARY KEY, department TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL , password_hash TEXT, invite_hash TEXT UNIQUE, invite_expires TIMESTAMPTZ, invited_by TEXT NOT NULL, UNIQUE (department,email)); CREATE TABLE IF NOT EXISTS gft_department_sessions (token_hash TEXT PRIMARY KEY, staff_id TEXT NOT NULL REFERENCES gft_department_staff ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL)");
-          await client.query("ALTER TABLE gft_department_staff ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS invitation_notes TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS invitation_delivery JSONB NOT NULL DEFAULT '{}'::jsonb");
+          await client.query("ALTER TABLE gft_department_staff ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS invitation_notes TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS invitation_delivery JSONB NOT NULL DEFAULT '{}'::jsonb, ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ACTIVE', ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()");
           await client.query("ALTER TABLE gft_department_staff DROP CONSTRAINT IF EXISTS gft_department_staff_role_check");
+          await client.query("CREATE TABLE IF NOT EXISTS gft_department_audit_events (event_id TEXT PRIMARY KEY, department TEXT NOT NULL, actor_id TEXT NOT NULL, actor_email TEXT NOT NULL DEFAULT '', action TEXT NOT NULL, target_id TEXT, details JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+          await client.query("CREATE INDEX IF NOT EXISTS gft_department_audit_department_idx ON gft_department_audit_events(department, created_at DESC)");
+          await client.query("CREATE INDEX IF NOT EXISTS gft_department_staff_status_idx ON gft_department_staff(department, status, role)");
           await client.query("CREATE TABLE IF NOT EXISTS gft_admin_password_resets (admin_id TEXT PRIMARY KEY REFERENCES gft_admin_accounts(admin_id) ON DELETE CASCADE, token_hash TEXT NOT NULL UNIQUE, expires_at TIMESTAMPTZ NOT NULL)");
         }).catch(error => {
           schema = undefined;
@@ -42,7 +45,7 @@ export function installDepartmentAdmin(app, services) {
     const session = getCookie(req, cookieName);
     if (!session) return null;
     const result = await query(
-      'SELECT a.id, a.name, a.email, a.role FROM gft_department_sessions s JOIN gft_department_staff a ON a.id = s.staff_id WHERE s.token_hash = $1 AND s.expires_at > NOW() AND a.department = $2',
+      'SELECT a.id, a.name, a.email, a.role FROM gft_department_sessions s JOIN gft_department_staff a ON a.id = s.staff_id WHERE s.token_hash = $1 AND s.expires_at > NOW() AND a.department = $2 AND a.status = 'ACTIVE',
       [sha256(session), department]
     );
     return result.rows[0] || null;
@@ -62,6 +65,122 @@ export function installDepartmentAdmin(app, services) {
   route('get', '/me', async (req, res, department) => {
     const { staff, admin, canInviteSuperAdmin, canInviteAdmin } = await authority(req, department);
     return res.json({ staff, canInviteSuperAdmin, canInviteAdmin, canReviewPublishing: department === 'spotlight' && staff?.role === 'SUPER_ADMIN', founder: String(admin?.role).toUpperCase() === 'FOUNDER' });
+  });
+
+  async function dashboardActor(req, res, department) {
+    const { staff, admin } = await authority(req, department);
+    const founder = String(admin?.role).toUpperCase() === 'FOUNDER';
+    if (!founder && staff?.role !== 'SUPER_ADMIN') {
+      res.status(staff ? 403 : 401).json({ error: staff ? 'Department Super Admin access is required.' : 'Sign in with an authorised department account.' });
+      return null;
+    }
+    return { staff, admin, founder, actorId: founder ? admin.admin_id : staff.id, actorEmail: founder ? admin.email : staff.email };
+  }
+
+  async function tableExists(table) {
+    const result = await query('SELECT to_regclass($1) AS name', ['public.' + table]);
+    return Boolean(result.rows[0]?.name);
+  }
+
+  async function safeCount(table, where = '', params = []) {
+    if (!await tableExists(table)) return 0;
+    const result = await query('SELECT COUNT(*)::int AS count FROM ' + table + (where ? ' WHERE ' + where : ''), params);
+    return Number(result.rows[0]?.count || 0);
+  }
+
+  route('get', '/dashboard', async (req, res, department) => {
+    const actor = await dashboardActor(req, res, department);
+    if (!actor) return;
+    const [team, active, pendingInvitations, suspended] = await Promise.all([
+      safeCount('gft_department_staff', 'department = $1', [department]),
+      safeCount('gft_department_staff', "department = $1 AND status = 'ACTIVE' AND password_hash IS NOT NULL", [department]),
+      safeCount('gft_department_staff', 'department = $1 AND password_hash IS NULL AND invite_hash IS NOT NULL AND invite_expires > NOW()', [department]),
+      safeCount('gft_department_staff', "department = $1 AND status <> 'ACTIVE' AND password_hash IS NOT NULL", [department])
+    ]);
+    const metrics = {};
+    if (department === 'spotlight') {
+      const [profiles, submitted, approved, collaborations, listings, campaigns, distributions, events] = await Promise.all([
+        safeCount('spotlight_profiles', "status = 'published'"),
+        safeCount('spotlight_publications', "status IN ('submitted','changes_required')"),
+        safeCount('spotlight_publications', "status = 'approved'"),
+        safeCount('spotlight_collaborations', "status IN ('pending','accepted')"),
+        safeCount('spotlight_marketplace_listings', "status = 'active'"),
+        safeCount('spotlight_marketing_campaigns', "status IN ('draft','submitted','approved','scheduled','active','completed')"),
+        safeCount('spotlight_marketing_distributions', "status = 'approved'"),
+        safeCount('spotlight_marketing_analytics_events')
+      ]);
+      Object.assign(metrics, { publishedCreatorProfiles: profiles, publicationsAwaitingReview: submitted, approvedPublications: approved, activeCollaborations: collaborations, activeMarketplaceListings: listings, marketingCampaigns: campaigns, approvedDistributions: distributions, recordedChannelEvents: events });
+    } else if (department === 'library') {
+      const [readers, readingRecords, newsletterSubscribers, publishedWorks, submittedWorks] = await Promise.all([
+        safeCount('gft_library_members'),
+        safeCount('gft_library_reading'),
+        safeCount('gft_library_newsletter'),
+        safeCount('spotlight_publications', "destination = 'library' AND status = 'approved'"),
+        safeCount('spotlight_publications', "destination = 'library' AND status IN ('submitted','changes_required')")
+      ]);
+      Object.assign(metrics, { readerAccounts: readers, savedReadingRecords: readingRecords, newsletterSubscribers, publishedWorks, worksAwaitingReview: submittedWorks });
+    } else if (department === 'tv') {
+      const [approvedWorks, submittedWorks, approvedDistributions, channelEvents] = await Promise.all([
+        safeCount('spotlight_publications', "destination = 'tv' AND status = 'approved'"),
+        safeCount('spotlight_publications', "destination = 'tv' AND status IN ('submitted','changes_required')"),
+        safeCount('spotlight_marketing_distributions', "status = 'approved'"),
+        safeCount('spotlight_marketing_analytics_events')
+      ]);
+      Object.assign(metrics, { approvedTVPublications: approvedWorks, publicationsAwaitingReview: submittedWorks, approvedChannelPlacements: approvedDistributions, recordedViewingEvents: channelEvents });
+    }
+    const activity = await query('SELECT event_id, actor_email, action, target_id, details, created_at FROM gft_department_audit_events WHERE department = $1 ORDER BY created_at DESC LIMIT 12', [department]);
+    return res.json({ ok: true, department, actor: { name: actor.founder ? actor.admin.name : actor.staff.name, email: actor.actorEmail, role: actor.founder ? 'FOUNDER' : actor.staff.role }, permissions: { founder: actor.founder, manageTeam: true, inviteSuperAdmin: actor.founder }, team: { total, active, pendingInvitations, suspended }, metrics, activity: activity.rows });
+  });
+
+  route('get', '/team', async (req, res, department) => {
+    const actor = await dashboardActor(req, res, department);
+    if (!actor) return;
+    const result = await query("SELECT id, name, email, role, phone, status, invited_by, invitation_delivery, invite_expires, (password_hash IS NOT NULL) AS activated, created_at, updated_at FROM gft_department_staff WHERE department = $1 ORDER BY CASE role WHEN 'SUPER_ADMIN' THEN 0 ELSE 1 END, name", [department]);
+    return res.json({ ok: true, members: result.rows });
+  });
+
+  route('post', '/team/:id/status', async (req, res, department) => {
+    const actor = await dashboardActor(req, res, department);
+    if (!actor) return;
+    const id = String(req.params.id || '').trim();
+    const active = req.body?.active;
+    if (!id || typeof active !== 'boolean') return res.status(400).json({ error: 'Choose a valid team member and status.' });
+    const changed = await withTransaction(async client => {
+      const { rows: [target] } = await client.query('SELECT id, email, role, status FROM gft_department_staff WHERE id = $1 AND department = $2 FOR UPDATE', [id, department]);
+      if (!target) return { error: 'Team member not found.', status: 404 };
+      if (target.id === actor.actorId) return { error: 'You cannot suspend your own account.', status: 409 };
+      if (!actor.founder && target.role !== 'ADMIN') return { error: 'Department Super Admins cannot change another Super Admin account.', status: 403 };
+      if (target.status === (active ? 'ACTIVE' : 'SUSPENDED')) return { ok: true, unchanged: true };
+      await client.query('UPDATE gft_department_staff SET status = $1, updated_at = NOW() WHERE id = $2', [active ? 'ACTIVE' : 'SUSPENDED', id]);
+      if (!active) await client.query('DELETE FROM gft_department_sessions WHERE staff_id = $1', [id]);
+      await client.query('INSERT INTO gft_department_audit_events(event_id, department, actor_id, actor_email, action, target_id, details) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',
+        ['DEA-' + secret(), department, actor.actorId, actor.actorEmail, active ? 'STAFF_REACTIVATED' : 'STAFF_SUSPENDED', id, JSON.stringify({ email: target.email, role: target.role })]);
+      return { ok: true };
+    });
+    return changed.error ? res.status(changed.status).json({ error: changed.error }) : res.json(changed);
+  });
+
+  route('post', '/team/:id/revoke-invitation', async (req, res, department) => {
+    const actor = await dashboardActor(req, res, department);
+    if (!actor) return;
+    const id = String(req.params.id || '').trim();
+    const revoked = await withTransaction(async client => {
+      const { rows: [target] } = await client.query('SELECT id, email, role FROM gft_department_staff WHERE id = $1 AND department = $2 AND password_hash IS NULL AND invite_hash IS NOT NULL FOR UPDATE', [id, department]);
+      if (!target) return { error: 'Pending invitation not found.', status: 404 };
+      if (!actor.founder && target.role !== 'ADMIN') return { error: 'Only the Founder can revoke a pending Super Admin invitation.', status: 403 };
+      await client.query('DELETE FROM gft_department_staff WHERE id = $1', [id]);
+      await client.query('INSERT INTO gft_department_audit_events(event_id, department, actor_id, actor_email, action, target_id, details) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',
+        ['DEA-' + secret(), department, actor.actorId, actor.actorEmail, 'STAFF_INVITATION_REVOKED', id, JSON.stringify({ email: target.email, role: target.role })]);
+      return { ok: true };
+    });
+    return revoked.error ? res.status(revoked.status).json({ error: revoked.error }) : res.json(revoked);
+  });
+
+  route('get', '/audit', async (req, res, department) => {
+    const actor = await dashboardActor(req, res, department);
+    if (!actor) return;
+    const result = await query('SELECT event_id, actor_email, action, target_id, details, created_at FROM gft_department_audit_events WHERE department = $1 ORDER BY created_at DESC LIMIT 100', [department]);
+    return res.json({ ok: true, events: result.rows });
   });
 
   route('post', '/delegation', async (req, res, department) => {
@@ -210,7 +329,7 @@ export function installDepartmentAdmin(app, services) {
     if (department === 'trust') return res.sendStatus(404);
     const email = String(req.body?.email || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
-    const result = await query('SELECT id,password_hash FROM gft_department_staff WHERE department = $1 AND email = $2', [department, email]);
+    const result = await query("SELECT id,password_hash FROM gft_department_staff WHERE department = $1 AND email = $2 AND status = 'ACTIVE'", [department, email]);
     const admin = result.rows[0];
     if (!admin?.password_hash || !password || password.length > 200 || !await verifyPassword(password, admin.password_hash)) {
       return res.status(401).json({ error: 'Email or password is incorrect.' });
