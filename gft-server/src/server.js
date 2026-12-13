@@ -271,6 +271,18 @@ app.get(['/gpts-payments-admin.html','/gpts-founder-manual.html'], async (req,re
     next();
   }catch(error){next(error);}
 });
+app.get('/spotlight-publishing-hub.html', async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  try {
+    const member = await getAuthenticatedSpotlightMember(req);
+    if (!member) return res.redirect('/gft-spotlight-membership.html');
+    return res.sendFile('spotlight-publishing-hub.html', { root: publicRoot, dotfiles: 'deny' });
+  } catch (error) {
+    console.error('Spotlight publishing hub access:', error.code || error.name);
+    return res.status(503).type('text').send('Publishing Hub is temporarily unavailable.');
+  }
+});
+
 app.get('/spotlight-publishing-review.html', requireSpotlightPublishingReviewer, (_req, res) => {
   res.set('Cache-Control', 'private, no-store');
   return res.sendFile('spotlight-publishing-review.html', { root: publicRoot, dotfiles: 'deny' });
