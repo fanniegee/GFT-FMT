@@ -249,6 +249,7 @@ const publicFiles = [
   '/tv-super-admin.html',
   '/department-super-admin.js',
   '/department-operations.js',
+  '/department-operations.css',
   '/department-super-admin.css',
   '/spotlight-marketing-review.js',
   '/spotlight-profile-card.css',
