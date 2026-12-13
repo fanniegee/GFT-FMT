@@ -37,6 +37,7 @@ import { installSpotlightMarketing } from './spotlight-marketing.js';
 import { installLibrary } from './library-readers.js';
 import { installVirtualCardRequests } from './virtual-card-requests.js';
 import { installDepartmentAdmin } from './department-admin.js';
+import { installDepartmentOperations } from './department-operations.js';
 import { installCompanyContributions } from './company-contributions.js';
 import { installFamilyCorrections } from './family-corrections.js';
 import { installPayoutAccounting } from './payout-accounting.js';
@@ -247,6 +248,8 @@ const publicFiles = [
   '/library-super-admin.html',
   '/tv-super-admin.html',
   '/department-super-admin.js',
+  '/department-operations.js',
+  '/department-operations.css',
   '/department-super-admin.css',
   '/spotlight-marketing-review.js',
   '/spotlight-profile-card.css',
@@ -8090,13 +8093,13 @@ const ensureSpotlightPublishingSchema = installSpotlightPublishing(app, {
   upload: spotlightPublicationUpload
 });
 
-installSpotlightMarketplace(app, {
+const ensureSpotlightMarketplaceSchema = installSpotlightMarketplace(app, {
   query,
   withTransaction,
   ensureProfiles: ensureSpotlightProfileTable
 });
 
-installSpotlightMarketing(app, {
+const ensureSpotlightMarketingSchema = installSpotlightMarketing(app, {
   query,
   withTransaction,
   ensureProfiles: ensureSpotlightProfileTable,
@@ -8197,6 +8200,14 @@ installDepartmentAdmin(app, {
   deliverInvitation: createInvitationDelivery({resend}),
   query, withTransaction, getAuthenticatedAdmin, getCookie, sha256,
   createPasswordHash, verifyPassword
+});
+installDepartmentOperations(app, {
+  query, getAuthenticatedAdmin, getCookie, sha256,
+  ensureProfiles: ensureSpotlightProfileTable,
+  ensureWorkrooms: ensureSpotlightWorkroomSchema,
+  ensurePublishing: ensureSpotlightPublishingSchema,
+  ensureMarketplace: ensureSpotlightMarketplaceSchema,
+  ensureMarketing: ensureSpotlightMarketingSchema
 });
 
 // ------------------------------------------------------------
