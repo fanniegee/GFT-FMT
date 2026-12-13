@@ -33,6 +33,7 @@ import { installSpotlightStudioBridge } from './spotlight-studio-bridge.js';
 import { installSpotlightWorkrooms } from './spotlight-workrooms.js';
 import { installSpotlightPublishing } from './spotlight-publishing.js';
 import { installSpotlightMarketplace } from './spotlight-marketplace.js';
+import { installSpotlightMarketing } from './spotlight-marketing.js';
 import { installLibrary } from './library-readers.js';
 import { installVirtualCardRequests } from './virtual-card-requests.js';
 import { installDepartmentAdmin } from './department-admin.js';
@@ -242,6 +243,7 @@ const publicFiles = [
   '/register.html',
   '/script.js',
   '/staff-admin.html',
+  '/spotlight-marketing-review.js',
   '/spotlight-profile-card.css',
   '/spotlight-profile-card.js',
   '/spotlight-workrooms.css',
@@ -287,6 +289,11 @@ app.get('/spotlight-publishing-hub.html', async (req, res) => {
 app.get('/spotlight-publishing-review.html', requireSpotlightPublishingReviewer, (_req, res) => {
   res.set('Cache-Control', 'private, no-store');
   return res.sendFile('spotlight-publishing-review.html', { root: publicRoot, dotfiles: 'deny' });
+});
+
+app.get('/spotlight-marketing-review.html', requireSpotlightPublishingReviewer, (_req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  return res.sendFile('spotlight-marketing-review.html', { root: publicRoot, dotfiles: 'deny' });
 });
 
 app.get(publicFiles, (req, res) => {
@@ -8082,6 +8089,13 @@ installSpotlightMarketplace(app, {
   query,
   withTransaction,
   ensureProfiles: ensureSpotlightProfileTable
+});
+
+installSpotlightMarketing(app, {
+  query,
+  withTransaction,
+  ensureProfiles: ensureSpotlightProfileTable,
+  requireReviewer: requireSpotlightPublishingReviewer
 });
 
 app.get('/api/spotlight/profiles', async (req, res) => {
