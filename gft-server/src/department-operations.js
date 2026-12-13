@@ -258,6 +258,7 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
     const r=await query(`INSERT INTO gft_tv_programming(slot_id,channel,publication_id,starts_at,ends_at,slot_label,created_by)
       SELECT $1,$2,p.publication_id,$4,$5,$6,$7 FROM spotlight_publications p
       WHERE p.publication_id=$3 AND p.destination='tv' AND p.status='approved'
+        AND EXISTS (SELECT 1 FROM gft_tv_channel_settings c WHERE c.channel=$2 AND c.enabled=TRUE)
         AND NOT EXISTS (SELECT 1 FROM gft_tv_programming s WHERE s.channel=$2 AND s.status='scheduled' AND s.starts_at < $5 AND s.ends_at > $4)
       RETURNING slot_id,channel,publication_id,starts_at,ends_at,slot_label,status`,[randomUUID(),channel,publicationId,starts,ends,label,who.id]);
     if(!r.rowCount)return res.status(409).json({error:'The work must be approved for GFT.TV and the requested channel time must be free.'});
