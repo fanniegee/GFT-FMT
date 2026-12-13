@@ -95,7 +95,7 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
 
   route('get','', 'spotlight', async (_req,res) => {
     const [creators,collaborations,listings,enquiries,campaigns,reports,distributions] = await Promise.all([
-      query(`SELECT profile_id,display_name,department,status,workroom_listed,updated_at FROM spotlight_profiles WHERE status<>'archived' ORDER BY updated_at DESC LIMIT 100`),
+      query(`SELECT profile_id,display_name,department,status,workroom_listed,workroom_suspended,updated_at FROM spotlight_profiles WHERE status<>'archived' ORDER BY updated_at DESC LIMIT 100`),
       query(`SELECT collaboration_id,department,sender_name,recipient_name,kind,subject,status,updated_at FROM spotlight_collaborations ORDER BY updated_at DESC LIMIT 100`),
       query(`SELECT l.listing_id,l.title,l.category,l.department,l.status,l.pricing_model,l.currency,l.price_amount,l.created_at,p.display_name AS creator FROM spotlight_marketplace_listings l LEFT JOIN spotlight_profiles p ON p.profile_id=l.profile_id ORDER BY l.updated_at DESC LIMIT 100`),
       query(`SELECT e.enquiry_id,e.buyer_name,e.seller_name,e.message,e.status,e.created_at,l.title AS listing_title FROM spotlight_marketplace_enquiries e JOIN spotlight_marketplace_listings l ON l.listing_id=e.listing_id ORDER BY e.created_at DESC LIMIT 100`),
@@ -114,6 +114,14 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
     await audit(who,'spotlight','CREATOR_WORKROOM_VISIBILITY_CHANGED',req.params.id,{listed});
     res.json({ok:true,item:r.rows[0]});
   });
+  route('post','/creators/:id/moderation','spotlight',async(req,res,who)=>{
+    const suspended=req.body?.suspended;if(typeof suspended!=='boolean')return res.status(400).json({error:'Choose whether this profile should appear in Creator Workrooms.'});
+    const r=await query(`UPDATE spotlight_profiles SET workroom_suspended=$2,updated_at=NOW() WHERE profile_id=$1
+      RETURNING profile_id,display_name,workroom_suspended`,[req.params.id,suspended]);
+    if(!r.rowCount)return res.status(404).json({error:'Creator profile not found.'});
+    await audit(who,'spotlight','CREATOR_WORKROOM_MODERATION_CHANGED',req.params.id,{suspended});
+    res.json({ok:true,item:r.rows[0]});
+  });
   route('post','/collaborations/:id/close','spotlight',async(req,res,who)=>{
     if(!id.test(req.params.id))return res.sendStatus(400);
     const r=await query(`UPDATE spotlight_collaborations SET status='closed',updated_at=NOW()
@@ -130,7 +138,7 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
     res.json({ok:true,item:r.rows[0]});
   });
   route('post','/enquiries/:id/status','spotlight',async(req,res,who)=>{
-    const status=req.body?.status;if(!['new','quoted','accepted','declined','closed'].includes(status)||!id.test(req.params.id))return res.status(400).json({error:'Invalid enquiry status.'});
+    const status=req.body?.status;if(!['new','closed'].includes(status)||!id.test(req.params.id))return res.status(400).json({error:'Department oversight may only reopen or close an enquiry; buyer and seller decisions remain theirs.'});
     const r=await query(`UPDATE spotlight_marketplace_enquiries SET status=$2,updated_at=NOW() WHERE enquiry_id=$1 RETURNING enquiry_id,status`,[req.params.id,status]);
     if(!r.rowCount)return res.status(404).json({error:'Marketplace enquiry not found.'});
     await audit(who,'spotlight','MARKETPLACE_ENQUIRY_STATUS_CHANGED',req.params.id,{status});
