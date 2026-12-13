@@ -333,7 +333,7 @@
     .spotlight-main-nav a { color:#d8deea; text-decoration:none; font-size:14px; white-space:nowrap; padding:9px 0; }
     .spotlight-main-nav a:hover, .spotlight-main-nav a.is-current { color:#fff; }
     .spotlight-main-nav a.is-current { font-weight:700; border-bottom:2px solid #d22231; }
-    .spotlight-join-button { color:#fff; background:#c92332; border-radius:9px; padding:12px 20px; text-decoration:none; font-weight:700; white-space:nowrap; }
+    .spotlight-header-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}.spotlight-join-button { color:#fff; background:#c92332; border:1px solid #c92332; border-radius:9px; padding:12px 20px; text-decoration:none; font-weight:700; white-space:nowrap; }.spotlight-admin-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;border:1px solid #57d2f2;border-radius:9px;background:#0c2741;color:#eaf9ff;text-decoration:none;font-size:12px;font-weight:800;white-space:nowrap;transition:background .18s ease,border-color .18s ease}.spotlight-admin-link:hover{background:#164b9a;border-color:#d22231;color:#fff}.spotlight-admin-link:focus-visible,.spotlight-join-button:focus-visible{outline:3px solid #f6c444;outline-offset:3px}
     .spotlight-hero {
       min-height:420px; width:100%; display:grid; place-items:center; position:relative; overflow:hidden;
       color:#fff; background-color:#071a31; background-position:center; background-size:cover; background-repeat:no-repeat;
@@ -367,7 +367,7 @@
       .spotlight-brand-tagline { font-size:7px; letter-spacing:1.5px; }
       .spotlight-main-nav { overflow-x:auto; justify-content:flex-start; gap:20px; padding:0 2px 4px; }
       .spotlight-main-nav a { font-size:12px; }
-      .spotlight-join-button { padding:10px 13px; font-size:12px; }
+      .spotlight-header-actions{gap:6px}.spotlight-join-button { padding:10px 12px; font-size:11px; }.spotlight-admin-link{padding:10px 11px;font-size:11px}
       .spotlight-hero { min-height:0; padding:43px 16px 24px; }
       .spotlight-hero h1 { font-size:clamp(37px,10vw,50px); letter-spacing:-1px; }
       .spotlight-hero-copy { font-size:14px; }
@@ -453,7 +453,10 @@ body.gft-shared-footer-ready > footer.gft-old-footer {
         <a href="library.html#about">About</a>
         <a class="is-current" href="gft-spotlight-membership.html" aria-current="page">Membership</a>
       </nav>
-      <a class="spotlight-join-button" href="#membership-account">Join Now</a>
+      <div class="spotlight-header-actions" aria-label="Spotlight account access">
+        <a class="spotlight-admin-link" href="staff-admin.html?department=spotlight"><i class="fa-solid fa-user-shield" aria-hidden="true"></i> Admin sign in</a>
+        <a class="spotlight-join-button" href="#membership-account">Join Now</a>
+      </div>
     </div>
   </header>
 
