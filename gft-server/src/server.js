@@ -334,7 +334,7 @@ app.use(cors({
   }
 }));
 
-app.use(express.json({ limit: '1mb',verify:(req,_res,buffer)=>{if(req.path.startsWith('/api/gpts-payments/providers/'))req.gptsRawBody=Buffer.from(buffer);if(req.path.startsWith('/api/pitstop/payments/'))req.pitstopRawBody=Buffer.from(buffer);} }));
+app.use(express.json({ limit: '1mb',verify:(req,_res,buffer)=>{if(req.path.startsWith('/api/gpts-payments/providers/'))req.gptsRawBody=Buffer.from(buffer);if(req.path.startsWith('/api/pitstop/payments/'))req.pitstopRawBody=Buffer.from(buffer);if(req.path==='/api/spotlight/marketing/analytics/events')req.marketingAnalyticsRawBody=Buffer.from(buffer);} }));
 
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
