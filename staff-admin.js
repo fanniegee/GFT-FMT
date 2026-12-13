@@ -10,7 +10,7 @@
   const themes = {
     tv: { name: 'GFT.TV', mark: 'TV', tagline: 'Four Worlds. One Destination.', home: 'https://gft-tv.onrender.com', description: 'Welcome to GFT.TV administration. Sign in or accept your invitation to join the television team.' },
     library: { name: 'Guvaza Library', mark: '▤', tagline: 'Knowledge • Heritage • Imagination', home: 'library.html', description: 'A home for knowledge, heritage and imagination. Sign in or accept your invitation to join the Library team.' },
-    spotlight: { name: 'Spotlight Studio', mark: '✦', tagline: 'Create • Collaborate • Inspire', home: 'gft-spotlight-membership.html', description: 'Support our creative community. Sign in or accept your invitation to join the Spotlight Studio team.' }
+    spotlight: { name: 'Spotlight Studio', mark: '✦', tagline: 'Create • Collaborate • Inspire', home: 'https://gft-spotlight-studio.onrender.com/', description: 'Support our creative community. Sign in or accept your invitation to join the Spotlight Studio team.' }
   };
   const theme = themes[department];
   document.body.dataset.department = department;
