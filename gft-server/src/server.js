@@ -243,6 +243,7 @@ const publicFiles = [
   '/register.html',
   '/script.js',
   '/staff-admin.html',
+  '/spotlight-marketing-review.js',
   '/spotlight-profile-card.css',
   '/spotlight-profile-card.js',
   '/spotlight-workrooms.css',
@@ -288,6 +289,11 @@ app.get('/spotlight-publishing-hub.html', async (req, res) => {
 app.get('/spotlight-publishing-review.html', requireSpotlightPublishingReviewer, (_req, res) => {
   res.set('Cache-Control', 'private, no-store');
   return res.sendFile('spotlight-publishing-review.html', { root: publicRoot, dotfiles: 'deny' });
+});
+
+app.get('/spotlight-marketing-review.html', requireSpotlightPublishingReviewer, (_req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  return res.sendFile('spotlight-marketing-review.html', { root: publicRoot, dotfiles: 'deny' });
 });
 
 app.get(publicFiles, (req, res) => {
