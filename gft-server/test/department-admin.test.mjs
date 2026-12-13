@@ -62,6 +62,14 @@ test('Department Super Admin dashboards enforce branch-scoped access and record 
   assert.equal(team.body.members.length, 3);
   assert.equal(JSON.stringify(team.body).includes('password_hash'), false);
 
+  const invitation = await call('POST', path + '/invitations', { name: 'New Department Admin', email: 'new-admin@example.test', role: 'ADMIN' }, headers);
+  assert.equal(invitation.status, 201);
+  const invitedTeam = await call('GET', path + '/team', undefined, headers);
+  const pending = invitedTeam.body.members.find(member => member.email === 'new-admin@example.test');
+  assert.ok(pending);
+  const revoke = await call('POST', path + '/team/' + pending.id + '/revoke-invitation', {}, headers);
+  assert.equal(revoke.status, 200);
+
   const suspendAdmin = await call('POST', path + '/team/admin-1/status', { active: false }, headers);
   assert.equal(suspendAdmin.status, 200);
   const adminLogin = await call('POST', path + '/login', { email: 'admin@example.test', password: 'admin-password' });
@@ -79,6 +87,8 @@ test('Department Super Admin dashboards enforce branch-scoped access and record 
   const audit = await call('GET', path + '/audit', undefined, headers);
   assert.equal(audit.status, 200);
   assert.ok(audit.body.events.some(event => event.action === 'STAFF_SUSPENDED'));
+  assert.ok(audit.body.events.some(event => event.action === 'STAFF_INVITATION_CREATED'));
+  assert.ok(audit.body.events.some(event => event.action === 'STAFF_INVITATION_REVOKED'));
   const outsider = await call('GET', '/api/staff-admin/library/dashboard');
   assert.equal(outsider.status, 401);
 });
