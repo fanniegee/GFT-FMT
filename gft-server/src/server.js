@@ -33,6 +33,7 @@ import { installSpotlightStudioBridge } from './spotlight-studio-bridge.js';
 import { installSpotlightWorkrooms } from './spotlight-workrooms.js';
 import { installSpotlightPublishing } from './spotlight-publishing.js';
 import { installSpotlightMarketplace } from './spotlight-marketplace.js';
+import { installSpotlightMarketing } from './spotlight-marketing.js';
 import { installLibrary } from './library-readers.js';
 import { installVirtualCardRequests } from './virtual-card-requests.js';
 import { installDepartmentAdmin } from './department-admin.js';
@@ -8082,6 +8083,13 @@ installSpotlightMarketplace(app, {
   query,
   withTransaction,
   ensureProfiles: ensureSpotlightProfileTable
+});
+
+installSpotlightMarketing(app, {
+  query,
+  withTransaction,
+  ensureProfiles: ensureSpotlightProfileTable,
+  requireReviewer: requireSpotlightPublishingReviewer
 });
 
 app.get('/api/spotlight/profiles', async (req, res) => {
