@@ -49,6 +49,8 @@ test('Department Super Admin dashboards enforce branch-scoped access and record 
   const headers = { Cookie: superCookie };
   const dashboard = await call('GET', path + '/dashboard', undefined, headers);
   assert.equal(dashboard.status, 200);
+  const crossDepartment = await call('GET', '/api/staff-admin/library/dashboard', undefined, headers);
+  assert.equal(crossDepartment.status, 401);
   assert.equal(dashboard.body.team.total, 3);
   assert.equal(dashboard.body.actor.role, 'SUPER_ADMIN');
 
