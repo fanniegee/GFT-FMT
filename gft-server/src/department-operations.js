@@ -13,6 +13,30 @@ const id = /^[0-9a-f-]{36}$/i;
 const clean = (v, max = 180) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 
 export function installDepartmentOperations(app, { query, getAuthenticatedAdmin, getCookie, sha256, ensureProfiles, ensureWorkrooms, ensurePublishing, ensureMarketplace, ensureMarketing }) {
+  app.get('/api/library/public-collections', async (_req,res) => {
+    res.set('Cache-Control','public, max-age=60');
+    try {
+      await ensurePublishing();
+      await ensure();
+      const result=await query(`SELECT c.collection_id,c.title,c.description,c.slug,
+        COALESCE(jsonb_agg(jsonb_build_object(
+          'id',p.publication_id,'title',p.title,'description',p.description,'project_type',p.project_type,
+          'category',p.publication_class_label,'language',p.language,'profile',p.profile_snapshot,
+          'mediaUrl','/api/spotlight/publishing/media/'||p.publication_id
+        ) ORDER BY i.sort_order,p.published_at DESC) FILTER (WHERE p.publication_id IS NOT NULL),'[]'::jsonb) AS items
+        FROM gft_library_collections c
+        LEFT JOIN gft_library_collection_items i ON i.collection_id=c.collection_id
+        LEFT JOIN spotlight_publications p ON p.publication_id=i.publication_id AND p.destination='library' AND p.status='approved'
+        WHERE c.status='active' AND c.visibility='public'
+        GROUP BY c.collection_id HAVING COUNT(p.publication_id)>0
+        ORDER BY c.sort_order,c.title LIMIT 30`);
+      res.json({ok:true,collections:result.rows});
+    } catch (error) {
+      console.error('Public Library collections failed',error.code||error.name);
+      res.status(503).json({ok:false,error:'Library collections are temporarily unavailable.'});
+    }
+  });
+
   app.get('/api/gft-tv/public-operations', async (_req,res) => {
     res.set('Cache-Control','public, max-age=30');
     try {
