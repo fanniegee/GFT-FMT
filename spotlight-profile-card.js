@@ -10,6 +10,36 @@ const SpotlightProfileCard = (() => {
     return departmentLabels.get(department) || department || 'Author';
   }
 
+  function portfolioLabels(department, displayName, headline, distinctions) {
+    const name = (displayName || 'this creator').trim();
+    const field = String(department || '').toLowerCase();
+    const roles = Array.isArray(distinctions) ? distinctions : [];
+    const roleText = [...roles, headline || ''].join(' ').toLowerCase();
+    const has = (...terms) => terms.some(term => roleText.includes(term));
+
+    if (field === 'author') return ['Read Featured Books', `Books by ${name}`, 'fa-book-open', 'fa-feather-pointed'];
+    if (field === 'music' || field.includes('music')) {
+      if (has('composer')) return ['Listen to Featured Compositions', `Compositions by ${name}`, 'fa-music', 'fa-compact-disc'];
+      if (has('engineer', 'mixing', 'vocal producer', 'sound designer')) return ['Listen to Featured Audio', `Audio by ${name}`, 'fa-headphones', 'fa-sliders'];
+      return ['Listen to Featured Music', `Music produced by ${name}`, 'fa-music', 'fa-sliders'];
+    }
+    if (field === 'film' || field.includes('film')) {
+      if (has('comedian', 'comedy')) return ['Watch Featured Comedy', `Comedy by ${name}`, 'fa-film', 'fa-masks-theater'];
+      if (has('actor', 'performer')) return ['Watch Featured Performances', `Performances by ${name}`, 'fa-circle-play', 'fa-masks-theater'];
+      const credit = has('film editor', 'editor') ? 'edited' : has('director') ? 'directed' : has('producer') ? 'produced' : has('cinematographer') ? 'shot' : has('screenwriter', 'writer') ? 'written' : has('production designer') ? 'designed' : '';
+      return ['Watch Featured Films', credit ? `Films ${credit} by ${name}` : `Films by ${name}`, 'fa-film', 'fa-clapperboard'];
+    }
+    if (field === 'artist' || field.includes('artist')) {
+      if (has('comedian', 'comedy')) return ['Watch Featured Comedy', `Comedy by ${name}`, 'fa-masks-theater', 'fa-face-laugh'];
+      if (has('visual artist', 'illustrator')) return ['View Featured Artwork', `Artwork by ${name}`, 'fa-palette', 'fa-paintbrush'];
+      if (has('spoken-word')) return ['Listen to Featured Spoken Word', `Spoken word by ${name}`, 'fa-microphone', 'fa-feather-pointed'];
+      if (has('performer', 'actor', 'dancer')) return ['Watch Featured Performances', `Performances by ${name}`, 'fa-masks-theater', 'fa-person-running'];
+      return ['Explore Featured Art', `Creative work by ${name}`, 'fa-palette', 'fa-star'];
+    }
+    const role = (roles[0] || headline || 'Creative work').trim();
+    return ['Explore Featured Work', `${role} by ${name}`, 'fa-star', 'fa-folder-open'];
+  }
+
   function safeUrl(value) {
     try {
       const url = new URL(value);
@@ -87,7 +117,12 @@ const SpotlightProfileCard = (() => {
       find('.profile-name').textContent = displayName || 'Your Professional Name';
       find('.profile-role').textContent = departmentLabel(department) + ' · ' + (headline || 'Creative Professional');
       find('.profile-bio').textContent = [biography, profileDetails.location].filter(Boolean).join('\n\n');
-      find('.work-card strong').textContent = profileDetails.workTitle || 'Featured Creative Work';
+      const [featuredLabel, creatorLabel, featuredIcon, creatorIcon] = portfolioLabels(department, displayName, headline, profileDetails.distinctions);
+      const portfolioCards = [...element.querySelectorAll('.work-card')];
+      portfolioCards[0].querySelector('strong').textContent = featuredLabel;
+      portfolioCards[1].querySelector('strong').textContent = creatorLabel;
+      portfolioCards[0].querySelector('.work-icon').className = `fa-solid ${featuredIcon} work-icon`;
+      portfolioCards[1].querySelector('.work-icon').className = `fa-solid ${creatorIcon} work-icon`;
 
       const distinctions = profileDetails.distinctions;
       const labels = Array.isArray(distinctions) && distinctions.length ? distinctions : ['GFT Spotlight Studio'];
@@ -114,6 +149,6 @@ const SpotlightProfileCard = (() => {
     return { element, update };
   }
 
-  return { createCard, departmentLabel, safeUrl };
+  return { createCard, departmentLabel, portfolioLabels, safeUrl };
 })();
 
