@@ -50,6 +50,26 @@ export function installSpotlightMarketing(app,{query,withTransaction,ensureProfi
       );
       CREATE INDEX IF NOT EXISTS spotlight_marketing_reports_campaign_idx
         ON spotlight_marketing_reports(campaign_id,report_date DESC,created_at DESC);
+      CREATE TABLE IF NOT EXISTS spotlight_marketing_distributions (
+        distribution_id UUID PRIMARY KEY,
+        campaign_id UUID NOT NULL REFERENCES spotlight_marketing_campaigns(campaign_id) ON DELETE CASCADE,
+        publication_id UUID NOT NULL REFERENCES spotlight_publications(publication_id) ON DELETE CASCADE,
+        channel TEXT NOT NULL CHECK(channel IN ('sports_world','sports_news','world_music','world_religion','movie_world','drama_lab')),
+        status TEXT NOT NULL DEFAULT 'submitted' CHECK(status IN ('submitted','approved','changes_required','rejected','withdrawn')),
+        reviewer_id TEXT, reviewer_note TEXT, submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        reviewed_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(campaign_id,publication_id,channel)
+      );
+      CREATE INDEX IF NOT EXISTS spotlight_marketing_distribution_public_idx
+        ON spotlight_marketing_distributions(channel,status,submitted_at);
+      CREATE TABLE IF NOT EXISTS spotlight_marketing_analytics_events (
+        event_id UUID PRIMARY KEY,
+        distribution_id UUID NOT NULL REFERENCES spotlight_marketing_distributions(distribution_id) ON DELETE CASCADE,
+        event_type TEXT NOT NULL CHECK(event_type IN ('impression','play','complete','click')),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS spotlight_marketing_analytics_distribution_idx
+        ON spotlight_marketing_analytics_events(distribution_id,event_type,created_at DESC);
       CREATE INDEX IF NOT EXISTS spotlight_marketing_owner_idx
         ON spotlight_marketing_campaigns(owner_system_id,updated_at DESC);
       CREATE INDEX IF NOT EXISTS spotlight_marketing_review_idx
@@ -98,7 +118,14 @@ export function installSpotlightMarketing(app,{query,withTransaction,ensureProfi
     const rows=await query(`SELECT campaign_id,profile_id,department,title,objective,audience,description,
       channels,assets,start_date,end_date,status,execution_status,reviewer_note,submitted_at,reviewed_at,created_at,updated_at,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('reportId',r.report_id,'reportDate',r.report_date,'metrics',r.metrics,'sourceNote',r.source_note,'createdAt',r.created_at) ORDER BY r.report_date DESC,r.created_at DESC)
-        FROM spotlight_marketing_reports r WHERE r.campaign_id=spotlight_marketing_campaigns.campaign_id),'[]'::jsonb) AS reports
+        FROM spotlight_marketing_reports r WHERE r.campaign_id=spotlight_marketing_campaigns.campaign_id),'[]'::jsonb) AS reports,
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('distributionId',d.distribution_id,'publicationId',d.publication_id,'channel',d.channel,'status',d.status,'reviewerNote',d.reviewer_note,'submittedAt',d.submitted_at,'reviewedAt',d.reviewed_at) ORDER BY d.created_at DESC)
+        FROM spotlight_marketing_distributions d WHERE d.campaign_id=spotlight_marketing_campaigns.campaign_id),'[]'::jsonb) AS distributions,
+      COALESCE((SELECT jsonb_object_agg(event_type,event_count) FROM (
+        SELECT e.event_type,COUNT(*)::int AS event_count FROM spotlight_marketing_analytics_events e
+        JOIN spotlight_marketing_distributions d ON d.distribution_id=e.distribution_id
+        WHERE d.campaign_id=spotlight_marketing_campaigns.campaign_id AND d.status='approved'
+        GROUP BY e.event_type) counts),'{}'::jsonb) AS channel_analytics
       FROM spotlight_marketing_campaigns WHERE owner_system_id=$1 AND department=$2
       ORDER BY updated_at DESC LIMIT 100`,[user.owner_system_id,user.department]);
     res.json({ok:true,items:rows.rows});
@@ -191,6 +218,92 @@ export function installSpotlightMarketing(app,{query,withTransaction,ensureProfi
     if(!result.rowCount)return res.status(409).json({ok:false,error:'Reports can be added only to your approved, scheduled campaigns.'});
     res.status(201).json({ok:true,item:result.rows[0]});
   }));
+
+  // Distribution requests require both an approved campaign and an already-approved TV publication.
+  app.post('/api/spotlight/marketing/campaigns/:id/distributions',creator(async(req,res,user)=>{
+    const publicationId=clean(req.body?.publicationId,36);
+    if(!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(publicationId))
+      return res.status(400).json({ok:false,error:'Choose an approved GFT.TV publication.'});
+    const result=await query(`INSERT INTO spotlight_marketing_distributions(distribution_id,campaign_id,publication_id,channel,status)
+      SELECT $1,c.campaign_id,p.publication_id,p.tv_face,'submitted'
+      FROM spotlight_marketing_campaigns c JOIN spotlight_publications p
+        ON p.publication_id=$3 AND p.owner_system_id=c.owner_system_id
+      WHERE c.campaign_id=$2 AND c.owner_system_id=$4 AND c.department=$5
+        AND c.status='approved' AND c.channels ? 'gft_tv'
+        AND p.status='approved' AND p.destination='tv'
+        AND p.tv_face IN ('sports_world','sports_news','world_music','world_religion','movie_world','drama_lab')
+      ON CONFLICT(campaign_id,publication_id,channel) DO UPDATE SET
+        status=CASE WHEN spotlight_marketing_distributions.status IN ('rejected','changes_required','withdrawn') THEN 'submitted' ELSE spotlight_marketing_distributions.status END,
+        submitted_at=CASE WHEN spotlight_marketing_distributions.status IN ('rejected','changes_required','withdrawn') THEN NOW() ELSE spotlight_marketing_distributions.submitted_at END,
+        reviewer_note=CASE WHEN spotlight_marketing_distributions.status IN ('rejected','changes_required','withdrawn') THEN NULL ELSE spotlight_marketing_distributions.reviewer_note END,
+        updated_at=NOW()
+      RETURNING distribution_id,campaign_id,publication_id,channel,status,submitted_at`,
+      [randomUUID(),req.params.id,publicationId,user.owner_system_id,user.department]);
+    if(!result.rowCount)return res.status(409).json({ok:false,error:'The campaign must be approved and the selected publication must already be approved for GFT.TV.'});
+    if(result.rows[0].status==='approved')return res.status(409).json({ok:false,error:'This campaign placement is already approved.'});
+    res.status(201).json({ok:true,item:result.rows[0]});
+  }));
+
+  app.get('/api/spotlight/marketing/distribution/review',requireReviewer,async(_req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    try { await ensure(); const rows=await query(`SELECT d.distribution_id,d.campaign_id,d.publication_id,d.channel,d.status,d.submitted_at,
+      c.title AS campaign_title,c.description AS campaign_description,c.objective,c.assets,
+      p.title AS publication_title,p.tv_face_label,p.publication_class_label
+      FROM spotlight_marketing_distributions d JOIN spotlight_marketing_campaigns c ON c.campaign_id=d.campaign_id
+      JOIN spotlight_publications p ON p.publication_id=d.publication_id
+      WHERE d.status='submitted' AND c.status='approved' AND p.status='approved'
+      ORDER BY d.submitted_at ASC LIMIT 150`);
+      res.json({ok:true,items:rows.rows});
+    } catch(error) { console.error('Spotlight Marketing distribution review:',error.code||error.name); res.status(500).json({ok:false,error:'Unable to load distribution review queue.'}); }
+  });
+  app.post('/api/spotlight/marketing/distribution/review/:id',requireReviewer,async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    try {
+      await ensure(); const decision=req.body?.decision,note=clean(req.body?.note,2000);
+      if(!['approved','rejected','changes_required'].includes(decision)||(decision!=='approved'&&note.length<8))
+        return res.status(400).json({ok:false,error:'Choose an outcome and provide a note for rejections or requested changes.'});
+      const result=await query(`UPDATE spotlight_marketing_distributions d SET status=$2,reviewer_id=$3,reviewer_note=$4,reviewed_at=NOW(),updated_at=NOW()
+        FROM spotlight_marketing_campaigns c,spotlight_publications p
+        WHERE d.distribution_id=$1 AND d.campaign_id=c.campaign_id AND d.publication_id=p.publication_id
+          AND d.status='submitted' AND c.status='approved' AND p.status='approved' AND p.destination='tv'
+        RETURNING d.distribution_id,d.status,d.channel`,[req.params.id,decision,req.admin.admin_id,note]);
+      if(!result.rowCount)return res.status(404).json({ok:false,error:'Pending distribution request not found or its publication is no longer approved.'});
+      res.json({ok:true,item:result.rows[0]});
+    } catch(error) { console.error('Spotlight Marketing distribution decision:',error.code||error.name); res.status(500).json({ok:false,error:'Unable to record distribution decision.'}); }
+  });
+
+  app.get('/api/spotlight/marketing/distribution',async(req,res)=>{
+    res.set('Cache-Control','public, max-age=30'); const channel=clean(req.query.channel,32);
+    if(!['sports_world','sports_news','world_music','world_religion','movie_world','drama_lab'].includes(channel))
+      return res.status(400).json({ok:false,error:'Choose a valid GFT.TV channel.'});
+    try {
+      await ensure();
+      const rows=await query(`SELECT d.distribution_id,d.campaign_id,d.publication_id,d.channel,c.title,c.objective,c.description,c.assets,
+        p.title AS publication_title,p.description AS publication_description,p.tv_face_label
+        FROM spotlight_marketing_distributions d JOIN spotlight_marketing_campaigns c ON c.campaign_id=d.campaign_id
+        JOIN spotlight_publications p ON p.publication_id=d.publication_id
+        WHERE d.channel=$1 AND d.status='approved' AND c.status='approved' AND p.status='approved'
+          AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE) AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE)
+        ORDER BY d.reviewed_at DESC LIMIT 30`,[channel]);
+      res.json({ok:true,items:rows.rows});
+    } catch(error) { console.error('Spotlight Marketing distribution feed:',error.code||error.name); res.status(503).json({ok:false,error:'Campaign placements are temporarily unavailable.'}); }
+  });
+  app.post('/api/spotlight/marketing/analytics/events',async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    try {
+      await ensure(); const eventId=clean(req.body?.eventId,36),distributionId=clean(req.body?.distributionId,36),eventType=clean(req.body?.eventType,16);
+      if(!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(eventId)||
+        !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(distributionId)||
+        !['impression','play','complete','click'].includes(eventType))return res.status(400).json({ok:false,error:'Invalid analytics event.'});
+      const result=await query(`INSERT INTO spotlight_marketing_analytics_events(event_id,distribution_id,event_type)
+        SELECT $1,d.distribution_id,$3 FROM spotlight_marketing_distributions d
+        JOIN spotlight_marketing_campaigns c ON c.campaign_id=d.campaign_id
+        JOIN spotlight_publications p ON p.publication_id=d.publication_id
+        WHERE d.distribution_id=$2 AND d.status='approved' AND c.status='approved' AND p.status='approved'
+        ON CONFLICT(event_id) DO NOTHING RETURNING event_id`,[eventId,distributionId,eventType]);
+      res.status(202).json({ok:true,recorded:result.rowCount===1});
+    } catch(error) { console.error('Spotlight Marketing analytics event:',error.code||error.name); res.status(503).json({ok:false,error:'Analytics are temporarily unavailable.'}); }
+  });
 
   app.get('/api/spotlight/marketing/review',requireReviewer,async(_req,res)=>{
     res.set('Cache-Control','private, no-store');
