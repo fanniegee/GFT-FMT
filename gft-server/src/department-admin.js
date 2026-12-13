@@ -45,7 +45,7 @@ export function installDepartmentAdmin(app, services) {
     const session = getCookie(req, cookieName);
     if (!session) return null;
     const result = await query(
-      'SELECT a.id, a.name, a.email, a.role FROM gft_department_sessions s JOIN gft_department_staff a ON a.id = s.staff_id WHERE s.token_hash = $1 AND s.expires_at > NOW() AND a.department = $2 AND a.status = 'ACTIVE',
+      `SELECT a.id, a.name, a.email, a.role FROM gft_department_sessions s JOIN gft_department_staff a ON a.id = s.staff_id WHERE s.token_hash = $1 AND s.expires_at > NOW() AND a.department = $2 AND a.status = 'ACTIVE'`,
       [sha256(session), department]
     );
     return result.rows[0] || null;
@@ -129,7 +129,7 @@ export function installDepartmentAdmin(app, services) {
       Object.assign(metrics, { approvedTVPublications: approvedWorks, publicationsAwaitingReview: submittedWorks, approvedChannelPlacements: approvedDistributions, recordedViewingEvents: channelEvents });
     }
     const activity = await query('SELECT event_id, actor_email, action, target_id, details, created_at FROM gft_department_audit_events WHERE department = $1 ORDER BY created_at DESC LIMIT 12', [department]);
-    return res.json({ ok: true, department, actor: { name: actor.founder ? actor.admin.name : actor.staff.name, email: actor.actorEmail, role: actor.founder ? 'FOUNDER' : actor.staff.role }, permissions: { founder: actor.founder, manageTeam: true, inviteSuperAdmin: actor.founder }, team: { total, active, pendingInvitations, suspended }, metrics, activity: activity.rows });
+    return res.json({ ok: true, department, actor: { name: actor.founder ? actor.admin.name : actor.staff.name, email: actor.actorEmail, role: actor.founder ? 'FOUNDER' : actor.staff.role }, permissions: { founder: actor.founder, manageTeam: true, inviteSuperAdmin: actor.founder }, team: { total: team, active, pendingInvitations, suspended }, metrics, activity: activity.rows });
   });
 
   route('get', '/team', async (req, res, department) => {
