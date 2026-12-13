@@ -43,6 +43,10 @@
 
   async function refresh() {
     const { staff, canInviteSuperAdmin, canInviteAdmin, canReviewPublishing, founder } = await request('/me');
+    if (staff?.role === 'SUPER_ADMIN' && !invitation) {
+      const dashboards = { spotlight: '/spotlight-super-admin.html', library: '/library-super-admin.html', tv: '/tv-super-admin.html' };
+      if (dashboards[department]) { location.replace(dashboards[department]); return; }
+    }
     get('account').hidden = !staff || Boolean(invitation);
     get('login').hidden = Boolean(staff || invitation);
     get('accept').hidden = !invitation;
