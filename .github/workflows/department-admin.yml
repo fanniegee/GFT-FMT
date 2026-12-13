@@ -1,0 +1,35 @@
+name: Department administration tests
+
+on:
+  pull_request:
+    paths:
+      - 'gft-server/src/department-admin.js'
+      - 'gft-server/test/department-admin.test.mjs'
+      - 'gft-server/package.json'
+      - 'gft-server/package-lock.json'
+      - '.github/workflows/department-admin.yml'
+  push:
+    branches:
+      - build/department-super-admin-dashboards
+    paths:
+      - 'gft-server/src/department-admin.js'
+      - 'gft-server/test/department-admin.test.mjs'
+      - 'gft-server/package.json'
+      - 'gft-server/package-lock.json'
+      - '.github/workflows/department-admin.yml'
+
+jobs:
+  department-admin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gft-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: gft-server/package-lock.json
+      - run: npm ci
+      - run: npm run test:department-admin
