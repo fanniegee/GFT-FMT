@@ -12,11 +12,11 @@ const slug = /^[a-z0-9-]{2,80}$/;
 const id = /^[0-9a-f-]{36}$/i;
 const clean = (v, max = 180) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 
-export function installDepartmentOperations(app, { query, getAuthenticatedAdmin, getCookie, sha256 }) {
+export function installDepartmentOperations(app, { query, getAuthenticatedAdmin, getCookie, sha256, ensureProfiles, ensureWorkrooms, ensurePublishing, ensureMarketplace, ensureMarketing }) {
   const cookieName = 'gft_department_session';
   let schema;
   const ensure = () => schema ??= query(`
-    CREATE TABLE IF NOT EXISTS gft_library_collections (
+    CREATE TABLE IF NOT EXISTS gft_library_members (member_id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,name TEXT NOT NULL,password_hash TEXT NOT NULL);\n    CREATE TABLE IF NOT EXISTS gft_library_reading (member_id TEXT NOT NULL REFERENCES gft_library_members ON DELETE CASCADE,book_id TEXT NOT NULL,progress INTEGER NOT NULL DEFAULT 0 CHECK(progress BETWEEN 0 AND 100),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(member_id,book_id));\n    CREATE TABLE IF NOT EXISTS gft_library_newsletter (email TEXT PRIMARY KEY,subscribed_at TIMESTAMPTZ NOT NULL DEFAULT NOW());\n    CREATE TABLE IF NOT EXISTS gft_library_collections (
       collection_id UUID PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
       slug TEXT NOT NULL UNIQUE, visibility TEXT NOT NULL DEFAULT 'public' CHECK (visibility IN ('public','private')),
       sort_order INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','archived')),
@@ -66,7 +66,7 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
   function route(method, path, department, handler) {
     app[method]('/api/staff-admin/' + department + '/operations' + path, async (req,res) => {
       res.set('Cache-Control','private, no-store');
-      try { await ensure(); const who=await actor(req,res,department); if(!who)return; await handler(req,res,who); }
+      try { if(department==='spotlight'){ await ensureProfiles(); await ensureWorkrooms(); await ensurePublishing(); await ensureMarketplace(); await ensureMarketing(); } await ensure(); const who=await actor(req,res,department); if(!who)return; await handler(req,res,who); }
       catch (e) { console.error('Department operations failed', e.code || e.name); res.status(500).json({error:'Unable to complete this operations request.'}); }
     });
   }
@@ -134,7 +134,7 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
         GROUP BY c.collection_id ORDER BY c.sort_order,c.title`),
       query(`SELECT publication_id,title,project_type,publication_class_label,language,published_at,profile_snapshot
         FROM spotlight_publications WHERE destination='library' AND status='approved' ORDER BY published_at DESC LIMIT 200`),
-      query(`SELECT m.member_id,m.name,m.email,m.created_at,COUNT(r.book_id)::int AS saved_titles,MAX(r.updated_at) AS last_reading_activity
+      query(`SELECT m.member_id,m.name,m.email,COUNT(r.book_id)::int AS saved_titles,MAX(r.updated_at) AS last_reading_activity
         FROM gft_library_members m LEFT JOIN gft_library_reading r ON r.member_id=m.member_id
         GROUP BY m.member_id ORDER BY last_reading_activity DESC NULLS LAST LIMIT 200`),
       query(`SELECT email,subscribed_at FROM gft_library_newsletter ORDER BY subscribed_at DESC LIMIT 200`)
