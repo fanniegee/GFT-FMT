@@ -11,6 +11,9 @@
   const types = ['Project partnership', 'Paid commission', 'Feedback exchange', 'Mentoring', 'Event or production', 'Other'];
   let active;
   let resultsVersion = 0;
+  let previousBodyOverflow = '';
+  let inertState = [];
+  document.body.append(room);
 
   function node(tag, value, className) {
     const element = document.createElement(tag);
@@ -289,17 +292,34 @@
   function close() {
     if (!active) return;
     active.setAttribute('aria-expanded', 'false');
-    active.focus();
-    active = undefined;
     room.hidden = true;
+    document.body.style.overflow = previousBodyOverflow;
+    for (const [element, wasInert] of inertState) element.inert = wasInert;
+    inertState = [];
+    const returnTarget = active;
+    active = undefined;
+    returnTarget.focus();
   }
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && active) close();
+  });
 
   for (const tab of tabs) {
     tab.addEventListener('click', () => {
       if (active === tab) return close();
+      const opening = !active;
       active?.setAttribute('aria-expanded', 'false');
       active = tab;
       tab.setAttribute('aria-expanded', 'true');
+      if (opening) {
+        previousBodyOverflow = document.body.style.overflow;
+        inertState = [...document.body.children]
+          .filter(element => element !== room)
+          .map(element => [element, element.inert]);
+        for (const [element] of inertState) element.inert = true;
+        document.body.style.overflow = 'hidden';
+      }
       room.hidden = false;
       room.querySelector('[data-studio-entrance]').href = studioEntrance(tab);
       heading.textContent = labels[tab.dataset.department] + ' Workroom';
