@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../src/department-operations.js', import.meta.url), 'utf8');
+const libraryHtml = await readFile(new URL('../../library.html', import.meta.url), 'utf8');
 
 test('operational APIs are scoped to the three department Super Admins', () => {
   for (const department of ['spotlight', 'library', 'tv']) {
@@ -68,4 +69,11 @@ test('Public Library collections include only active public collections and appr
   assert.match(source, /\/api\/library\/public-collections/);
   assert.match(source, /c\.status='active' AND c\.visibility='public'/);
   assert.match(source, /p\.destination='library' AND p\.status='approved'/);
+});
+
+test('Public Library page inline scripts parse after collection integration', () => {
+  const scripts = [...libraryHtml.matchAll(/<script(?:[^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+    .map(match => match[1].trim()).filter(Boolean);
+  assert.ok(scripts.length > 0);
+  for (const script of scripts) assert.doesNotThrow(() => new Function(script));
 });
