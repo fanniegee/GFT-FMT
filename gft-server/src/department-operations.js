@@ -180,9 +180,10 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
         LEFT JOIN spotlight_marketing_campaigns c ON c.campaign_id=d.campaign_id ORDER BY d.created_at DESC LIMIT 200`),
       query(`SELECT d.channel,e.event_type,COUNT(*)::int AS total,DATE_TRUNC('day',e.created_at) AS day
         FROM spotlight_marketing_analytics_events e JOIN spotlight_marketing_distributions d ON d.distribution_id=e.distribution_id
-        GROUP BY d.channel,e.event_type,DATE_TRUNC('day',e.created_at) ORDER BY day DESC LIMIT 180`)
+        GROUP BY d.channel,e.event_type,DATE_TRUNC('day',e.created_at) ORDER BY day DESC LIMIT 180`),
+      query(`SELECT publication_id,title FROM spotlight_publications WHERE destination='tv' AND status='approved' ORDER BY published_at DESC LIMIT 200`)
     ]);
-    res.json({channels:channels.rows,programming:programming.rows,placements:placements.rows,analytics:events.rows});
+    res.json({channels:channels.rows,programming:programming.rows,placements:placements.rows,analytics:events.rows,works:works.rows});
   });
   route('patch','/channels/:channel','tv',async(req,res,who)=>{
     const channel=req.params.channel;if(!channelNames[channel])return res.status(404).json({error:'Unknown GFT.TV channel.'});
@@ -201,6 +202,7 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
     const r=await query(`INSERT INTO gft_tv_programming(slot_id,channel,publication_id,starts_at,ends_at,slot_label,created_by)
       SELECT $1,$2,p.publication_id,$4,$5,$6,$7 FROM spotlight_publications p
       WHERE p.publication_id=$3 AND p.destination='tv' AND p.status='approved'
+        AND NOT EXISTS (SELECT 1 FROM gft_tv_programming s WHERE s.channel=$2 AND s.status='scheduled' AND s.starts_at < $5 AND s.ends_at > $4)
       RETURNING slot_id,channel,publication_id,starts_at,ends_at,slot_label,status`,[randomUUID(),channel,publicationId,starts,ends,label,who.id]);
     if(!r.rowCount)return res.status(409).json({error:'The work must be approved for GFT.TV and the requested channel time must be free.'});
     await audit(who,'tv','TV_PROGRAMMING_SLOT_CREATED',r.rows[0].slot_id,{channel,publicationId});
