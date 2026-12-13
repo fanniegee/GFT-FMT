@@ -72,8 +72,8 @@ test('Public Library collections include only active public collections and appr
 });
 
 test('Public Library page inline scripts parse after collection integration', () => {
-  const scripts = [...libraryHtml.matchAll(/<script(?:[^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-    .map(match => match[1].trim()).filter(Boolean);
+  const scripts = libraryHtml.split('<script').slice(1)
+    .map(part => part.slice(part.indexOf('>') + 1, part.indexOf('</script>')).trim()).filter(Boolean);
   assert.ok(scripts.length > 0);
   for (const script of scripts) assert.doesNotThrow(() => new Function(script));
 });
