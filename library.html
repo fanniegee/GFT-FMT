@@ -274,8 +274,40 @@ function render(list){
         actions.append(preview,save);if(book.mediaUrl){const download=document.createElement('a');download.className='book-action';download.href=book.mediaUrl;download.download='';download.textContent='Download free';actions.appendChild(download);}if(book.profile){const profile=document.createElement('p');profile.className='book-author';profile.textContent='Creator profile · '+(book.profile.display_name||book.author)+(book.profile.headline?' · '+book.profile.headline:'')+(book.profile.biography?' — '+book.profile.biography:'');info.appendChild(profile);}info.append(title,author,meta,actions);card.append(cover,info);grid.appendChild(card);
     });
 }
+async function loadCollections(){
+  try{
+    const response=await fetch('/api/library/public-collections',{cache:'no-store'});
+    if(!response.ok)return;
+    const data=await response.json(),collections=data.collections||[];
+    if(!collections.length)return;
+    const style=document.createElement('style');
+    style.textContent='.library-collections{max-width:1450px;margin:0 auto 35px;padding:24px 0}.library-collections-head{margin-bottom:16px}.library-collections-head h2{margin:0 0 6px}.library-collections-head p{color:#777;margin:0}.library-collection-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}.library-collection-card{padding:18px;background:#fffaf1;border:1px solid #eadfc9;border-radius:14px}.library-collection-card h3{margin:0 0 7px;color:#392c1e}.library-collection-card p{color:#776a59;font-size:13px;line-height:1.5}.library-collection-card ul{padding-left:18px;color:#51483e;font-size:12px;line-height:1.7}.library-collection-card button{border:0;border-radius:8px;background:#29231f;color:#fff;padding:9px 13px;font-weight:700;cursor:pointer}';
+    document.head.append(style);
+    const section=document.createElement('section');section.className='library-collections';section.id='curatedCollections';
+    const head=document.createElement('div');head.className='library-collections-head';
+    const h=document.createElement('h2');h.textContent='Curated Collections';
+    const p=document.createElement('p');p.textContent='Thoughtfully grouped works selected by the Guvaza Library team.';
+    head.append(h,p);section.append(head);
+    const grid=document.createElement('div');grid.className='library-collection-grid';
+    collections.forEach(collection=>{
+      const card=document.createElement('article');card.className='library-collection-card';
+      const title=document.createElement('h3');title.textContent=collection.title;
+      const description=document.createElement('p');description.textContent=collection.description||'Explore selected works from the Library catalogue.';
+      const list=document.createElement('ul');
+      (collection.items||[]).slice(0,4).forEach(item=>{const li=document.createElement('li');li.textContent=item.title;list.append(li)});
+      const button=document.createElement('button');button.type='button';button.textContent='Explore '+(collection.items||[]).length+' works';
+      button.addEventListener('click',()=>{
+        const ids=new Set((collection.items||[]).map(item=>String(item.id)));
+        render(books.filter(book=>ids.has(String(book.id))));
+        document.getElementById('featured')?.scrollIntoView({behavior:'smooth'});
+      });
+      card.append(title,description,list,button);grid.append(card);
+    });
+    section.append(grid);document.querySelector('main.library-container')?.prepend(section);
+  }catch(error){console.warn('Library collections are temporarily unavailable.');}
+}
 async function loadPublishedWorks(){try{const response=await fetch('/api/spotlight/publishing/catalog?destination=library',{cache:'no-store'});if(!response.ok)throw Error();const data=await response.json();books=(data.items||[]).map(item=>({id:item.publication_id,title:item.title,author:item.profile?.display_name||'Spotlight Creator',category:item.project_type==='audio'?'music':'books',type:'Free',price:'Free',badge:'free',icon:item.project_type==='audio'?'music_note':'auto_stories',description:item.description,mediaUrl:item.mediaUrl,profile:item.profile}));render(books);}catch{books=[];render(books);}}
-loadPublishedWorks();
+loadPublishedWorks().then(loadCollections);
 
 const search=document.getElementById("librarySearch");
 function doSearch(){
