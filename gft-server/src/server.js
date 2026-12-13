@@ -32,6 +32,7 @@ import 'dotenv/config';
 import { installSpotlightStudioBridge } from './spotlight-studio-bridge.js';
 import { installSpotlightWorkrooms } from './spotlight-workrooms.js';
 import { installSpotlightPublishing } from './spotlight-publishing.js';
+import { installSpotlightMarketplace } from './spotlight-marketplace.js';
 import { installLibrary } from './library-readers.js';
 import { installVirtualCardRequests } from './virtual-card-requests.js';
 import { installDepartmentAdmin } from './department-admin.js';
@@ -8075,6 +8076,12 @@ installSpotlightPublishing(app, {
   ensureProfiles: ensureSpotlightProfileTable,
   requireReviewer: requireSpotlightPublishingReviewer,
   upload: spotlightPublicationUpload
+});
+
+installSpotlightMarketplace(app, {
+  query,
+  withTransaction,
+  ensureProfiles: ensureSpotlightProfileTable
 });
 
 app.get('/api/spotlight/profiles', async (req, res) => {
