@@ -19,3 +19,20 @@
 
 /* Personal identity watermark is derived only from the authenticated chat session. */
 .family-chat-page .family-chat,.family-chat-page .family-profile{background-image:var(--family-id-watermark,none);background-size:280px 150px;background-repeat:repeat}
+
+
+/* Beneficiary access card for GFT.TV on the Family Chat page. */
+.family-tv-benefits{margin:22px 0 26px;overflow:hidden;border:1px solid #d5dceb;border-top:4px solid #7650a8;border-radius:18px;background:linear-gradient(125deg,#fff 0%,#f6f1fc 58%,#edf6fc 100%);box-shadow:0 12px 30px #18314d0a}
+.family-tv-copy{padding:24px 26px}
+.family-tv-eyebrow{color:#7650a8;font-size:11px;font-weight:900;letter-spacing:2px}
+.family-tv-copy h2{margin:8px 0;color:#152536;font-size:clamp(22px,3vw,30px)}
+.family-tv-copy>p{max-width:900px;color:#53667e;line-height:1.7;margin:0 0 18px}
+.family-tv-benefit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.family-tv-benefit-grid article{padding:15px;border:1px solid #dbe3eb;border-radius:13px;background:#ffffffc9}
+.family-tv-benefit-grid strong,.family-tv-benefit-grid span{display:block}
+.family-tv-benefit-grid strong{margin-bottom:6px;color:#183b5b}
+.family-tv-benefit-grid span{color:#63748a;font-size:13px;line-height:1.55}
+.family-tv-open{display:inline-flex;align-items:center;gap:9px;padding:12px 17px;border-radius:10px;background:#173e68;color:#fff;text-decoration:none;font-weight:800}
+.family-tv-open:hover{background:#7650a8}
+.family-tv-copy .family-tv-access-note{margin:14px 0 0;color:#68788c;font-size:12px;line-height:1.55}
+@media(max-width:700px){.family-tv-copy{padding:20px}.family-tv-benefit-grid{grid-template-columns:1fr}.family-tv-benefit-grid article{padding:13px}}
