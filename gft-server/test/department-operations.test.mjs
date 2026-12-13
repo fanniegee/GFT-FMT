@@ -63,3 +63,9 @@ test('Marketplace administrator controls do not impersonate buyer or seller deci
   assert.match(source, /\['new','closed'\]/);
   assert.match(source, /buyer and seller decisions remain theirs/);
 });
+
+test('Public Library collections include only active public collections and approved Library works', () => {
+  assert.match(source, /\/api\/library\/public-collections/);
+  assert.match(source, /c\.status='active' AND c\.visibility='public'/);
+  assert.match(source, /p\.destination='library' AND p\.status='approved'/);
+});
