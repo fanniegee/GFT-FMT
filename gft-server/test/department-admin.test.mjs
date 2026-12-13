@@ -70,6 +70,11 @@ test('Department Super Admin dashboards enforce branch-scoped access and record 
   const revoke = await call('POST', path + '/team/' + pending.id + '/revoke-invitation', {}, headers);
   assert.equal(revoke.status, 200);
 
+  const adminLoginBeforeSuspension = await call('POST', path + '/login', { email: 'admin@example.test', password: 'admin-password' });
+  assert.equal(adminLoginBeforeSuspension.status, 200);
+  const adminDashboard = await call('GET', path + '/dashboard', undefined, { Cookie: adminLoginBeforeSuspension.cookie.split(';')[0] });
+  assert.equal(adminDashboard.status, 403);
+
   const suspendAdmin = await call('POST', path + '/team/admin-1/status', { active: false }, headers);
   assert.equal(suspendAdmin.status, 200);
   const adminLogin = await call('POST', path + '/login', { email: 'admin@example.test', password: 'admin-password' });
