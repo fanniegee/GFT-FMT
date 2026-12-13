@@ -14,7 +14,8 @@
     "test:pitstop": "node --test test/pitstop-store.test.mjs test/pitstop-photos.test.mjs test/pitstop-showcase.test.mjs",
     "test:office-workbench": "node --test test/office-workbench.test.mjs test/office-workbench-notices.test.mjs",
     "test:office-browser": "node --test test/office-workbench.browser.mjs",
-    "test:department-admin": "node --test test/department-admin.test.mjs"
+    "test:department-admin": "node --check src/department-admin.js && node --test test/department-admin.test.mjs && npm run test:department-operations",
+    "test:department-operations": "node --check src/department-operations.js && node --test test/department-operations.test.mjs"
   },
   "dependencies": {
     "argon2": "^0.41.1",
