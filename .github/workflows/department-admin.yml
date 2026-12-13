@@ -9,10 +9,13 @@ on:
       - 'gft-server/test/department-operations.test.mjs'
       - 'gft-server/package.json'
       - 'gft-server/package-lock.json'
+      - 'department-operations.js'
+      - 'department-operations.css'
       - '.github/workflows/department-admin.yml'
   push:
     branches:
       - build/full-capacity-department-operations
+      - main
     paths:
       - 'gft-server/src/department-admin.js'
       - 'gft-server/src/department-operations.js'
