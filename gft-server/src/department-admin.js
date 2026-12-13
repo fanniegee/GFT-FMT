@@ -128,8 +128,25 @@ export function installDepartmentAdmin(app, services) {
       ]);
       Object.assign(metrics, { approvedTVPublications: approvedWorks, publicationsAwaitingReview: submittedWorks, approvedChannelPlacements: approvedDistributions, recordedViewingEvents: channelEvents });
     }
+    let channelBreakdown = [];
+    let eventBreakdown = [];
+    if (await tableExists('spotlight_marketing_distributions')) {
+      const result = await query(`SELECT d.channel, COUNT(DISTINCT d.distribution_id)::int AS placements,
+        COUNT(e.event_id) FILTER (WHERE e.event_type = 'impression')::int AS impressions,
+        COUNT(e.event_id) FILTER (WHERE e.event_type = 'play')::int AS plays,
+        COUNT(e.event_id) FILTER (WHERE e.event_type = 'complete')::int AS completions,
+        COUNT(e.event_id) FILTER (WHERE e.event_type = 'click')::int AS clicks
+        FROM spotlight_marketing_distributions d
+        LEFT JOIN spotlight_marketing_analytics_events e ON e.distribution_id = d.distribution_id
+        WHERE d.status = 'approved' GROUP BY d.channel ORDER BY d.channel`);
+      channelBreakdown = result.rows;
+    }
+    if (await tableExists('spotlight_marketing_analytics_events')) {
+      const result = await query('SELECT event_type, COUNT(*)::int AS count FROM spotlight_marketing_analytics_events GROUP BY event_type ORDER BY event_type');
+      eventBreakdown = result.rows;
+    }
     const activity = await query('SELECT event_id, actor_email, action, target_id, details, created_at FROM gft_department_audit_events WHERE department = $1 ORDER BY created_at DESC LIMIT 12', [department]);
-    return res.json({ ok: true, department, actor: { name: actor.founder ? actor.admin.name : actor.staff.name, email: actor.actorEmail, role: actor.founder ? 'FOUNDER' : actor.staff.role }, permissions: { founder: actor.founder, manageTeam: true, inviteSuperAdmin: actor.founder }, team: { total: team, active, pendingInvitations, suspended }, metrics, activity: activity.rows });
+    return res.json({ ok: true, department, actor: { name: actor.founder ? actor.admin.name : actor.staff.name, email: actor.actorEmail, role: actor.founder ? 'FOUNDER' : actor.staff.role }, permissions: { founder: actor.founder, manageTeam: true, inviteSuperAdmin: actor.founder }, team: { total: team, active, pendingInvitations, suspended }, metrics, channelBreakdown, eventBreakdown, activity: activity.rows });
   });
 
   route('get', '/team', async (req, res, department) => {
