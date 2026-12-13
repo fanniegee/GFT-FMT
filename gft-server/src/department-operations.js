@@ -34,7 +34,7 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
   const cookieName = 'gft_department_session';
   let schema;
   const ensure = () => schema ??= query(`
-    CREATE TABLE IF NOT EXISTS gft_department_staff (id TEXT PRIMARY KEY, department TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL, password_hash TEXT, invite_hash TEXT UNIQUE, invite_expires TIMESTAMPTZ, invited_by TEXT NOT NULL, UNIQUE(department,email));\n    CREATE TABLE IF NOT EXISTS gft_department_sessions (token_hash TEXT PRIMARY KEY, staff_id TEXT NOT NULL REFERENCES gft_department_staff ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL);\n    ALTER TABLE gft_department_staff ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ACTIVE';\n    CREATE TABLE IF NOT EXISTS gft_department_audit_events (event_id TEXT PRIMARY KEY, department TEXT NOT NULL, actor_id TEXT NOT NULL, actor_email TEXT NOT NULL DEFAULT '', action TEXT NOT NULL, target_id TEXT, details JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());\n    CREATE TABLE IF NOT EXISTS gft_library_members (member_id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,name TEXT NOT NULL,password_hash TEXT NOT NULL);\n    CREATE TABLE IF NOT EXISTS gft_library_reading (member_id TEXT NOT NULL REFERENCES gft_library_members ON DELETE CASCADE,book_id TEXT NOT NULL,progress INTEGER NOT NULL DEFAULT 0 CHECK(progress BETWEEN 0 AND 100),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(member_id,book_id));\n    CREATE TABLE IF NOT EXISTS gft_library_newsletter (email TEXT PRIMARY KEY,subscribed_at TIMESTAMPTZ NOT NULL DEFAULT NOW());\n    CREATE TABLE IF NOT EXISTS gft_library_collections (
+    CREATE TABLE IF NOT EXISTS gft_department_staff (id TEXT PRIMARY KEY, department TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL, password_hash TEXT, invite_hash TEXT UNIQUE, invite_expires TIMESTAMPTZ, invited_by TEXT NOT NULL, UNIQUE(department,email));\n    CREATE TABLE IF NOT EXISTS gft_department_sessions (token_hash TEXT PRIMARY KEY, staff_id TEXT NOT NULL REFERENCES gft_department_staff ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL);\n    ALTER TABLE gft_department_staff ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ACTIVE';\n    CREATE TABLE IF NOT EXISTS gft_department_audit_events (event_id TEXT PRIMARY KEY, department TEXT NOT NULL, actor_id TEXT NOT NULL, actor_email TEXT NOT NULL DEFAULT '', action TEXT NOT NULL, target_id TEXT, details JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());\n    CREATE TABLE IF NOT EXISTS gft_library_members (member_id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,name TEXT NOT NULL,password_hash TEXT NOT NULL);\n    CREATE TABLE IF NOT EXISTS gft_library_reading (member_id TEXT NOT NULL REFERENCES gft_library_members ON DELETE CASCADE,book_id TEXT NOT NULL,progress INTEGER NOT NULL DEFAULT 0 CHECK(progress BETWEEN 0 AND 100),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(member_id,book_id));\n    CREATE TABLE IF NOT EXISTS gft_library_newsletter (email TEXT PRIMARY KEY,subscribed_at TIMESTAMPTZ NOT NULL DEFAULT NOW());\n    CREATE TABLE IF NOT EXISTS gft_library_support_cases (case_id UUID PRIMARY KEY,member_id TEXT NOT NULL REFERENCES gft_library_members(member_id) ON DELETE CASCADE,subject TEXT NOT NULL,details TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','closed')),created_by TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());\n    CREATE TABLE IF NOT EXISTS gft_library_collections (
       collection_id UUID PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
       slug TEXT NOT NULL UNIQUE, visibility TEXT NOT NULL DEFAULT 'public' CHECK (visibility IN ('public','private')),
       sort_order INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','archived')),
@@ -146,7 +146,7 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
   });
 
   route('get','', 'library', async (_req,res) => {
-    const [collections,works,readers,newsletter] = await Promise.all([
+    const [collections,works,readers,newsletter,cases,curatedItems] = await Promise.all([
       query(`SELECT c.collection_id,c.title,c.description,c.slug,c.visibility,c.sort_order,c.status,c.created_at,COUNT(i.publication_id)::int AS item_count
         FROM gft_library_collections c LEFT JOIN gft_library_collection_items i ON i.collection_id=c.collection_id
         GROUP BY c.collection_id ORDER BY c.sort_order,c.title`),
@@ -155,9 +155,14 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
       query(`SELECT m.member_id,m.name,m.email,COUNT(r.book_id)::int AS saved_titles,MAX(r.updated_at) AS last_reading_activity
         FROM gft_library_members m LEFT JOIN gft_library_reading r ON r.member_id=m.member_id
         GROUP BY m.member_id ORDER BY last_reading_activity DESC NULLS LAST LIMIT 200`),
-      query(`SELECT email,subscribed_at FROM gft_library_newsletter ORDER BY subscribed_at DESC LIMIT 200`)
+      query(`SELECT email,subscribed_at FROM gft_library_newsletter ORDER BY subscribed_at DESC LIMIT 200`),
+      query(`SELECT s.case_id,s.member_id,m.name,m.email,s.subject,s.details,s.status,s.created_at,s.updated_at
+        FROM gft_library_support_cases s JOIN gft_library_members m ON m.member_id=s.member_id ORDER BY s.updated_at DESC LIMIT 200`),
+      query(`SELECT i.collection_id,i.publication_id,c.title AS collection_title,p.title AS publication_title,i.sort_order
+        FROM gft_library_collection_items i JOIN gft_library_collections c ON c.collection_id=i.collection_id
+        JOIN spotlight_publications p ON p.publication_id=i.publication_id ORDER BY c.sort_order,i.sort_order,p.title`)
     ]);
-    res.json({collections:collections.rows,works:works.rows,readers:readers.rows,newsletter:newsletter.rows});
+    res.json({collections:collections.rows,works:works.rows,readers:readers.rows,newsletter:newsletter.rows,cases:cases.rows,curatedItems:curatedItems.rows});
   });
   route('post','/collections','library',async(req,res,who)=>{
     const title=clean(req.body?.title,120),description=clean(req.body?.description,1000),visibility=req.body?.visibility==='private'?'private':'public';
@@ -178,6 +183,30 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
     if(!r.rowCount)return res.status(409).json({error:'Collection unavailable or work is not approved for the Library.'});
     await audit(who,'library','APPROVED_WORK_ADDED_TO_COLLECTION',publicationId,{collectionId:req.params.id});
     res.status(201).json({ok:true,item:r.rows[0]});
+  });
+  route('delete','/collections/:id/items/:publicationId','library',async(req,res,who)=>{
+    if(!id.test(req.params.id)||!id.test(req.params.publicationId))return res.sendStatus(400);
+    const r=await query('DELETE FROM gft_library_collection_items WHERE collection_id=$1 AND publication_id=$2 RETURNING collection_id,publication_id',[req.params.id,req.params.publicationId]);
+    if(!r.rowCount)return res.status(404).json({error:'Collection item not found.'});
+    await audit(who,'library','APPROVED_WORK_REMOVED_FROM_COLLECTION',req.params.publicationId,{collectionId:req.params.id});
+    res.json({ok:true});
+  });
+  route('post','/readers/:id/support','library',async(req,res,who)=>{
+    const subject=clean(req.body?.subject,160),details=clean(req.body?.details,2000);
+    if(!subject||!details)return res.status(400).json({error:'Enter a support subject and details.'});
+    const r=await query(`INSERT INTO gft_library_support_cases(case_id,member_id,subject,details,created_by)
+      SELECT $1,member_id,$3,$4,$5 FROM gft_library_members WHERE member_id=$2
+      RETURNING case_id,member_id,subject,details,status,created_at`,[randomUUID(),req.params.id,subject,details,who.id]);
+    if(!r.rowCount)return res.status(404).json({error:'Reader account not found.'});
+    await audit(who,'library','READER_SUPPORT_CASE_CREATED',r.rows[0].case_id,{memberId:req.params.id});
+    res.status(201).json({ok:true,item:r.rows[0]});
+  });
+  route('post','/support/:id/status','library',async(req,res,who)=>{
+    const status=req.body?.status;if(!['open','closed'].includes(status)||!id.test(req.params.id))return res.status(400).json({error:'Choose open or closed.'});
+    const r=await query(`UPDATE gft_library_support_cases SET status=$2,updated_at=NOW() WHERE case_id=$1 RETURNING case_id,status`,[req.params.id,status]);
+    if(!r.rowCount)return res.status(404).json({error:'Reader support case not found.'});
+    await audit(who,'library','READER_SUPPORT_CASE_STATUS_CHANGED',req.params.id,{status});
+    res.json({ok:true,item:r.rows[0]});
   });
   route('post','/collections/:id/status','library',async(req,res,who)=>{
     const status=req.body?.status;if(!['active','archived'].includes(status)||!id.test(req.params.id))return res.status(400).json({error:'Choose active or archived.'});
