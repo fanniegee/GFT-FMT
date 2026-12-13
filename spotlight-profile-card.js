@@ -10,6 +10,29 @@ const SpotlightProfileCard = (() => {
     return departmentLabels.get(department) || department || 'Author';
   }
 
+  const creatorImages = {
+    books: [
+      'https://images.unsplash.com/photo-1698954634383-eba274a1b1c7?auto=format&fit=crop&w=320&h=240&q=78',
+      'https://images.unsplash.com/photo-1647288020655-6b3e2fc5916b?auto=format&fit=crop&w=320&h=240&q=78'
+    ],
+    visualArt: [
+      'https://images.unsplash.com/photo-1758521233185-22c2ef47c54e?auto=format&fit=crop&w=320&h=240&q=78',
+      'https://images.unsplash.com/photo-1758521233185-22c2ef47c54e?auto=format&fit=crop&w=320&h=240&q=78'
+    ],
+    performance: [
+      'https://images.unsplash.com/photo-1720518816836-e351848c5357?auto=format&fit=crop&w=320&h=240&q=78',
+      'https://images.unsplash.com/photo-1570641315700-2bde293e8b48?auto=format&fit=crop&w=320&h=240&q=78'
+    ],
+    studio: [
+      'https://images.unsplash.com/photo-1760926421866-4ce684285fa6?auto=format&fit=crop&w=320&h=240&q=78',
+      'https://images.unsplash.com/photo-1615458317538-72c46d9359d8?auto=format&fit=crop&w=320&h=240&q=78'
+    ],
+    film: [
+      'https://images.unsplash.com/photo-1778052404716-b39eef1f17c6?auto=format&fit=crop&w=320&h=240&q=78',
+      'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=320&h=240&q=78'
+    ]
+  };
+
   function portfolioLabels(department, displayName, headline, distinctions) {
     const name = (displayName || 'this creator').trim();
     const field = String(department || '').toLowerCase();
@@ -17,29 +40,28 @@ const SpotlightProfileCard = (() => {
     const roleText = [...roles, headline || ''].join(' ').toLowerCase();
     const has = (...terms) => terms.some(term => roleText.includes(term));
 
-    if (field === 'author') return ['Read Featured Books', `Books by ${name}`, 'fa-book-open', 'fa-feather-pointed'];
+    if (field === 'author') return ['Read Featured Books', `Books by ${name}`, creatorImages.books];
     if (field === 'music' || field.includes('music')) {
-      if (has('composer')) return ['Listen to Featured Compositions', `Compositions by ${name}`, 'fa-music', 'fa-compact-disc'];
-      if (has('engineer', 'mixing', 'vocal producer', 'sound designer')) return ['Listen to Featured Audio', `Audio by ${name}`, 'fa-headphones', 'fa-sliders'];
-      return ['Listen to Featured Music', `Music produced by ${name}`, 'fa-music', 'fa-sliders'];
+      if (has('composer')) return ['Listen to Featured Compositions', `Compositions by ${name}`, creatorImages.studio];
+      if (has('engineer', 'mixing', 'vocal producer', 'sound designer')) return ['Listen to Featured Audio', `Audio by ${name}`, creatorImages.studio];
+      return ['Listen to Featured Music', `Music produced by ${name}`, creatorImages.studio];
     }
     if (field === 'film' || field.includes('film')) {
-      if (has('comedian', 'comedy')) return ['Watch Featured Comedy', `Comedy by ${name}`, 'fa-film', 'fa-masks-theater'];
-      if (has('actor', 'performer')) return ['Watch Featured Performances', `Performances by ${name}`, 'fa-circle-play', 'fa-masks-theater'];
+      if (has('comedian', 'comedy')) return ['Watch Featured Comedy', `Comedy by ${name}`, creatorImages.performance];
+      if (has('actor', 'performer')) return ['Watch Featured Performances', `Performances by ${name}`, creatorImages.performance];
       const credit = has('film editor', 'editor') ? 'edited' : has('director') ? 'directed' : has('producer') ? 'produced' : has('cinematographer') ? 'shot' : has('screenwriter', 'writer') ? 'written' : has('production designer') ? 'designed' : '';
-      return ['Watch Featured Films', credit ? `Films ${credit} by ${name}` : `Films by ${name}`, 'fa-film', 'fa-clapperboard'];
+      return ['Watch Featured Films', credit ? `Films ${credit} by ${name}` : `Films by ${name}`, creatorImages.film];
     }
     if (field === 'artist' || field.includes('artist')) {
-      if (has('comedian', 'comedy')) return ['Watch Featured Comedy', `Comedy by ${name}`, 'fa-masks-theater', 'fa-face-laugh'];
-      if (has('visual artist', 'illustrator')) return ['View Featured Artwork', `Artwork by ${name}`, 'fa-palette', 'fa-paintbrush'];
-      if (has('spoken-word')) return ['Listen to Featured Spoken Word', `Spoken word by ${name}`, 'fa-microphone', 'fa-feather-pointed'];
-      if (has('performer', 'actor', 'dancer')) return ['Watch Featured Performances', `Performances by ${name}`, 'fa-masks-theater', 'fa-person-running'];
-      return ['Explore Featured Art', `Creative work by ${name}`, 'fa-palette', 'fa-star'];
+      if (has('comedian', 'comedy')) return ['Watch Featured Comedy', `Comedy by ${name}`, creatorImages.performance];
+      if (has('visual artist', 'illustrator')) return ['View Featured Artwork', `Artwork by ${name}`, creatorImages.visualArt];
+      if (has('spoken-word')) return ['Listen to Featured Spoken Word', `Spoken word by ${name}`, creatorImages.performance];
+      if (has('performer', 'actor', 'dancer')) return ['Watch Featured Performances', `Performances by ${name}`, creatorImages.performance];
+      return ['Explore Featured Art', `Creative work by ${name}`, creatorImages.visualArt];
     }
     const role = (roles[0] || headline || 'Creative work').trim();
-    return ['Explore Featured Work', `${role} by ${name}`, 'fa-star', 'fa-folder-open'];
+    return ['Explore Featured Work', `${role} by ${name}`, creatorImages.visualArt];
   }
-
   function safeUrl(value) {
     try {
       const url = new URL(value);
@@ -71,8 +93,8 @@ const SpotlightProfileCard = (() => {
         <div class="chips"></div>
         <div class="portfolio-head"><span>Featured portfolio</span><span style="color:#0878e8;font-size:10px">FEATURED WORK</span></div>
         <div class="portfolio">
-          <div class="work-card"><i class="fa-solid fa-star work-icon" aria-hidden="true"></i><strong></strong></div>
-          <div class="work-card"><i class="fa-solid fa-folder-open work-icon" aria-hidden="true"></i><strong>More projects</strong></div>
+          <div class="work-card"><img class="work-image" alt=""><strong></strong></div>
+          <div class="work-card"><img class="work-image" alt=""><strong></strong></div>
         </div>
       </div>
       <div class="preview-foot"></div>`;
@@ -117,12 +139,17 @@ const SpotlightProfileCard = (() => {
       find('.profile-name').textContent = displayName || 'Your Professional Name';
       find('.profile-role').textContent = departmentLabel(department) + ' · ' + (headline || 'Creative Professional');
       find('.profile-bio').textContent = [biography, profileDetails.location].filter(Boolean).join('\n\n');
-      const [featuredLabel, creatorLabel, featuredIcon, creatorIcon] = portfolioLabels(department, displayName, headline, profileDetails.distinctions);
+      const [featuredLabel, creatorLabel, images] = portfolioLabels(department, displayName, headline, profileDetails.distinctions);
       const portfolioCards = [...element.querySelectorAll('.work-card')];
       portfolioCards[0].querySelector('strong').textContent = featuredLabel;
       portfolioCards[1].querySelector('strong').textContent = creatorLabel;
-      portfolioCards[0].querySelector('.work-icon').className = `fa-solid ${featuredIcon} work-icon`;
-      portfolioCards[1].querySelector('.work-icon').className = `fa-solid ${creatorIcon} work-icon`;
+      portfolioCards.forEach((card, index) => {
+        const image = card.querySelector('.work-image');
+        image.src = images[index];
+        image.alt = '';
+        image.loading = 'lazy';
+        image.decoding = 'async';
+      });
 
       const distinctions = profileDetails.distinctions;
       const labels = Array.isArray(distinctions) && distinctions.length ? distinctions : ['GFT Spotlight Studio'];

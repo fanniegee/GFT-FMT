@@ -26,10 +26,11 @@
 .spotlight-profile-card .chip { font-size:10px;font-weight:700;background:#edf4fc;color:#23527f;border:1px solid #d9e9fa;padding:6px 9px;border-radius:999px }
 .spotlight-profile-card .portfolio-head { display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px;font:800 13px Montserrat, Arial, sans-serif }
 .spotlight-profile-card .portfolio { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px }
-.spotlight-profile-card .work-card { min-height:105px;border-radius:13px;overflow:hidden;position:relative;background:linear-gradient(145deg,#0b2341,#07152a);color:white;padding:12px;display:flex;flex-direction:column;justify-content:end }
+.spotlight-profile-card .work-card { min-height:105px;border-radius:13px;overflow:hidden;position:relative;background:linear-gradient(145deg,#0b2341,#07152a);color:white;padding:12px;display:flex;align-items:center;justify-content:center }
 .spotlight-profile-card .work-card:before { content:"";position:absolute;inset:0;background:linear-gradient(0deg,#061329e8,transparent 95%) }
-.spotlight-profile-card .work-card .work-icon, .spotlight-profile-card .work-card strong { position:relative }
-.spotlight-profile-card .work-card .work-icon { font-size:17px;color:#83c1ff;margin-bottom:15px }
+.spotlight-profile-card .work-card .work-image { position:relative;z-index:1;width:54px;height:44px;object-fit:cover;border:1px solid #ffffffbb;border-radius:8px;box-shadow:0 4px 12px #0005 }
+.spotlight-profile-card .work-card strong { position:absolute;z-index:2;left:12px;right:12px;bottom:10px;text-align:left }
+
 .spotlight-profile-card .work-card strong { font-size:11px;line-height:1.45 }
 .spotlight-profile-card .work-card:nth-child(2) { background:linear-gradient(145deg,#b92032,#172c4b) }
 .spotlight-profile-card .work-card:nth-child(3) { background:linear-gradient(145deg,#123b66,#07152a) }
