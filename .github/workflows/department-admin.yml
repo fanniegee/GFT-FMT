@@ -11,6 +11,7 @@ on:
       - 'gft-server/package-lock.json'
       - 'department-operations.js'
       - 'department-operations.css'
+      - 'library.html'
       - '.github/workflows/department-admin.yml'
   push:
     branches:
