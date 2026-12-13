@@ -22,8 +22,9 @@ function card(value,label){return '<article class="stat"><span>'+escape(label)+'
 function renderStats(){
  $('stats').innerHTML=cfg.stats.map(([key,label])=>card(dashboard.team[key],label)).join('');
  $('operations').innerHTML=cfg.metrics.map(([key,label])=>card(dashboard.metrics[key],label)).join('');
- const channels=dashboard.channelBreakdown||[];
- $('channels').innerHTML=channels.length?channels.map(ch=>'<article class="stat"><span>'+escape(({sports_world:'Guvaza Sports World',sports_news:'World Sports News',world_music:'World Music Channel',world_religion:'World Religious Channel',movie_world:'Movie World',drama_lab:'The Drama Lab'}[ch.channel]||ch.channel))+'</span><strong>'+Number(ch.plays||0).toLocaleString()+' plays</strong><small>'+Number(ch.impressions||0).toLocaleString()+' impressions · '+Number(ch.completions||0).toLocaleString()+' completions · '+Number(ch.clicks||0).toLocaleString()+' clicks · '+Number(ch.placements||0)+' approved placements</small></article>').join(''):'<div class="empty">No approved channel placements have recorded activity yet.</div>';
+ const channelEl=$('channels');
+ if(channelEl){const channels=dashboard.channelBreakdown||[];
+ channelEl.innerHTML=channels.length?channels.map(ch=>'<article class="stat"><span>'+escape(({sports_world:'Guvaza Sports World',sports_news:'World Sports News',world_music:'World Music Channel',world_religion:'World Religious Channel',movie_world:'Movie World',drama_lab:'The Drama Lab'}[ch.channel]||ch.channel))+'</span><strong>'+Number(ch.plays||0).toLocaleString()+' plays</strong><small>'+Number(ch.impressions||0).toLocaleString()+' impressions · '+Number(ch.completions||0).toLocaleString()+' completions · '+Number(ch.clicks||0).toLocaleString()+' clicks · '+Number(ch.placements||0)+' approved placements</small></article>').join(''):'<div class="empty">No approved channel placements have recorded activity yet.</div>';}
  $('quicklinks').innerHTML=cfg.links.map(([label,url])=>'<a href="'+escape(url)+'" target="'+(url.startsWith('http')?'_blank':'_self')+'" rel="noopener">'+escape(label)+' ↗</a>').join('');
 }
 function renderTeam(){
