@@ -13,6 +13,24 @@ const id = /^[0-9a-f-]{36}$/i;
 const clean = (v, max = 180) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 
 export function installDepartmentOperations(app, { query, getAuthenticatedAdmin, getCookie, sha256, ensureProfiles, ensureWorkrooms, ensurePublishing, ensureMarketplace, ensureMarketing }) {
+  app.get('/api/gft-tv/public-operations', async (_req,res) => {
+    res.set('Cache-Control','public, max-age=30');
+    try {
+      await ensurePublishing();
+      await ensure();
+      const [channels,programming] = await Promise.all([
+        query(`SELECT channel,display_name,description,enabled,featured FROM gft_tv_channel_settings ORDER BY display_name`),
+        query(`SELECT s.slot_id,s.channel,s.starts_at,s.ends_at,s.slot_label,p.title,p.publication_id
+          FROM gft_tv_programming s JOIN spotlight_publications p ON p.publication_id=s.publication_id
+          WHERE s.status='scheduled' AND s.ends_at>NOW() AND p.destination='tv' AND p.status='approved'
+          ORDER BY s.starts_at ASC LIMIT 100`)
+      ]);
+      res.json({ok:true,channels:channels.rows,programming:programming.rows});
+    } catch (error) {
+      console.error('Public GFT.TV operations config failed',error.code||error.name);
+      res.status(503).json({ok:false,error:'GFT.TV operations data is temporarily unavailable.'});
+    }
+  });
   const cookieName = 'gft_department_session';
   let schema;
   const ensure = () => schema ??= query(`
