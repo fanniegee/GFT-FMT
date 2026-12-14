@@ -50,7 +50,20 @@ function showNotice(m){notice.textContent=m;notice.classList.add('show');clearTi
 const fields=['department','displayName','headline','bio','location','website','coverUrl','portraitUrl','workTitle','workDescription'];
 const defaults={department:'Author',displayName:'Your Professional Name',headline:'Creative Professional',bio:'Welcome to my professional profile. This space will introduce my work, experience and creative journey.',location:'',website:'',coverUrl:'',portraitUrl:'',workTitle:'Featured Creative Work',workDescription:'A selection of my work and projects will be showcased here.'};
 const distinctions={
-'Author':[['Published Author','Books, articles and written works'],['Researcher','Research, studies and knowledge'],['Editor','Editing and publishing'],['Poet','Poetry and verse'],['Screenwriter','Scripts and screen stories'],['Academic Writer','Academic and educational writing']],
+'Author':[
+ ['Published Author','Published books, articles and established written works'],
+ ['Novelist','Fiction, novels and long-form storytelling'],
+ ['Non-fiction Writer','Informative, inspirational and real-world books'],
+ ['Poet','Poetry, verse and spoken-word writing'],
+ ['Screenwriter','Scripts for film, television and digital productions'],
+ ['Playwright','Scripts and plays for stage performance'],
+ ['Academic Writer','Academic, scholarly and educational writing'],
+ ['Journalist','News, features, columns and investigative writing'],
+ ['Children’s Author','Stories and educational books for children'],
+ ['Essayist','Essays, opinion and reflective writing'],
+ ['Biographer','Biographies, memoirs and life stories'],
+ ['Technical Writer','Instructional, technical and specialist documentation']
+],
 'Artist':[['Performer','Stage, spoken word and live performance'],['Visual Artist','Painting, illustration and visual arts'],['Dancer','Dance and movement'],['Spoken-Word Artist','Poetry and spoken word'],['Actor','Screen and stage acting'],['Illustrator','Illustration and visual storytelling']],
 'Music Producer':[['Composer','Original music and composition'],['Recording Engineer','Recording, mixing and sound'],['Beat Maker','Beats and instrumental production'],['Vocal Producer','Vocal production'],['Sound Designer','Sound design and audio'],['Mixing Engineer','Mixing and mastering']],
 'Film Professional':[['Director','Film direction and storytelling'],['Producer','Production planning and delivery'],['Cinematographer','Camera and visual direction'],['Film Editor','Editing and post-production'],['Screenwriter','Scripts and screen stories'],['Production Designer','Sets, props and visual worlds']]
