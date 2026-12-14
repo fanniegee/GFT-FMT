@@ -34,9 +34,13 @@ export function installSpotlightArtistProjects(app, { query, withTransaction, ge
           permissions JSONB NOT NULL DEFAULT '[]'::jsonb,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           responded_at TIMESTAMPTZ,
-          revoked_at TIMESTAMPTZ,
-          UNIQUE(project_id, artist_system_id)
+          revoked_at TIMESTAMPTZ
         );
+        ALTER TABLE spotlight_music_project_invites
+          DROP CONSTRAINT IF EXISTS spotlight_music_project_invites_project_id_artist_system_id_key;
+        CREATE UNIQUE INDEX IF NOT EXISTS spotlight_music_project_invites_open_pair_idx
+          ON spotlight_music_project_invites(project_id, artist_system_id)
+          WHERE status IN ('pending','accepted');
         CREATE INDEX IF NOT EXISTS spotlight_music_project_invites_artist_idx
           ON spotlight_music_project_invites(artist_system_id, status, created_at DESC);
         CREATE TABLE IF NOT EXISTS spotlight_music_project_messages (
@@ -133,10 +137,10 @@ export function installSpotlightArtistProjects(app, { query, withTransaction, ge
       SELECT $1, p.project_id, a.profile_id, a.owner_system_id, $3, $4::jsonb
       FROM spotlight_music_projects p
       JOIN spotlight_profiles a ON a.profile_id = $2 AND a.department = 'artist'
-        AND a.status = 'published' AND COALESCE(a.workroom_suspended, FALSE) = FALSE
+        AND (a.status = 'published' OR (a.status = 'draft' AND a.workroom_listed = TRUE)) AND COALESCE(a.workroom_suspended, FALSE) = FALSE
       WHERE p.project_id = $5 AND p.owner_system_id = $3 AND p.status = 'active'
         AND p.owner_system_id <> a.owner_system_id
-      ON CONFLICT (project_id, artist_system_id) DO NOTHING
+      ON CONFLICT (project_id, artist_system_id) WHERE status IN ('pending','accepted') DO NOTHING
       RETURNING invitation_id, project_id, artist_profile_id, status, permissions, created_at
     `, [id, artistProfileId, memberId, JSON.stringify(artistPermissions), req.params.projectId]);
     if (!result.rowCount) return res.status(409).json({ error: 'Project or listed Artist profile unavailable, self-invitations are not allowed, or this artist already has an invitation.' });
