@@ -1,0 +1,35 @@
+/* Spotlight standalone brand layer for Spotlight-specific pages in the shared admin host. */
+body.spotlight-standalone{
+ --ss-red:#D22231;--ss-navy:#171B25;--ss-blue:#164B9A;--ss-paper:#F3F5F8;
+ --navy:#171B25;--navy-2:#202b3d;--blue:#164B9A;--blue-bright:#164B9A;--red:#D22231;
+}
+body.spotlight-standalone header,body.spotlight-standalone .site-header,body.spotlight-standalone .spotlight-site-header{
+ background:linear-gradient(112deg,#171B25 0%,#202b3d 58%,#164B9A 100%)!important;
+ border-bottom:4px solid #D22231!important;color:#fff!important;
+}
+body.spotlight-standalone .brand-mark,body.spotlight-standalone .spotlight-brand-mark{
+ width:66px!important;height:66px!important;flex:0 0 66px!important;object-fit:contain!important;
+ border-radius:50%!important;background:transparent!important;border:0!important;
+ box-shadow:0 0 0 3px #164B9A45,0 0 24px #164B9A70,0 0 28px #D2223145!important;
+ filter:drop-shadow(0 3px 8px #0008);
+}
+body.spotlight-standalone .brand-title,body.spotlight-standalone .brand-name,body.spotlight-standalone .spotlight-brand-name{color:#fff!important}
+body.spotlight-standalone .brand-title span,body.spotlight-standalone .brand-name span{color:#ff9da4!important}
+body.spotlight-standalone .btn-primary,body.spotlight-standalone .btn-primary:hover,body.spotlight-standalone .primary,body.spotlight-standalone button.primary{
+ background:linear-gradient(110deg,#D22231 0%,#a71929 48%,#164B9A 100%)!important;color:#fff!important;border-color:#ff8c94!important;
+ box-shadow:0 8px 22px #d2223138!important;
+}
+body.spotlight-standalone a:hover{color:#D22231}
+body.spotlight-standalone .site-footer,body.spotlight-standalone .footer{
+ background:#171B25!important;color:#d8deea!important;border-top:4px solid #164B9A!important;
+}
+body.spotlight-standalone .copyright{background:#10141d!important;color:#aeb8c8!important}
+body.spotlight-standalone .eyebrow,body.spotlight-standalone .tag,body.spotlight-standalone .brand-tag{color:#9bbdff!important}
+body.spotlight-standalone input:focus,body.spotlight-standalone select:focus,body.spotlight-standalone textarea:focus{
+ outline:2px solid #164B9A!important;box-shadow:0 0 0 4px #164b9a30!important;
+}
+body.spotlight-standalone .panel,body.spotlight-standalone .card,body.spotlight-standalone .item{
+ border-color:#164b9a35!important;
+}
+body.spotlight-standalone .btn-danger,body.spotlight-standalone .danger{border-color:#D22231!important}
+@media(max-width:600px){body.spotlight-standalone .brand-mark,body.spotlight-standalone .spotlight-brand-mark{width:54px!important;height:54px!important;flex-basis:54px!important}}
