@@ -8000,6 +8000,7 @@ app.put('/api/spotlight/my-profiles/:profileId', async (req, res) => {
   try {
     const member = await getAuthenticatedSpotlightMember(req);
     if (!member) return res.status(401).json({ ok: false, error: 'Spotlight sign-in required' });
+    await ensureSpotlightProfileTable();
     await ensureSpotlightWorkroomSchema();
 
     const body = req.body || {};
