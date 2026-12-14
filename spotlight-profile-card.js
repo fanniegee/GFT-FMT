@@ -113,7 +113,7 @@ const SpotlightProfileCard = (() => {
       const button = find('.cover-action');
       button.hidden = false;
       button.addEventListener('click', onChangeCover);
-      footer.innerHTML = '<i class="fa-solid fa-circle-info" aria-hidden="true"></i> Preview only. Saving stores a private draft; the Founder controls publication.';
+      footer.innerHTML = '<i class="fa-solid fa-circle-info" aria-hidden="true"></i> Private preview only. This does not publish or submit your profile. Use Save Draft or Save Changes to store your work.';
     } else if (profileId) {
       const edit = document.createElement('a');
       edit.href = 'gft-spotlight-profile-editor.html?profile_id=' + encodeURIComponent(profileId);
