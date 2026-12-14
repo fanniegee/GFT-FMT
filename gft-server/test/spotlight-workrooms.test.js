@@ -18,7 +18,8 @@ test('Spotlight creators can collaborate across departments in one shared inbox'
       profile_id TEXT PRIMARY KEY, owner_system_id TEXT NOT NULL,
       department TEXT NOT NULL, display_name TEXT NOT NULL,
       headline TEXT NOT NULL DEFAULT '', biography TEXT NOT NULL DEFAULT '',
-      details JSONB NOT NULL DEFAULT '{}'::jsonb, status TEXT NOT NULL DEFAULT 'draft'
+      details JSONB NOT NULL DEFAULT '{}'::jsonb, status TEXT NOT NULL DEFAULT 'draft',
+      workroom_suspended BOOLEAN NOT NULL DEFAULT FALSE, workroom_listed BOOLEAN NOT NULL DEFAULT FALSE
     )
   `);
   installSpotlightWorkrooms(app, {
@@ -27,6 +28,13 @@ test('Spotlight creators can collaborate across departments in one shared inbox'
     getMember: async req => req.member || null,
     ensureProfiles: async () => {}
   });
+
+  await query(`
+    INSERT INTO spotlight_profiles(profile_id,owner_system_id,department,display_name,status)
+    VALUES
+      ('artist-profile','artist-account','artist','Singer One','published'),
+      ('producer-profile','producer-account','music','Producer One','published')
+  `);
 
   async function call(method, path, member, body = {}, queryParams = {}) {
     const parts = path.split('/').filter(Boolean);
