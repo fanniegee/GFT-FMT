@@ -117,7 +117,7 @@ export function installSpotlightArtistProjects(app, { query, withTransaction, ge
   app.get(base, route(async (_req, res, memberId) => {
     const result = await query(`
       SELECT p.project_id, p.title, p.brief, p.status, p.updated_at,
-        CASE WHEN p.owner_system_id = $1 THEN 'producer' ELSE 'connected_artist' END AS role,
+        CASE WHEN p.owner_system_id = $1 THEN 'producer' ELSE 'connected_artist_music_production_access' END AS role,
         CASE WHEN p.owner_system_id = $1 THEN '[]'::jsonb ELSE i.permissions END AS permissions
       FROM spotlight_music_projects p
       LEFT JOIN spotlight_music_project_invites i
