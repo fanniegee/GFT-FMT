@@ -16,7 +16,8 @@
     "test:office-browser": "node --test test/office-workbench.browser.mjs",
     "test:department-admin": "node --check src/department-admin.js && node --test test/department-admin.test.mjs && npm run test:department-operations",
     "test:department-operations": "node --check src/department-operations.js && node --check ../department-operations.js && node --test test/department-operations.test.mjs",
-    "test:spotlight-music-projects": "node --check src/spotlight-artist-projects.js && node --test test/spotlight-artist-projects.test.js"
+    "test:spotlight-music-projects": "node --check src/spotlight-artist-projects.js && node --test test/spotlight-artist-projects.test.js",
+    "test:spotlight-workrooms": "node --check src/spotlight-workrooms.js && node --check ../spotlight-workrooms.js && node --test test/spotlight-workrooms.test.js"
   },
   "dependencies": {
     "argon2": "^0.41.1",

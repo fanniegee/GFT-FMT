@@ -4,6 +4,7 @@
   const heading = room.querySelector('h3');
   const notice = room.querySelector('[role="status"]');
   const search = room.querySelector('form');
+  const departmentFilter = room.querySelector('[data-creator-department]');
   const mine = room.querySelector('[data-my-listings]');
   const directory = room.querySelector('[data-creators]');
   const inbox = room.querySelector('[data-collaborations]');
@@ -100,7 +101,8 @@
     name.append(node('strong', profile.display_name), node('small', profile.headline || 'Spotlight creator'));
     summary.append(name);
     const biography = node('p', profile.biography || 'This creator has not added a bio yet.', 'room-prose');
-    card.append(summary, biography);
+    const departmentLabel = labels[profile.department] || 'Spotlight creator';
+    card.append(summary, node('p', departmentLabel, 'room-department-tag'), biography);
 
     if (details.location) card.append(node('p', details.location));
     if (Array.isArray(details.distinctions) && details.distinctions.length) {
@@ -153,7 +155,7 @@
   async function loadDirectory(tab) {
     const version = ++resultsVersion;
     const form = new FormData(search);
-    const data = await request(tab, '/creators?q=' + encodeURIComponent(form.get('q').trim()));
+    const data = await request(tab, '/creators?q=' + encodeURIComponent(form.get('q').trim()) + '&department=' + encodeURIComponent(departmentFilter.value || tab.dataset.department));
     if (active !== tab || resultsVersion !== version) return;
     const own = data.profiles.filter(profile => profile.is_mine);
     const peers = data.profiles.filter(profile => !profile.is_mine);
@@ -246,9 +248,11 @@
       }));
     }
     if (item.status === 'accepted') {
-      const studio = node('a', 'Continue in Production Studio', 'room-button room-primary');
-      studio.href = studioEntrance(tab, item.collaboration_id);
-      actions.append(studio);
+      if (item.sender_department === 'music' || item.recipient_department === 'music') {
+        const studio = node('a', 'Continue in Production Studio', 'room-button room-primary');
+        studio.href = '/api/spotlight/studio/launch?' + new URLSearchParams({ department: 'music', collaboration: item.collaboration_id });
+        actions.append(studio);
+      }
     }
     element.append(actions);
 
@@ -325,6 +329,7 @@
       heading.textContent = labels[tab.dataset.department] + ' Workroom';
       heading.focus();
       search.reset();
+      departmentFilter.value = tab.dataset.department;
       mine.replaceChildren();
       directory.replaceChildren();
       inbox.replaceChildren();
@@ -340,5 +345,6 @@
     notice.textContent = '';
     loadInbox(tab).catch(error => showError(error, tab));
   });
+  departmentFilter.addEventListener('change', () => { if (active) loadDirectory(active).catch(error => showError(error, active)); });
   bindSubmit(search, () => loadDirectory(active));
 })();

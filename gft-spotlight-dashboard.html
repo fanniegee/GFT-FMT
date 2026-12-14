@@ -229,7 +229,7 @@
         </div>
         <section id="spotlight-workroom" class="spotlight-workroom" role="dialog" aria-modal="true" aria-labelledby="workroom-title" tabindex="-1" hidden>
           <div class="room-head">
-            <div><h3 id="workroom-title" tabindex="-1"></h3><p>Find creators in your field and work together on Spotlight.</p></div>
+            <div><h3 id="workroom-title" tabindex="-1"></h3><p>Discover creators across all Spotlight departments and collaborate together.</p></div>
             <button type="button" class="room-button" data-close-room>Close workroom</button>
           </div>
           <div class="room-content">
@@ -241,15 +241,15 @@
                 <div data-my-listings></div>
               </section>
               <section aria-label="Creator directory">
-                <h4>Creator directory</h4>
+                <h4>Spotlight Creator Directory</h4>
                 <form class="room-search" role="search">
-                  <label>Search creators<input name="q" type="search" maxlength="120" placeholder="Name, speciality or location"></label>
+                  <label>Explore department<select data-creator-department aria-label="Choose a creative department"><option value="author">Authors</option><option value="artist">Artists</option><option value="music">Music Producers</option><option value="film">Film Professionals</option></select></label><label>Search creators<input name="q" type="search" maxlength="120" placeholder="Name, speciality or location"></label>
                   <button type="submit" class="room-button">Search</button>
                 </form>
                 <div data-creators></div>
               </section>
               <section aria-label="Private collaborations">
-                <h4>Private collaborations</h4>
+                <h4>Shared Collaboration Space</h4>
                 <div class="room-actions"><a class="room-button room-primary" data-studio-entrance href="/api/spotlight/studio/launch">Enter Production Studio</a><button type="button" class="room-button" data-refresh-inbox>Refresh proposals</button></div>
                 <div data-collaborations></div>
               </section>

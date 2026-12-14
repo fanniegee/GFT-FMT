@@ -14,11 +14,10 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
     schema ??= (async () => {
       await ensureProfiles();
       await query(`ALTER TABLE spotlight_profiles ADD COLUMN IF NOT EXISTS workroom_suspended BOOLEAN NOT NULL DEFAULT FALSE;`);
-      await query(`
-        ALTER TABLE spotlight_profiles ADD COLUMN IF NOT EXISTS workroom_listed BOOLEAN NOT NULL DEFAULT FALSE;
-        CREATE INDEX IF NOT EXISTS spotlight_profiles_workroom_idx ON spotlight_profiles (department, display_name)
-          WHERE workroom_listed AND status = 'draft';
-        CREATE TABLE IF NOT EXISTS spotlight_collaborations (
+      const statements = [
+        `ALTER TABLE spotlight_profiles ADD COLUMN IF NOT EXISTS workroom_listed BOOLEAN NOT NULL DEFAULT FALSE`,
+        `CREATE INDEX IF NOT EXISTS spotlight_profiles_workroom_idx ON spotlight_profiles (department, display_name) WHERE workroom_listed AND status = 'draft'`,
+        `CREATE TABLE IF NOT EXISTS spotlight_collaborations (
           collaboration_id TEXT PRIMARY KEY,
           department TEXT NOT NULL,
           sender_id TEXT NOT NULL,
@@ -32,24 +31,33 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
             CHECK (status IN ('pending', 'accepted', 'declined', 'withdrawn', 'closed')),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           CHECK (sender_id <> recipient_id)
-        );
-        CREATE UNIQUE INDEX IF NOT EXISTS spotlight_collaborations_open_pair_idx
-          ON spotlight_collaborations (department, LEAST(sender_id, recipient_id), GREATEST(sender_id, recipient_id))
-          WHERE status IN ('pending', 'accepted');
-        CREATE INDEX IF NOT EXISTS spotlight_collaborations_sender_idx
-          ON spotlight_collaborations (sender_id, department, updated_at DESC);
-        CREATE INDEX IF NOT EXISTS spotlight_collaborations_recipient_idx
-          ON spotlight_collaborations (recipient_id, department, updated_at DESC);
-        CREATE TABLE IF NOT EXISTS spotlight_collaboration_messages (
+        )`,
+        `ALTER TABLE spotlight_collaborations ADD COLUMN IF NOT EXISTS sender_department TEXT`,
+        `ALTER TABLE spotlight_collaborations ADD COLUMN IF NOT EXISTS recipient_department TEXT`,
+        `UPDATE spotlight_collaborations SET sender_department = department WHERE sender_department IS NULL`,
+        `UPDATE spotlight_collaborations SET recipient_department = department WHERE recipient_department IS NULL`,
+        `DROP INDEX IF EXISTS spotlight_collaborations_open_pair_idx`,
+        `CREATE UNIQUE INDEX IF NOT EXISTS spotlight_collaborations_open_department_pair_idx
+          ON spotlight_collaborations (
+            LEAST(sender_id, recipient_id), GREATEST(sender_id, recipient_id),
+            LEAST(sender_department, recipient_department), GREATEST(sender_department, recipient_department)
+          )
+          WHERE status IN ('pending', 'accepted')`,
+        `CREATE INDEX IF NOT EXISTS spotlight_collaborations_sender_idx
+          ON spotlight_collaborations (sender_id, department, updated_at DESC)`,
+        `CREATE INDEX IF NOT EXISTS spotlight_collaborations_recipient_idx
+          ON spotlight_collaborations (recipient_id, department, updated_at DESC)`,
+        `CREATE TABLE IF NOT EXISTS spotlight_collaboration_messages (
           message_id BIGSERIAL PRIMARY KEY,
           collaboration_id TEXT NOT NULL REFERENCES spotlight_collaborations (collaboration_id),
           sender_id TEXT NOT NULL,
           body TEXT NOT NULL,
           sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE INDEX IF NOT EXISTS spotlight_collaboration_messages_thread_idx
-          ON spotlight_collaboration_messages (collaboration_id, message_id);
-      `);
+        )`,
+        `CREATE INDEX IF NOT EXISTS spotlight_collaboration_messages_thread_idx
+          ON spotlight_collaboration_messages (collaboration_id, message_id)`
+      ];
+      for (const statement of statements) await query(statement);
     })().catch(error => {
       schema = undefined;
       throw error;
@@ -76,21 +84,23 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
 
   app.get(base + '/:department/creators', route(async (req, res, department, memberId) => {
     const search = text(req.query.q, 120);
+    const targetDepartment = text(req.query.department, 20) || department;
+    if (!departments.has(targetDepartment)) return res.status(400).json({ error: 'Unknown creator department.' });
     const result = await query(`
-      SELECT profile_id, display_name, headline, biography,
+      SELECT profile_id, department, display_name, headline, biography,
              jsonb_build_object('portraitUrl', details->'portraitUrl', 'distinctions', details->'distinctions',
                'workTitle', details->'workTitle', 'workDescription', details->'workDescription',
                'website', details->'website', 'location', details->'location') AS details,
              owner_system_id = $2 AS is_mine, (status = 'published' OR workroom_listed) AS listed, status = 'draft' AS can_change_listing
       FROM spotlight_profiles
-      WHERE department = $1 AND status <> 'archived'
+      WHERE (department = $1 OR (owner_system_id = $2 AND department = $4)) AND status <> 'archived'
         AND (owner_system_id = $2 OR (workroom_suspended = FALSE AND (status = 'published' OR workroom_listed)))
         AND (owner_system_id = $2 OR $3 = '' OR position(lower($3) IN lower(concat_ws(
           ' ', display_name, headline, biography, details->>'distinctions', details->>'location'
         ))) > 0)
       ORDER BY (owner_system_id = $2) DESC, display_name, profile_id
       LIMIT 101
-    `, [department, memberId, search]);
+    `, [targetDepartment, memberId, search, department]);
     res.json({ profiles: result.rows.slice(0, 100), limited: result.rows.length > 100 });
   }));
 
@@ -108,13 +118,14 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
 
   app.get(base + '/:department/collaborations', route(async (req, res, department, memberId) => {
     const result = await query(`
-      SELECT collaboration_id, sender_name, recipient_name, kind, subject, proposal, status, updated_at,
-             sender_id = $2 AS outgoing
+      SELECT collaboration_id, department, sender_department, recipient_department,
+             sender_name, recipient_name, kind, subject, proposal, status, updated_at,
+             sender_id = $1 AS outgoing
       FROM spotlight_collaborations
-      WHERE department = $1 AND $2 IN (sender_id, recipient_id)
+      WHERE $1 IN (sender_id, recipient_id)
       ORDER BY (status IN ('pending', 'accepted')) DESC, updated_at DESC
       LIMIT 100
-    `, [department, memberId]);
+    `, [memberId]);
     res.json({ collaborations: result.rows });
   }));
 
@@ -129,20 +140,20 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
     }
     const result = await query(`
       INSERT INTO spotlight_collaborations
-        (collaboration_id, department, sender_id, recipient_id, sender_name, recipient_name, kind, subject, proposal)
-      SELECT $1, $2, sender.owner_system_id, recipient.owner_system_id,
+        (collaboration_id, department, sender_department, recipient_department, sender_id, recipient_id, sender_name, recipient_name, kind, subject, proposal)
+      SELECT $1, $2, sender.department, recipient.department, sender.owner_system_id, recipient.owner_system_id,
              sender.display_name, recipient.display_name, $6, $7, $8
       FROM spotlight_profiles sender CROSS JOIN spotlight_profiles recipient
       WHERE sender.profile_id = $3 AND recipient.profile_id = $4 AND sender.owner_system_id = $5
         AND sender.owner_system_id <> recipient.owner_system_id
-        AND sender.department = $2 AND recipient.department = $2
+        AND sender.department = $2 AND recipient.department IN ('author', 'artist', 'music', 'film')
         AND (sender.status = 'published' OR (sender.status = 'draft' AND sender.workroom_listed))
         AND (recipient.status = 'published' OR (recipient.status = 'draft' AND recipient.workroom_listed))
       ON CONFLICT DO NOTHING
       RETURNING collaboration_id
     `, [randomUUID(), department, sender, recipient, memberId, kind, subject, proposal]);
     if (!result.rowCount) return res.status(409).json({
-      error: 'Both profiles must be listed in this department, and only one open collaboration per pair is allowed.'
+      error: 'Both profiles must be listed in Spotlight, and only one open collaboration per pair is allowed.'
     });
     res.status(201).json(result.rows[0]);
   }));
@@ -153,14 +164,14 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
       return res.status(400).json({ error: 'Unknown collaboration action.' });
     }
     const result = await query(`
-      UPDATE spotlight_collaborations SET status = $4, updated_at = NOW()
-      WHERE department = $1 AND collaboration_id = $2 AND (
-        (status = 'pending' AND recipient_id = $3 AND $4 IN ('accepted', 'declined')) OR
-        (status = 'pending' AND sender_id = $3 AND $4 = 'withdrawn') OR
-        (status = 'accepted' AND $3 IN (sender_id, recipient_id) AND $4 = 'closed')
+      UPDATE spotlight_collaborations SET status = $3, updated_at = NOW()
+      WHERE collaboration_id = $1 AND (
+        (status = 'pending' AND recipient_id = $2 AND $3 IN ('accepted', 'declined')) OR
+        (status = 'pending' AND sender_id = $2 AND $3 = 'withdrawn') OR
+        (status = 'accepted' AND $2 IN (sender_id, recipient_id) AND $3 = 'closed')
       )
       RETURNING status
-    `, [department, req.params.id, memberId, action]);
+    `, [req.params.id, memberId, action]);
     if (!result.rowCount) return res.status(409).json({ error: 'This action is no longer available.' });
     res.json(result.rows[0]);
   }));
@@ -172,14 +183,14 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
       LEFT JOIN LATERAL (
         SELECT jsonb_agg(to_jsonb(recent) ORDER BY recent.message_id) AS items
         FROM (
-          SELECT message_id, body, sent_at, sender_id = $3 AS mine
+          SELECT message_id, body, sent_at, sender_id = $2 AS mine
           FROM spotlight_collaboration_messages
           WHERE collaboration_id = c.collaboration_id
           ORDER BY message_id DESC LIMIT 100
         ) recent
       ) messages ON true
-      WHERE c.department = $1 AND c.collaboration_id = $2 AND $3 IN (c.sender_id, c.recipient_id)
-    `, [department, req.params.id, memberId]);
+      WHERE c.collaboration_id = $1 AND $2 IN (c.sender_id, c.recipient_id)
+    `, [req.params.id, memberId]);
     if (!result.rowCount) return res.status(404).json({ error: 'Collaboration unavailable.' });
     res.json(result.rows[0]);
   }));
@@ -190,9 +201,9 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
     const saved = await withTransaction(async client => {
       const thread = await client.query(`
         UPDATE spotlight_collaborations SET updated_at = NOW()
-        WHERE department = $1 AND collaboration_id = $2 AND status = 'accepted' AND $3 IN (sender_id, recipient_id)
+        WHERE collaboration_id = $1 AND status = 'accepted' AND $2 IN (sender_id, recipient_id)
         RETURNING collaboration_id
-      `, [department, req.params.id, memberId]);
+      `, [req.params.id, memberId]);
       if (!thread.rowCount) return false;
       await client.query(`
         INSERT INTO spotlight_collaboration_messages (collaboration_id, sender_id, body)
