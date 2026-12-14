@@ -54,6 +54,9 @@ export function installSpotlightStudioBridge(app, { query, getMember, ensureProf
     `, [memberId]);
     const rooms = rows.map(row => row.department);
     if (!rooms.length) return { error: 'profile_required' };
+    // An Artist profile also grants Music Production room access for recording and collaboration.
+    // This is a room capability only; it does not create a Music Producer profile or producer authority.
+    if (rooms.includes('artist') && !rooms.includes('music')) rooms.push('music');
     if (department && !rooms.includes(department)) return { error: 'department_required' };
     let context = null;
     if (collaboration) {
