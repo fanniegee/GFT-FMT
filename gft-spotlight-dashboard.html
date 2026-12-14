@@ -182,7 +182,7 @@
       </article>
       <article class="overview-card">
         <span class="stat-icon red"><i class="fa-solid fa-layer-group"></i></span>
-        <div><div class="label">Professional profiles</div><strong id="profileDepartmentCount">Loading…</strong><div class="note">Departments with saved profiles</div></div>
+        <div><div class="label">Professional profiles</div><strong id="profileDepartmentCount">Loading…</strong><div class="note">Saved profiles across all departments</div></div>
       </article>
       <article class="overview-card">
         <span class="stat-icon dark"><i class="fa-solid fa-book-open-reader"></i></span>
@@ -341,14 +341,14 @@
  async function loadMyProfiles(){
   status.textContent='Loading your saved profiles…';grid.replaceChildren();
   try{
-   const r=await fetch('/api/spotlight/my-profiles',{credentials:'same-origin',cache:'no-store',headers:{'Cache-Control':'no-cache'}});
+   const r=await fetch('/api/spotlight/my-profiles',{credentials:'same-origin',cache:'no-store',headers:{'Cache-Control':'no-cache','Pragma':'no-cache'}});
    const d=await r.json().catch(()=>({}));
    if(r.status===401){status.textContent='Please sign in to view your private profiles.';return;}
    if(!r.ok||!d.ok)throw new Error(d.error||'Could not load your profiles');
    const profiles=Array.isArray(d.profiles)?d.profiles:[];
    const drafts=profiles.filter(p=>p.status==='draft');
    const departments=[...new Set(profiles.map(p=>p.department))];
-   const count=document.getElementById('profileDepartmentCount');if(count)count.textContent=departments.length+' department'+(departments.length===1?'':'s');
+   const count=document.getElementById('profileDepartmentCount');if(count)count.textContent=profiles.length+' profile'+(profiles.length===1?'':'s');
    document.querySelectorAll('[data-count]').forEach(el=>{const n=profiles.filter(p=>p.department===el.dataset.count).length;el.textContent=n?'('+n+' profile'+(n===1?'':'s')+')':'(no profile yet)';});
    if(!profiles.length){status.textContent='You have no saved profiles yet. Use a department card or Create another profile to get started.';return;}
    status.textContent=profiles.length+' saved profile'+(profiles.length===1?'':'s')+' · '+drafts.length+' draft'+(drafts.length===1?'':'s');
