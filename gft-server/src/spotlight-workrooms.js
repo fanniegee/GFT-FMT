@@ -14,11 +14,10 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
     schema ??= (async () => {
       await ensureProfiles();
       await query(`ALTER TABLE spotlight_profiles ADD COLUMN IF NOT EXISTS workroom_suspended BOOLEAN NOT NULL DEFAULT FALSE;`);
-      await query(`
-        ALTER TABLE spotlight_profiles ADD COLUMN IF NOT EXISTS workroom_listed BOOLEAN NOT NULL DEFAULT FALSE;
-        CREATE INDEX IF NOT EXISTS spotlight_profiles_workroom_idx ON spotlight_profiles (department, display_name)
-          WHERE workroom_listed AND status = 'draft';
-        CREATE TABLE IF NOT EXISTS spotlight_collaborations (
+      const statements = [
+        `ALTER TABLE spotlight_profiles ADD COLUMN IF NOT EXISTS workroom_listed BOOLEAN NOT NULL DEFAULT FALSE`,
+        `CREATE INDEX IF NOT EXISTS spotlight_profiles_workroom_idx ON spotlight_profiles (department, display_name) WHERE workroom_listed AND status = 'draft'`,
+        `CREATE TABLE IF NOT EXISTS spotlight_collaborations (
           collaboration_id TEXT PRIMARY KEY,
           department TEXT NOT NULL,
           sender_id TEXT NOT NULL,
@@ -32,32 +31,33 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
             CHECK (status IN ('pending', 'accepted', 'declined', 'withdrawn', 'closed')),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           CHECK (sender_id <> recipient_id)
-        );
-        ALTER TABLE spotlight_collaborations ADD COLUMN IF NOT EXISTS sender_department TEXT;
-        ALTER TABLE spotlight_collaborations ADD COLUMN IF NOT EXISTS recipient_department TEXT;
-        UPDATE spotlight_collaborations SET sender_department = department WHERE sender_department IS NULL;
-        UPDATE spotlight_collaborations SET recipient_department = department WHERE recipient_department IS NULL;
-        DROP INDEX IF EXISTS spotlight_collaborations_open_pair_idx;
-        CREATE UNIQUE INDEX spotlight_collaborations_open_pair_idx
+        )`,
+        `ALTER TABLE spotlight_collaborations ADD COLUMN IF NOT EXISTS sender_department TEXT`,
+        `ALTER TABLE spotlight_collaborations ADD COLUMN IF NOT EXISTS recipient_department TEXT`,
+        `UPDATE spotlight_collaborations SET sender_department = department WHERE sender_department IS NULL`,
+        `UPDATE spotlight_collaborations SET recipient_department = department WHERE recipient_department IS NULL`,
+        `DROP INDEX IF EXISTS spotlight_collaborations_open_pair_idx`,
+        `CREATE UNIQUE INDEX spotlight_collaborations_open_pair_idx
           ON spotlight_collaborations (
             LEAST(sender_id, recipient_id), GREATEST(sender_id, recipient_id),
             LEAST(sender_department, recipient_department), GREATEST(sender_department, recipient_department)
           )
-          WHERE status IN ('pending', 'accepted');
-        CREATE INDEX IF NOT EXISTS spotlight_collaborations_sender_idx
-          ON spotlight_collaborations (sender_id, department, updated_at DESC);
-        CREATE INDEX IF NOT EXISTS spotlight_collaborations_recipient_idx
-          ON spotlight_collaborations (recipient_id, department, updated_at DESC);
-        CREATE TABLE IF NOT EXISTS spotlight_collaboration_messages (
+          WHERE status IN ('pending', 'accepted')`,
+        `CREATE INDEX IF NOT EXISTS spotlight_collaborations_sender_idx
+          ON spotlight_collaborations (sender_id, department, updated_at DESC)`,
+        `CREATE INDEX IF NOT EXISTS spotlight_collaborations_recipient_idx
+          ON spotlight_collaborations (recipient_id, department, updated_at DESC)`,
+        `CREATE TABLE IF NOT EXISTS spotlight_collaboration_messages (
           message_id BIGSERIAL PRIMARY KEY,
           collaboration_id TEXT NOT NULL REFERENCES spotlight_collaborations (collaboration_id),
           sender_id TEXT NOT NULL,
           body TEXT NOT NULL,
           sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE INDEX IF NOT EXISTS spotlight_collaboration_messages_thread_idx
-          ON spotlight_collaboration_messages (collaboration_id, message_id);
-      `);
+        )`,
+        `CREATE INDEX IF NOT EXISTS spotlight_collaboration_messages_thread_idx
+          ON spotlight_collaboration_messages (collaboration_id, message_id)`
+      ];
+      for (const statement of statements) await query(statement);
     })().catch(error => {
       schema = undefined;
       throw error;
