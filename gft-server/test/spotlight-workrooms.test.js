@@ -22,6 +22,22 @@ test('Spotlight creators can collaborate across departments in one shared inbox'
       workroom_suspended BOOLEAN NOT NULL DEFAULT FALSE, workroom_listed BOOLEAN NOT NULL DEFAULT FALSE
     )
   `);
+  await query(`
+    CREATE TABLE spotlight_collaborations (
+      collaboration_id TEXT PRIMARY KEY, department TEXT NOT NULL,
+      sender_id TEXT NOT NULL, recipient_id TEXT NOT NULL,
+      sender_name TEXT NOT NULL, recipient_name TEXT NOT NULL,
+      kind TEXT NOT NULL, subject TEXT NOT NULL, proposal TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CHECK (sender_id <> recipient_id)
+    )
+  `);
+  await query(`
+    CREATE UNIQUE INDEX spotlight_collaborations_open_pair_idx
+      ON spotlight_collaborations (department, LEAST(sender_id, recipient_id), GREATEST(sender_id, recipient_id))
+      WHERE status IN ('pending', 'accepted')
+  `);
   installSpotlightWorkrooms(app, {
     query,
     withTransaction: async callback => callback({ query }),
@@ -53,6 +69,8 @@ test('Spotlight creators can collaborate across departments in one shared inbox'
 
   const directory = await call('GET','/api/spotlight/workrooms/artist/creators','artist-account',{}, { department:'music' });
   assert.equal(directory.code,200);
+  const migrated = await query(\`SELECT column_name FROM information_schema.columns WHERE table_name = 'spotlight_collaborations' AND column_name IN ('sender_department','recipient_department')\`);
+  assert.equal(migrated.rows.length,2);
   assert.ok(directory.data.profiles.some(profile => profile.profile_id === 'artist-profile'));
   assert.ok(directory.data.profiles.some(profile => profile.profile_id === 'producer-profile'));
 
