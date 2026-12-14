@@ -228,6 +228,7 @@ const publicFiles = [
   '/gft-library-login.html',
   '/gft-library-member-dashboard.html',
   '/gft-spotlight-dashboard.html',
+  '/spotlight-music-projects.html',
   '/gft-spotlight-membership.html',
   '/gft-spotlight-profile-editor.html',
   '/guvazaMainTree.js',
