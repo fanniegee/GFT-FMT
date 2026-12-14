@@ -252,6 +252,7 @@ const publicFiles = [
   '/department-operations.css',
   '/department-super-admin.css',
   '/spotlight-marketing-review.js',
+  '/spotlight-independent-brand.css',
   '/spotlight-profile-card.css',
   '/spotlight-profile-card.js',
   '/spotlight-workrooms.css',
