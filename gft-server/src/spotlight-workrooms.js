@@ -39,7 +39,10 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
         UPDATE spotlight_collaborations SET recipient_department = department WHERE recipient_department IS NULL;
         DROP INDEX IF EXISTS spotlight_collaborations_open_pair_idx;
         CREATE UNIQUE INDEX spotlight_collaborations_open_pair_idx
-          ON spotlight_collaborations (LEAST(sender_id, recipient_id), GREATEST(sender_id, recipient_id))
+          ON spotlight_collaborations (
+            LEAST(sender_id, recipient_id), GREATEST(sender_id, recipient_id),
+            LEAST(sender_department, recipient_department), GREATEST(sender_department, recipient_department)
+          )
           WHERE status IN ('pending', 'accepted');
         CREATE INDEX IF NOT EXISTS spotlight_collaborations_sender_idx
           ON spotlight_collaborations (sender_id, department, updated_at DESC);
