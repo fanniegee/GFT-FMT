@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 const base = '/api/spotlight/music-projects';
 const clean = (value, max = 160) => typeof value === 'string' ? value.trim().slice(0, max) : '';
-const artistPermissions = ['view_project_brief', 'view_instructions', 'send_messages', 'submit_vocal_notes', 'review_vocal_feedback'];
-const producerPermissions = ['manage_project', 'manage_beats', 'manage_arrangement', 'manage_tracks', 'manage_mixing', 'manage_mastering', 'invite_artists'];
+const artistPermissions = ['view_project_brief', 'view_instructions', 'send_messages', 'submit_vocal_recordings', 'review_vocal_feedback', 'respond_to_revision_requests'];
+const producerPermissions = ['manage_project', 'manage_beats', 'manage_arrangement', 'manage_instrumentation', 'manage_tracks', 'manage_mixing', 'manage_mastering', 'invite_artists'];
 
 export function installSpotlightArtistProjects(app, { query, withTransaction, getMember, ensureProfiles }) {
   let schema;
@@ -74,7 +74,7 @@ export function installSpotlightArtistProjects(app, { query, withTransaction, ge
   async function projectRole(projectId, memberId) {
     const result = await query(`
       SELECT p.project_id, p.owner_system_id, p.title, p.brief, p.status,
-             CASE WHEN p.owner_system_id = $2 THEN 'producer' ELSE 'connected_artist' END AS role,
+             CASE WHEN p.owner_system_id = $2 THEN 'producer' ELSE 'connected_artist_music_production_access' END AS role,
              CASE WHEN p.owner_system_id = $2 THEN $3::jsonb ELSE i.permissions END AS permissions
       FROM spotlight_music_projects p
       LEFT JOIN spotlight_music_project_invites i
