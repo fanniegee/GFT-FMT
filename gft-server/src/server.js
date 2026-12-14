@@ -307,7 +307,7 @@ app.get('/spotlight-marketing-review.html', requireSpotlightPublishingReviewer, 
 });
 
 app.get(publicFiles, (req, res) => {
-  // Keep Spotlight profile editor/card responses fresh so saved edits and actions use the current workflow.
+  // Keep Spotlight profile editor/card/dashboard responses fresh so saved counts and actions use current data.
   // Settings forms and their handlers must update together after deployment.
   if (['/companies-settings.html', '/companies-settings-client.js', '/gft-spotlight-dashboard.html', '/gft-spotlight-profile-editor.html', '/spotlight-profile-card.js'].includes(req.path))
     res.set('Cache-Control', 'private, no-store');
