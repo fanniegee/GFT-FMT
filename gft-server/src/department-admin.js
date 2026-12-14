@@ -288,6 +288,80 @@ export function installDepartmentAdmin(app, services) {
     return res.status(201).json({ path, delivery });
   });
 
+
+  // Dedicated invitation registry: strictly WORKROOM 01, never a department-admin role.
+  route('get', '/office-invitations', async (req,res,department) => {
+    if (department !== 'spotlight') return res.sendStatus(404);
+    const actor = await dashboardActor(req,res,department); if (!actor) return;
+    const result = await query("SELECT id,workroom_scope,office_key,office_name,role_title,name,email,phone,assigned_work,invitation_notes,capabilities,status,invite_expires,invited_by,invitation_delivery,created_at,activated_at FROM spotlight_author_office_invites WHERE workroom_scope='AUTHOR_WORKROOM_01' ORDER BY office_key,created_at DESC");
+    return res.json({ok:true,workroom:'WORKROOM 01 – AUTHOR’S WORKROOM',invitations:result.rows});
+  });
+
+  route('post', '/office-invitations', async (req,res,department) => {
+    if (department !== 'spotlight') return res.sendStatus(404);
+    const actor = await dashboardActor(req,res,department); if (!actor) return;
+    const officeKey=String(req.body?.officeKey||''), definition=authorOfficeDefinitions[officeKey], roleTitle=String(req.body?.roleTitle||'');
+    if (!definition || !definition.roles.includes(roleTitle)) return res.status(400).json({error:'Choose a valid WORKROOM 01 office and appointment role.'});
+    const name=String(req.body?.name||'').trim(), email=String(req.body?.email||'').trim().toLowerCase();
+    const phone=String(req.body?.phone||'').trim(), assignedWork=String(req.body?.assignedWork||'').trim(), notes=String(req.body?.notes||'').trim();
+    if (!name || name.length>180 || email.length>254 || !email.includes('@') || !email.includes('.')) return res.status(400).json({error:'Enter a valid full name and email address.'});
+    if ((phone && !phone.startsWith('+')) || assignedWork.length>1200 || notes.length>2000) return res.status(400).json({error:'Check the WhatsApp number and assignment details.'});
+    const token=secret(), id='AWR01-'+secret(), capabilities=definition.capabilities;
+    let saved;
+    try {
+      saved=await query("INSERT INTO spotlight_author_office_invites (id,workroom_scope,office_key,office_name,role_title,name,email,phone,assigned_work,invitation_notes,capabilities,invite_hash,invite_expires,invited_by,status) VALUES ($1,'AUTHOR_WORKROOM_01',$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,NOW()+INTERVAL '48 hours',$12,'PENDING') RETURNING id",
+        [id,officeKey,definition.name,roleTitle,name,email,phone,assignedWork,notes,JSON.stringify(capabilities),sha256(token),actor.actorId]);
+    } catch(error) { if(error.code==='23505') return res.status(409).json({error:'An invitation or appointment already exists for this email in that office.'}); throw error; }
+    const path='/staff-admin.html?department=spotlight#office-invite='+token;
+    let delivery;
+    try { delivery=await deliverInvitation({email,phone,name,role:roleTitle,notes:[definition.name,'WORKROOM 01 – AUTHOR’S WORKROOM',assignedWork,notes].filter(Boolean).join(' · '),path}); }
+    catch { delivery={email:{status:'FAILED'},whatsapp:{status:'FAILED'}}; }
+    await query('UPDATE spotlight_author_office_invites SET invitation_delivery=$1::jsonb,updated_at=NOW() WHERE id=$2 AND invite_hash=$3',[JSON.stringify(delivery),id,sha256(token)]);
+    await query('INSERT INTO gft_department_audit_events(event_id,department,actor_id,actor_email,action,target_id,details) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',
+      ['DEA-'+secret(),'spotlight',actor.actorId,actor.actorEmail,'AUTHOR_WORKROOM_01_OFFICE_INVITATION_CREATED',id,JSON.stringify({workroom:'AUTHOR_WORKROOM_01',officeKey,officeName:definition.name,roleTitle,email,capabilities,delivery})]);
+    return res.status(201).json({ok:true,path,delivery,invitationId:saved.rows[0].id});
+  });
+
+  route('post', '/office-invitations/:id/revoke', async (req,res,department) => {
+    if (department !== 'spotlight') return res.sendStatus(404);
+    const actor=await dashboardActor(req,res,department); if(!actor)return;
+    const result=await query("DELETE FROM spotlight_author_office_invites WHERE id=$1 AND workroom_scope='AUTHOR_WORKROOM_01' AND status='PENDING' AND password_hash IS NULL RETURNING id,email,office_key,role_title",[req.params.id]);
+    if(!result.rows.length)return res.status(404).json({error:'Pending WORKROOM 01 office invitation not found.'});
+    const target=result.rows[0];
+    await query('INSERT INTO gft_department_audit_events(event_id,department,actor_id,actor_email,action,target_id,details) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',
+      ['DEA-'+secret(),'spotlight',actor.actorId,actor.actorEmail,'AUTHOR_WORKROOM_01_OFFICE_INVITATION_REVOKED',target.id,JSON.stringify({email:target.email,officeKey:target.office_key,roleTitle:target.role_title})]);
+    return res.json({ok:true});
+  });
+
+  route('post', '/office-invitations/:id/status', async (req,res,department) => {
+    if (department !== 'spotlight') return res.sendStatus(404);
+    const actor=await dashboardActor(req,res,department); if(!actor)return;
+    if(typeof req.body?.active!=='boolean')return res.status(400).json({error:'Choose an active or suspended status.'});
+    const result=await query("UPDATE spotlight_author_office_invites SET status=$1,updated_at=NOW() WHERE id=$2 AND workroom_scope='AUTHOR_WORKROOM_01' AND password_hash IS NOT NULL RETURNING id,email,office_key,role_title,status",
+      [req.body.active?'ACTIVE':'SUSPENDED',req.params.id]);
+    if(!result.rows.length)return res.status(404).json({error:'Activated WORKROOM 01 office appointment not found.'});
+    const target=result.rows[0];
+    await query('INSERT INTO gft_department_audit_events(event_id,department,actor_id,actor_email,action,target_id,details) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',
+      ['DEA-'+secret(),'spotlight',actor.actorId,actor.actorEmail,req.body.active?'AUTHOR_WORKROOM_01_OFFICE_REACTIVATED':'AUTHOR_WORKROOM_01_OFFICE_SUSPENDED',target.id,JSON.stringify({email:target.email,officeKey:target.office_key,roleTitle:target.role_title})]);
+    return res.json({ok:true,appointment:target});
+  });
+
+  route('post', '/office-accept', async (req,res,department) => {
+    if(department!=='spotlight')return res.sendStatus(404);
+    const token=String(req.body?.token||''), password=String(req.body?.password||'');
+    if(token.length!==43||password.length<12||password.length>200)return res.status(400).json({error:'Provide a valid private invitation and a password of 12 to 200 characters.'});
+    const accepted=await withTransaction(async client=>{
+      const result=await client.query("SELECT id,office_key,office_name,role_title,email FROM spotlight_author_office_invites WHERE workroom_scope='AUTHOR_WORKROOM_01' AND invite_hash=$1 AND invite_expires>NOW() AND password_hash IS NULL AND status='PENDING' FOR UPDATE",[sha256(token)]);
+      if(!result.rows.length)return null;
+      const appointment=result.rows[0];
+      await client.query("UPDATE spotlight_author_office_invites SET password_hash=$1,invite_hash=NULL,invite_expires=NULL,status='ACTIVE',activated_at=NOW(),updated_at=NOW() WHERE id=$2",[await createPasswordHash(password),appointment.id]);
+      await client.query('INSERT INTO gft_department_audit_events(event_id,department,actor_id,actor_email,action,target_id,details) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',
+        ['DEA-'+secret(),'spotlight',appointment.id,appointment.email,'AUTHOR_WORKROOM_01_OFFICE_INVITATION_ACCEPTED',appointment.id,JSON.stringify({officeKey:appointment.office_key,officeName:appointment.office_name,roleTitle:appointment.role_title})]);
+      return appointment;
+    });
+    return accepted?res.json({ok:true,workroom:'WORKROOM 01 – AUTHOR’S WORKROOM',office:accepted.office_name,roleTitle:accepted.role_title}):res.status(400).json({error:'This office invitation has expired, been revoked, or has already been used.'});
+  });
+
   route('post', '/password-reset', async (req,res,department)=>{
     if(department!=='trust') return res.sendStatus(404);
     const founder=await getAuthenticatedAdmin(req);
