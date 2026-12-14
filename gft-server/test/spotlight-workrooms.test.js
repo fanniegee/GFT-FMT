@@ -69,7 +69,7 @@ test('Spotlight creators can collaborate across departments in one shared inbox'
 
   const directory = await call('GET','/api/spotlight/workrooms/artist/creators','artist-account',{}, { department:'music' });
   assert.equal(directory.code,200);
-  const migrated = await query(\`SELECT column_name FROM information_schema.columns WHERE table_name = 'spotlight_collaborations' AND column_name IN ('sender_department','recipient_department')\`);
+  const migrated = await query("SELECT column_name FROM information_schema.columns WHERE table_name = 'spotlight_collaborations' AND column_name IN ('sender_department','recipient_department')");
   assert.equal(migrated.rows.length,2);
   assert.ok(directory.data.profiles.some(profile => profile.profile_id === 'artist-profile'));
   assert.ok(directory.data.profiles.some(profile => profile.profile_id === 'producer-profile'));
