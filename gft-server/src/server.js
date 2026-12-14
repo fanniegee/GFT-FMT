@@ -308,7 +308,7 @@ app.get('/spotlight-marketing-review.html', requireSpotlightPublishingReviewer, 
 
 app.get(publicFiles, (req, res) => {
   // Settings forms and their handlers must update together after deployment.
-  if (['/companies-settings.html', '/companies-settings-client.js'].includes(req.path))
+  if (['/companies-settings.html', '/companies-settings-client.js', '/gft-spotlight-dashboard.html', '/gft-spotlight-profile-editor.html', '/spotlight-profile-card.js'].includes(req.path))
     res.set('Cache-Control', 'private, no-store');
   return res.sendFile(req.path.slice(1), { root: publicRoot, dotfiles: 'deny' });
 });
