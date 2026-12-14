@@ -6,6 +6,13 @@ export function installDepartmentAdmin(app, services) {
   const { query, withTransaction, getAuthenticatedAdmin, getCookie, sha256, createPasswordHash, verifyPassword, deliverInvitation } = services;
   const departments = ['tv', 'spotlight', 'library', 'trust'];
   const trustRoles = new Set(['Trustees','Family Council','Lawyer','Witness',"Founder's Executive Assistant",'Accountant','Secretary','Employee','Super Admin','Finance Admin','Companies Admin','Support']);
+  const authorOfficeDefinitions = {
+    editorial:{name:'Editorial Office',roles:['Editorial Director','Senior Editor','Developmental Editor','Manuscript Editor','Acquisitions Editor'],capabilities:['manuscript.read','editorial.review','editorial.comment','editorial.recommend_changes']},
+    language:{name:'Language & Proofreading Office',roles:['Language Director','Copy Editor','Proofreader','Language Specialist','Style Editor'],capabilities:['manuscript.read','language.edit','proofreading.review','style.check','language.recommend_changes']},
+    research:{name:'Research & Verification Office',roles:['Research Director','Research Analyst','Fact-Checker','Reference Specialist','Rights & Permissions Officer'],capabilities:['research.read','research.verify','fact_check','references.review','rights.flag']},
+    design:{name:'Design & Production Office',roles:['Creative Director','Book Cover Designer','Book Interior Designer','Typesetter','Production Specialist'],capabilities:['production.brief.read','cover.design','interior.layout','typesetting.prepare','production.recommend_changes']},
+    publishing_qa:{name:'Publishing & Quality Assurance Office',roles:['Publishing Director','Publishing Manager','QA Officer','Compliance Officer','Distribution Coordinator','Publishing Records Administrator'],capabilities:['publishing.checklist','quality.review','compliance.flag','publishing.records.read','distribution.prepare']}
+  };
   const base = '/api/staff-admin/:department';
   const cookieName = 'gft_department_session';
   const secret = () => randomBytes(32).toString('base64url');
@@ -28,6 +35,8 @@ export function installDepartmentAdmin(app, services) {
           await client.query("CREATE INDEX IF NOT EXISTS gft_department_audit_department_idx ON gft_department_audit_events(department, created_at DESC)");
           await client.query("CREATE INDEX IF NOT EXISTS gft_department_staff_status_idx ON gft_department_staff(department, status, role)");
           await client.query("CREATE TABLE IF NOT EXISTS gft_admin_password_resets (admin_id TEXT PRIMARY KEY REFERENCES gft_admin_accounts(admin_id) ON DELETE CASCADE, token_hash TEXT NOT NULL UNIQUE, expires_at TIMESTAMPTZ NOT NULL)");
+          await client.query("CREATE TABLE IF NOT EXISTS spotlight_author_office_invites (id TEXT PRIMARY KEY, workroom_scope TEXT NOT NULL DEFAULT 'AUTHOR_WORKROOM_01' CHECK (workroom_scope = 'AUTHOR_WORKROOM_01'), office_key TEXT NOT NULL CHECK (office_key IN ('editorial','language','research','design','publishing_qa')), office_name TEXT NOT NULL, role_title TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '', assigned_work TEXT NOT NULL DEFAULT '', invitation_notes TEXT NOT NULL DEFAULT '', capabilities JSONB NOT NULL DEFAULT '[]'::jsonb, password_hash TEXT, invite_hash TEXT UNIQUE, invite_expires TIMESTAMPTZ, invited_by TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'PENDING', invitation_delivery JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), activated_at TIMESTAMPTZ, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE (office_key,email))");
+          await client.query("CREATE INDEX IF NOT EXISTS spotlight_author_office_invites_scope_idx ON spotlight_author_office_invites(workroom_scope, office_key, status, created_at DESC)");
         }).catch(error => {
           schema = undefined;
           throw error;
