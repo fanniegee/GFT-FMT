@@ -10,6 +10,15 @@ const cfg=configs[department];if(!cfg){location.replace('staff-admin.html');retu
 const $=id=>document.getElementById(id);
 const base='/api/staff-admin/'+department;
 let me=null, dashboard=null, members=[];
+const officeRoles={
+ editorial:['Editorial Director','Senior Editor','Developmental Editor','Manuscript Editor','Acquisitions Editor'],
+ language:['Language Director','Copy Editor','Proofreader','Language Specialist','Style Editor'],
+ research:['Research Director','Research Analyst','Fact-Checker','Reference Specialist','Rights & Permissions Officer'],
+ design:['Creative Director','Book Cover Designer','Book Interior Designer','Typesetter','Production Specialist'],
+ publishing_qa:['Publishing Director','Publishing Manager','QA Officer','Compliance Officer','Distribution Coordinator','Publishing Records Administrator']
+};
+const officeNames={editorial:'Editorial Office',language:'Language & Proofreading Office',research:'Research & Verification Office',design:'Design & Production Office',publishing_qa:'Publishing & Quality Assurance Office'};
+
 function escape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function message(text){$('status').textContent=text;$('status').hidden=!text;}
 async function request(path,options={}){
@@ -83,6 +92,57 @@ async function init(){
     await Promise.all([loadDashboard(),loadTeam(),loadAudit()]);message('Team record updated and audit history saved.');
    }catch(e){message(e.message);button.disabled=false;}
   });
+  async function loadOfficeInvites(){
+   const body=$('officeInviteRows');if(!body)return;
+   try{
+    const data=await request('/office-invitations');
+    const rows=data.invitations||[];
+    body.innerHTML=rows.length?rows.map(item=>{
+     const pending=item.status==='PENDING',active=item.status==='ACTIVE';
+     const status=pending?'Invitation pending':active?'Active appointment':item.status==='SUSPENDED'?'Suspended':'Inactive';
+     const expiry=pending&&item.invite_expires?'Expires '+new Date(item.invite_expires).toLocaleString():item.activated_at?'Accepted '+new Date(item.activated_at).toLocaleDateString():'—';
+     const action=pending?'<button class="btn danger" data-office-action="revoke" data-id="'+escape(item.id)+'">Revoke</button>':(item.password_hash===null&&item.status!=='PENDING'?'':'<button class="btn '+(active?'danger':'primary')+'" data-office-action="status" data-active="'+(!active)+'" data-id="'+escape(item.id)+'">'+(active?'Suspend':'Reactivate')+'</button>');
+     return '<tr><td><strong>'+escape(item.name)+'</strong><small>'+escape(item.email)+'</small></td><td><strong>'+escape(item.office_name)+'</strong><small>'+escape(item.role_title)+'</small></td><td>'+escape(item.assigned_work||'—')+'</td><td><span class="badge '+(!active&&!pending?'off':'')+'">'+escape(status)+'</span></td><td>'+escape(expiry)+'</td><td><div class="actions">'+action+'</div></td></tr>';
+    }).join(''):'<tr><td colspan="6" class="empty">No Author Workroom office invitations or appointments yet.</td></tr>';
+   }catch(error){body.innerHTML='<tr><td colspan="6" class="empty">'+escape(error.message)+'</td></tr>';}
+  }
+  function chooseOffice(key){
+   $('officeInviteForm').hidden=false;$('officeKey').value=key;populateOfficeRoles();
+   $('officeFormTitle').textContent='Invite a professional · '+officeNames[key];
+   $('officeInviteResult').textContent='';$('officeInviteForm').scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  function populateOfficeRoles(){
+   const key=$('officeKey').value,select=$('officeRole');select.replaceChildren(new Option('Choose role',''));
+   (officeRoles[key]||[]).forEach(role=>select.add(new Option(role,role)));
+   if(key)$('officeFormTitle').textContent='Invite a professional · '+officeNames[key];
+  }
+  $('authorOfficeCards').addEventListener('click',event=>{const button=event.target.closest('[data-office]');if(button)chooseOffice(button.dataset.office);});
+  $('officeKey').addEventListener('change',populateOfficeRoles);
+  $('cancelOfficeInvite').addEventListener('click',()=>{$('officeInviteForm').hidden=true;$('officeInviteForm').reset();});
+  $('reloadOfficeInvites').addEventListener('click',loadOfficeInvites);
+  $('officeInviteRows').addEventListener('click',async event=>{
+   const button=event.target.closest('button[data-office-action]');if(!button)return;
+   const action=button.dataset.officeAction,id=button.dataset.id;
+   if(!confirm(action==='revoke'?'Revoke this unused office invitation?':(button.dataset.active==='true'?'Reactivate this office appointment?':'Suspend this office appointment?')))return;
+   button.disabled=true;
+   try{
+    if(action==='revoke')await request('/office-invitations/'+encodeURIComponent(id)+'/revoke',{method:'POST',body:JSON.stringify({})});
+    else await request('/office-invitations/'+encodeURIComponent(id)+'/status',{method:'POST',body:JSON.stringify({active:button.dataset.active==='true'})});
+    await Promise.all([loadOfficeInvites(),loadAudit()]);message('Author Workroom office record updated and audit history saved.');
+   }catch(error){message(error.message);button.disabled=false;}
+  });
+  $('officeInviteForm').addEventListener('submit',async event=>{
+   event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type=submit]');button.disabled=true;
+   try{
+    const values=Object.fromEntries(new FormData(form));
+    const result=await request('/office-invitations',{method:'POST',body:JSON.stringify(values)});
+    const link=new URL(result.path,location.origin).href;
+    $('officeInviteResult').innerHTML='Private invitation created. Share this link with the appointed professional: <a href="'+escape(link)+'">'+escape(link)+'</a><br>Delivery status: '+escape(JSON.stringify(result.delivery||{}))+'<br><strong>Scope:</strong> WORKROOM 01 – AUTHOR’S WORKROOM only.';
+    form.reset();form.hidden=true;await Promise.all([loadOfficeInvites(),loadAudit()]);
+    message('WORKROOM 01 office invitation created. It expires after 48 hours.');
+   }catch(error){$('officeInviteResult').textContent=error.message;message(error.message);}
+   finally{button.disabled=false;}
+  });
   $('inviteForm').addEventListener('submit',async event=>{
    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type=submit]');button.disabled=true;$('inviteResult').textContent='';
    try{
@@ -95,6 +155,7 @@ async function init(){
    finally{button.disabled=false;}
   });
   await refreshAll();
+  if(department==='spotlight')await loadOfficeInvites();
  }catch(e){message(e.message);if(/401|403|sign in|authorised/i.test(e.message))setTimeout(()=>location.replace('staff-admin.html?department='+department),1200);}
 }
 init();
