@@ -16,10 +16,10 @@
   document.body.dataset.department = department;
   document.title = theme.name + (department === 'spotlight' ? ' Admin' : ' Admin | Guvaza Family Trust');
   get('departmentBrand').textContent = theme.name;
-  get('departmentMark').innerHTML = department === 'spotlight' ? '<img src="/assets/spotlight-icon.svg" alt="Spotlight Studio emblem">' : theme.mark;
+  get('departmentMark').innerHTML = department === 'spotlight' ? '<img src="/assets/spotlight-icon.svg?v=20261214-1" alt="Spotlight Studio emblem">' : theme.mark;
   if (department === 'spotlight') {
     const icon = document.querySelector('link[rel="icon"]');
-    if (icon) icon.href = '/assets/spotlight-icon.svg';
+    if (icon) icon.href = '/assets/spotlight-icon.svg?v=20261214-1';
     const departmentLinks = document.querySelectorAll('nav a');
     departmentLinks.forEach(link => {
       const target = new URL(link.href).searchParams.get('department');
