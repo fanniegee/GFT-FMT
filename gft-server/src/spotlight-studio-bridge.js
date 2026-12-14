@@ -54,8 +54,6 @@ export function installSpotlightStudioBridge(app, { query, getMember, ensureProf
     `, [memberId]);
     const rooms = rows.map(row => row.department);
     if (!rooms.length) return { error: 'profile_required' };
-    // Artist identity alone does not grant the Music Production workroom. Project invitations are scoped separately.
-    if (department && !rooms.includes(department)) return { error: 'department_required' };
     let context = null;
     if (collaboration) {
       await ensureWorkrooms();
@@ -63,13 +61,18 @@ export function installSpotlightStudioBridge(app, { query, getMember, ensureProf
         SELECT collaboration_id AS id, subject,
           CASE WHEN sender_id = $1 THEN recipient_name ELSE sender_name END AS collaborator
         FROM spotlight_collaborations
-        WHERE collaboration_id = $2 AND department = $3 AND status = 'accepted'
+        WHERE collaboration_id = $2 AND status = 'accepted'
           AND $1 IN (sender_id, recipient_id)
+          AND $3 IN (sender_department, recipient_department)
       `, [memberId, collaboration, department]);
       if (!result.rowCount) return { error: 'collaboration_unavailable' };
       context = { ...result.rows[0], department };
     }
-    return { rooms, preferred: department || rooms[0], collaboration: context };
+    const collaborationOnly = Boolean(context && department && !rooms.includes(department));
+    // An accepted cross-department collaboration grants only its matching collaboration view,
+    // never membership in the other department's general workroom.
+    if (department && !rooms.includes(department) && !collaborationOnly) return { error: 'department_required' };
+    return { rooms, preferred: department || rooms[0], collaboration: context, collaborationOnly };
   }
 
   app.get('/api/spotlight/studio/authorize', async (req, res) => {
