@@ -223,7 +223,8 @@
     const endpoint = '/collaborations/' + encodeURIComponent(item.collaboration_id);
     const element = node('details', '', 'room-thread');
     const summary = node('summary', item.subject);
-    summary.append(node('small', item.kind + ' · ' + item.status));
+    const departmentPair = [labels[item.sender_department], labels[item.recipient_department]].filter(Boolean).join(' ↔ ');
+    summary.append(node('small', [item.kind, item.status, departmentPair].filter(Boolean).join(' · ')));
     const peer = item.outgoing ? item.recipient_name : item.sender_name;
     element.append(summary, node('p', (item.outgoing ? 'To ' : 'From ') + peer), node('p', item.proposal, 'room-prose'));
     const actions = node('div', '', 'room-actions');
