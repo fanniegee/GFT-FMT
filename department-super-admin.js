@@ -57,7 +57,7 @@ async function loadTeam(){const data=await request('/team');members=data.members
 async function loadAudit(){const data=await request('/audit');renderAudit(data.events||[]);}
 async function refreshAll(){
  message('Loading secure department information…');
- try{await Promise.all([loadDashboard(),loadTeam(),loadAudit()]);message('Dashboard updated. Staff access and operational totals are current.');}
+ try{await Promise.all([loadDashboard(),loadTeam(),loadAudit()]);if(department==='spotlight')await loadOfficeInvites();message('Dashboard updated. Staff access and operational totals are current.');}
  catch(e){message(e.message);}
 }
 function activateTab(name){
@@ -99,9 +99,10 @@ async function init(){
     const rows=data.invitations||[];
     body.innerHTML=rows.length?rows.map(item=>{
      const pending=item.status==='PENDING',active=item.status==='ACTIVE';
-     const status=pending?'Invitation pending':active?'Active appointment':item.status==='SUSPENDED'?'Suspended':'Inactive';
+     const expired=pending&&item.invite_expires&&new Date(item.invite_expires)<new Date();
+     const status=expired?'Invitation expired':pending?'Invitation pending':active?'Active appointment':item.status==='SUSPENDED'?'Suspended':'Inactive';
      const expiry=pending&&item.invite_expires?'Expires '+new Date(item.invite_expires).toLocaleString():item.activated_at?'Accepted '+new Date(item.activated_at).toLocaleDateString():'—';
-     const action=pending?'<button class="btn danger" data-office-action="revoke" data-id="'+escape(item.id)+'">Revoke</button>':(item.password_hash===null&&item.status!=='PENDING'?'':'<button class="btn '+(active?'danger':'primary')+'" data-office-action="status" data-active="'+(!active)+'" data-id="'+escape(item.id)+'">'+(active?'Suspend':'Reactivate')+'</button>');
+     const action=pending?'<button class="btn danger" data-office-action="revoke" data-id="'+escape(item.id)+'">Revoke</button>':'<button class="btn '+(active?'danger':'primary')+'" data-office-action="status" data-active="'+(!active)+'" data-id="'+escape(item.id)+'">'+(active?'Suspend':'Reactivate')+'</button>';
      return '<tr><td><strong>'+escape(item.name)+'</strong><small>'+escape(item.email)+'</small></td><td><strong>'+escape(item.office_name)+'</strong><small>'+escape(item.role_title)+'</small></td><td>'+escape(item.assigned_work||'—')+'</td><td><span class="badge '+(!active&&!pending?'off':'')+'">'+escape(status)+'</span></td><td>'+escape(expiry)+'</td><td><div class="actions">'+action+'</div></td></tr>';
     }).join(''):'<tr><td colspan="6" class="empty">No Author Workroom office invitations or appointments yet.</td></tr>';
    }catch(error){body.innerHTML='<tr><td colspan="6" class="empty">'+escape(error.message)+'</td></tr>';}
@@ -155,7 +156,6 @@ async function init(){
    finally{button.disabled=false;}
   });
   await refreshAll();
-  if(department==='spotlight')await loadOfficeInvites();
  }catch(e){message(e.message);if(/401|403|sign in|authorised/i.test(e.message))setTimeout(()=>location.replace('staff-admin.html?department='+department),1200);}
 }
 init();
