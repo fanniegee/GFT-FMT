@@ -20,7 +20,7 @@ export function installDepartmentAdmin(app, services) {
   const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 25, standardHeaders: true, legacyHeaders: false });
 
   function route(method, suffix, handler) {
-    const middleware = ['/login', '/accept'].includes(suffix) ? [authLimit] : [];
+    const middleware = ['/login', '/accept', '/office-accept'].includes(suffix) ? [authLimit] : [];
     app[method](base + suffix, ...middleware, async (req, res) => {
       const { department } = req.params;
       if (!departments.includes(department)) return res.sendStatus(404);
