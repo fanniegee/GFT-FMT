@@ -182,7 +182,7 @@
       </article>
       <article class="overview-card">
         <span class="stat-icon red"><i class="fa-solid fa-layer-group"></i></span>
-        <div><div class="label">Professional profiles</div><strong id="profileDepartmentCount">Loading…</strong><div class="note">Saved profiles across all departments</div></div>
+        <div><div class="label">Professional profiles</div><strong id="profileDepartmentCount" aria-live="polite" style="display:block!important;visibility:visible!important;opacity:1!important;min-height:1.35em;font-size:30px!important;line-height:1.2;color:#10233f!important;font-weight:800!important">—</strong><div class="note" id="profileDepartmentCountNote">Checking saved profiles…</div></div>
       </article>
       <article class="overview-card">
         <span class="stat-icon dark"><i class="fa-solid fa-book-open-reader"></i></span>
@@ -348,7 +348,7 @@
    const profiles=Array.isArray(d.profiles)?d.profiles:[];
    const drafts=profiles.filter(p=>p.status==='draft');
    const departments=[...new Set(profiles.map(p=>p.department))];
-   const count=document.getElementById('profileDepartmentCount');if(count)count.textContent=String(profiles.length);const countNote=count?.parentElement?.querySelector('.note');if(countNote)countNote.textContent=profiles.length===1?'1 saved professional profile':'Saved professional profiles across all departments';
+   const count=document.getElementById('profileDepartmentCount');if(count){count.textContent=String(profiles.length);count.setAttribute('data-loaded','true');}const countNote=document.getElementById('profileDepartmentCountNote');if(countNote)countNote.textContent=profiles.length===1?'1 saved professional profile':'Saved professional profiles across all departments';
    document.querySelectorAll('[data-count]').forEach(el=>{const n=profiles.filter(p=>p.department===el.dataset.count).length;el.textContent=n?'('+n+' profile'+(n===1?'':'s')+')':'(no profile yet)';});
    if(!profiles.length){status.textContent='You have no saved profiles yet. Use a department card or Create another profile to get started.';return;}
    status.textContent=profiles.length+' saved profile'+(profiles.length===1?'':'s')+' · '+drafts.length+' draft'+(drafts.length===1?'':'s');
@@ -363,7 +363,7 @@
     });
     grid.append(card.element);
    }
-  }catch(e){status.textContent=e.message||'Unable to load your profiles. Please refresh and try again.';const count=document.getElementById('profileDepartmentCount');if(count)count.textContent='Unavailable';const note=count?.parentElement?.querySelector('.note');if(note)note.textContent='Could not retrieve saved profiles. Refresh to try again.';}
+  }catch(e){status.textContent=e.message||'Unable to load your profiles. Please refresh and try again.';const count=document.getElementById('profileDepartmentCount');if(count){count.textContent='—';count.setAttribute('data-loaded','false');}const note=document.getElementById('profileDepartmentCountNote');if(note)note.textContent='Could not retrieve saved profiles. Refresh to try again.';}
  }
  let profileSyncChannel=null;
  try{if('BroadcastChannel'in window){profileSyncChannel=new BroadcastChannel('spotlight-profile-sync');profileSyncChannel.addEventListener('message',event=>{if(event.data?.type==='profiles-updated')loadMyProfiles();});}}catch{}
