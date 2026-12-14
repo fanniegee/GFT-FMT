@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 const base = '/api/spotlight/music-projects';
 const clean = (value, max = 160) => typeof value === 'string' ? value.trim().slice(0, max) : '';
+// These are project-only authorizations; actual audio capture and file delivery belong to the later production-software phase.
 const artistPermissions = ['view_project_brief', 'view_instructions', 'send_messages', 'submit_vocal_recordings', 'review_vocal_feedback', 'respond_to_revision_requests'];
 const producerPermissions = ['manage_project', 'manage_beats', 'manage_arrangement', 'manage_instrumentation', 'manage_tracks', 'manage_mixing', 'manage_mastering', 'invite_artists'];
 
