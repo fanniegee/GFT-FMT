@@ -41,9 +41,6 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
         CREATE UNIQUE INDEX spotlight_collaborations_open_pair_idx
           ON spotlight_collaborations (LEAST(sender_id, recipient_id), GREATEST(sender_id, recipient_id))
           WHERE status IN ('pending', 'accepted');
-        CREATE UNIQUE INDEX IF NOT EXISTS spotlight_collaborations_open_pair_idx
-          ON spotlight_collaborations (LEAST(sender_id, recipient_id), GREATEST(sender_id, recipient_id))
-          WHERE status IN ('pending', 'accepted');
         CREATE INDEX IF NOT EXISTS spotlight_collaborations_sender_idx
           ON spotlight_collaborations (sender_id, department, updated_at DESC);
         CREATE INDEX IF NOT EXISTS spotlight_collaborations_recipient_idx
@@ -164,7 +161,7 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
       return res.status(400).json({ error: 'Unknown collaboration action.' });
     }
     const result = await query(`
-      UPDATE spotlight_collaborations SET status = $4, updated_at = NOW()
+      UPDATE spotlight_collaborations SET status = $3, updated_at = NOW()
       WHERE collaboration_id = $1 AND (
         (status = 'pending' AND recipient_id = $2 AND $3 IN ('accepted', 'declined')) OR
         (status = 'pending' AND sender_id = $2 AND $3 = 'withdrawn') OR
@@ -203,7 +200,7 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
         UPDATE spotlight_collaborations SET updated_at = NOW()
         WHERE collaboration_id = $1 AND status = 'accepted' AND $2 IN (sender_id, recipient_id)
         RETURNING collaboration_id
-      `, [department, req.params.id, memberId]);
+      `, [req.params.id, memberId]);
       if (!thread.rowCount) return false;
       await client.query(`
         INSERT INTO spotlight_collaboration_messages (collaboration_id, sender_id, body)
