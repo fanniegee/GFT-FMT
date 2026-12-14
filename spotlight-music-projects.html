@@ -59,12 +59,11 @@
   if(!d.invitations.length){empty(box,'No invitations yet.');return}
   box.replaceChildren(...d.invitations.map(i=>{const card=node('article','','item');card.append(node('strong',i.project_title),node('p',i.artist_name+' · '+i.status),node('span',i.status.toUpperCase(),'pill'));
    const actions=node('div','','row');
-   if(i.status==='pending'&&i.artist_system_id===undefined){/* participant actions determined by current role below */}
    if(i.status==='pending'){
-    if(i.invited_by_system_id===undefined){actions.append(btn('Accept',()=>respond(i.invitation_id,'accept'),'primary'),btn('Decline',()=>respond(i.invitation_id,'decline')))}
-    else actions.append(btn('Open project',()=>openProject(i.project_id)));
+    if(i.is_invited_artist){actions.append(btn('Accept',()=>respond(i.invitation_id,'accept'),'primary'),btn('Decline',()=>respond(i.invitation_id,'decline')))}
+    if(i.is_inviting_producer)actions.append(btn('Open project',()=>openProject(i.project_id)));
    }
-   if(i.status==='accepted'||i.status==='revoked')actions.append(btn('Open project',()=>openProject(i.project_id)));
+   if(i.status==='accepted' && (i.is_invited_artist||i.is_inviting_producer))actions.append(btn('Open project',()=>openProject(i.project_id)));
    card.append(actions);return card}));
  }
  async function respond(id,action){try{await api('/invitations/'+id,'PATCH',{action});say('Invitation '+action+'ed.');await Promise.all([loadInvitations(),loadProjects()]);}catch(e){say(e.message,true)}}
