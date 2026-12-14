@@ -1,45 +1,51 @@
-/* Spotlight standalone brand layer for Spotlight-specific pages in the shared admin host. */
+/* Spotlight standalone colour layer. Scoped to Spotlight pages; existing layouts and component geometry remain unchanged. */
 body.spotlight-standalone{
- --ss-red:#D22231;--ss-navy:#171B25;--ss-blue:#164B9A;--ss-paper:#F3F5F8;
- --navy:#171B25;--navy-2:#202b3d;--blue:#164B9A;--blue-bright:#164B9A;--red:#D22231;
+ --ss-red:#D22231;--ss-navy:#34465f;--ss-navy-deep:#171B25;--ss-blue:#164B9A;--ss-cyan:#20c8e8;--ss-paper:#F3F5F8;
+ --navy:#34465f;--navy-2:#405673;--blue:#164B9A;--blue-bright:#20aeca;--red:#D22231;
+ color:#f8f9fc;
+ background-color:#34465f;
+}
+body.spotlight-standalone{
+ background-image:radial-gradient(ellipse at 12% 0%,#20c8e82b 0,transparent 38%),radial-gradient(ellipse at 88% 8%,#d2223120 0,transparent 36%),radial-gradient(ellipse at 50% 100%,#164b9a35 0,transparent 48%);
 }
 body.spotlight-standalone header,body.spotlight-standalone .site-header,body.spotlight-standalone .spotlight-site-header{
- background:linear-gradient(112deg,#171B25 0%,#202b3d 58%,#164B9A 100%)!important;
- border-bottom:4px solid #D22231!important;color:#fff!important;
+ background:linear-gradient(112deg,#34465f 0%,#40516a 55%,#164B9A 88%,#168da9 100%)!important;
+ border-bottom:3px solid #20c8e8!important;color:#fff!important;
 }
 body.spotlight-standalone .brand-mark,body.spotlight-standalone .spotlight-brand-mark{
  width:66px!important;height:66px!important;flex:0 0 66px!important;object-fit:contain!important;
  border-radius:50%!important;background:transparent!important;border:0!important;
- box-shadow:0 0 0 3px #164B9A45,0 0 24px #164B9A70,0 0 28px #D2223145!important;
- filter:drop-shadow(0 3px 8px #0008);
+ box-shadow:0 0 0 3px #20c8e845,0 0 24px #164B9A70,0 0 28px #D2223145!important;
+ filter:drop-shadow(0 3px 8px #0006) drop-shadow(0 0 8px #20c8e855);
 }
 body.spotlight-standalone .brand-title,body.spotlight-standalone .brand-name,body.spotlight-standalone .spotlight-brand-name{color:#fff!important}
-body.spotlight-standalone .brand-title span,body.spotlight-standalone .brand-name span{color:#ff9da4!important}
+body.spotlight-standalone .brand-title span,body.spotlight-standalone .brand-name span{color:#ffabb2!important}
 body.spotlight-standalone .btn-primary,body.spotlight-standalone .btn-primary:hover,body.spotlight-standalone .primary,body.spotlight-standalone button.primary{
- background:linear-gradient(110deg,#D22231 0%,#a71929 48%,#164B9A 100%)!important;color:#fff!important;border-color:#ff8c94!important;
+ background:linear-gradient(110deg,#D22231 0%,#b32642 36%,#164B9A 72%,#20aeca 100%)!important;color:#fff!important;border-color:#ff9ba4!important;
  box-shadow:0 8px 22px #d2223138!important;
 }
-body.spotlight-standalone a:hover{color:#D22231}
+body.spotlight-standalone a:hover{color:#8cecff!important}
 body.spotlight-standalone .site-footer,body.spotlight-standalone .footer{
- background:#171B25!important;color:#d8deea!important;border-top:4px solid #164B9A!important;
+ background:#34465f!important;color:#e0e8f2!important;border-top:3px solid #20c8e8!important;
 }
-body.spotlight-standalone .copyright{background:#10141d!important;color:#aeb8c8!important}
-body.spotlight-standalone .eyebrow,body.spotlight-standalone .tag,body.spotlight-standalone .brand-tag{color:#9bbdff!important}
+body.spotlight-standalone .copyright{background:#26384f!important;color:#d0d9e5!important}
+body.spotlight-standalone .eyebrow,body.spotlight-standalone .tag,body.spotlight-standalone .brand-tag{color:#9cecff!important}
 body.spotlight-standalone input:focus,body.spotlight-standalone select:focus,body.spotlight-standalone textarea:focus{
- outline:2px solid #164B9A!important;box-shadow:0 0 0 4px #164b9a30!important;
+ outline:2px solid #20c8e8!important;box-shadow:0 0 0 4px #20c8e830!important;
 }
 body.spotlight-standalone .panel,body.spotlight-standalone .card,body.spotlight-standalone .item{
- border-color:#164b9a35!important;
+ border-color:#20c8e84a!important;
 }
 body.spotlight-standalone .btn-danger,body.spotlight-standalone .danger{border-color:#D22231!important}
-@media(max-width:600px){body.spotlight-standalone .brand-mark,body.spotlight-standalone .spotlight-brand-mark{width:54px!important;height:54px!important;flex-basis:54px!important}}
-
-body.spotlight-standalone .mark{width:66px!important;height:66px!important;object-fit:contain!important;border-radius:50%!important;background:transparent!important;box-shadow:0 0 0 3px #164B9A45,0 0 24px #164B9A70,0 0 28px #D2223145!important}
-body.spotlight-standalone .spotlight-brand-emblem{display:inline-block;width:54px;height:54px;object-fit:contain;vertical-align:middle;margin-right:10px;filter:drop-shadow(0 0 10px #164B9A88)}
-body.spotlight-standalone .spotlight-review-header{padding:14px 22px;background:linear-gradient(112deg,#171B25,#164B9A);border-bottom:4px solid #D22231}
+body.spotlight-standalone .mark{width:66px!important;height:66px!important;object-fit:contain!important;border-radius:50%!important;background:transparent!important;box-shadow:0 0 0 3px #20c8e845,0 0 24px #164B9A70,0 0 28px #D2223145!important}
+body.spotlight-standalone .spotlight-brand-emblem{display:inline-block;width:54px;height:54px;object-fit:contain;vertical-align:middle;margin-right:10px;filter:drop-shadow(0 0 10px #20c8e899) drop-shadow(0 0 8px #164b9a88)}
+body.spotlight-standalone .spotlight-review-header{padding:14px 22px;background:linear-gradient(112deg,#34465f,#164B9A 78%,#168da9);border-bottom:3px solid #20c8e8}
 body.spotlight-standalone .spotlight-review-header a{display:flex;align-items:center;gap:14px;max-width:1200px;margin:auto;color:#fff;text-decoration:none;letter-spacing:.1em;font-weight:900}
-body.spotlight-standalone .spotlight-review-header img{width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 0 10px #164B9A88)}
-body.spotlight-standalone .spotlight-independent-footer{display:flex;flex-direction:column;align-items:center;gap:8px;padding:30px 18px;background:#171B25;color:#fff;border-top:4px solid #164B9A;text-align:center}
+body.spotlight-standalone .spotlight-review-header img{width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 0 10px #20c8e899)}
+body.spotlight-standalone .spotlight-independent-footer{display:flex;flex-direction:column;align-items:center;gap:8px;padding:30px 18px;background:#34465f;color:#fff;border-top:3px solid #20c8e8;text-align:center}
 body.spotlight-standalone .spotlight-independent-footer strong{font-size:18px;letter-spacing:.1em}
-body.spotlight-standalone .spotlight-independent-footer span{color:#9bbdff;font-size:10px;letter-spacing:.2em}
-body.spotlight-standalone .spotlight-independent-footer small{color:#aeb8c8}
+body.spotlight-standalone .spotlight-independent-footer span{color:#9cecff;font-size:10px;letter-spacing:.2em}
+body.spotlight-standalone .spotlight-independent-footer small{color:#d0d9e5}
+body.spotlight-standalone :focus-visible{outline:2px solid #20c8e8;outline-offset:2px}
+@media(max-width:600px){body.spotlight-standalone .brand-mark,body.spotlight-standalone .spotlight-brand-mark{width:54px!important;height:54px!important;flex-basis:54px!important}}
+/* Keep the original dark navy as a supporting shadow tone, not the dominant page surface. */
