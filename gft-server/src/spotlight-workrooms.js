@@ -37,7 +37,7 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
         `UPDATE spotlight_collaborations SET sender_department = department WHERE sender_department IS NULL`,
         `UPDATE spotlight_collaborations SET recipient_department = department WHERE recipient_department IS NULL`,
         `DROP INDEX IF EXISTS spotlight_collaborations_open_pair_idx`,
-        `CREATE UNIQUE INDEX spotlight_collaborations_open_pair_idx
+        `CREATE UNIQUE INDEX IF NOT EXISTS spotlight_collaborations_open_department_pair_idx
           ON spotlight_collaborations (
             LEAST(sender_id, recipient_id), GREATEST(sender_id, recipient_id),
             LEAST(sender_department, recipient_department), GREATEST(sender_department, recipient_department)
