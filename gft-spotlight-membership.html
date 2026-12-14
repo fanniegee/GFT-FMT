@@ -232,7 +232,7 @@
       border-radius: 11px; background: #f2e8d4; color: #8b692d; font-size: 16px;
     }
     .choice-content { flex: 1; min-width: 0; }
-    .choice-title { display: block; font-size: 13px; font-weight: 700; margin: 1px 0 4px; }
+    .choice-category { display:block; margin:0 0 3px; color:#10131b; font-size:13px; line-height:1.3; font-weight:800; }\n    .choice-title { display: block; font-size: 13px; font-weight: 700; margin: 1px 0 4px; }
     .choice-description { display: block; color: var(--muted); font-size: 11px; line-height: 1.55; }
     .choice-check { color: #164b9a; font-size: 17px; margin: 2px 0 0 4px; }
     .department-list { display: grid; gap: 8px; margin-top: 12px; }
@@ -541,13 +541,13 @@ body.gft-shared-footer-ready > footer.gft-old-footer {
               <label class="choice-card selected" id="readerCard">
                 <input type="radio" name="memberType" value="reader" checked>
                 <span class="choice-icon"><i class="fa-solid fa-book-open-reader" aria-hidden="true"></i></span>
-                <span class="choice-content"><span class="choice-title">Reader / Library Member</span><span class="choice-description">Explore knowledge, books and publications.</span></span>
+                <span class="choice-content"><strong class="choice-category">Reader / Member</strong><span class="choice-title">Reader / Library Member</span><span class="choice-description">Explore knowledge, books and publications.</span></span>
                 <i class="fa-solid fa-circle-check choice-check" aria-hidden="true"></i>
               </label>
               <label class="choice-card" id="creativeCard">
                 <input type="radio" name="memberType" value="creative">
                 <span class="choice-icon"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
-                <span class="choice-content"><span class="choice-title">Creative Professional</span><span class="choice-description">Showcase your work and create professional profiles.</span></span>
+                <span class="choice-content"><strong class="choice-category">Creator</strong><span class="choice-title">Creative Professional</span><span class="choice-description">Showcase your work and create professional profiles.</span></span>
                 <i class="fa-regular fa-circle choice-check" aria-hidden="true"></i>
               </label>
             </div>
@@ -556,10 +556,10 @@ body.gft-shared-footer-ready > footer.gft-old-footer {
               <p class="group-label">Choose your professional departments</p>
               <p class="form-subtitle" style="margin-top:-2px;margin-bottom:12px">Select all that apply. Each department can have its own profile.</p>
               <div class="department-list">
-                <label class="department-card"><input type="checkbox" name="departments" value="author"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i><span>Author<small>Books, writing, poetry and research</small></span></label>
-                <label class="department-card"><input type="checkbox" name="departments" value="artist"><i class="fa-solid fa-microphone-lines" aria-hidden="true"></i><span>Artist<small>Singers, performers, dancers and visual artists</small></span></label>
-                <label class="department-card"><input type="checkbox" name="departments" value="music"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Music Production<small>Producers, engineers, composers and studios</small></span></label>
-                <label class="department-card"><input type="checkbox" name="departments" value="film"><i class="fa-solid fa-clapperboard" aria-hidden="true"></i><span>Film Production<small>Directors, actors, writers and film crews</small></span></label>
+                <label class="department-card"><input type="checkbox" name="departments" value="author"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i><span><strong>Author</strong><small>Books, writing, poetry and research</small></span></label>
+                <label class="department-card"><input type="checkbox" name="departments" value="artist"><i class="fa-solid fa-microphone-lines" aria-hidden="true"></i><span><strong>Artist</strong><small>Singers, performers, dancers and visual artists</small></span></label>
+                <label class="department-card"><input type="checkbox" name="departments" value="music"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span><strong>Music Production</strong><small>Producers, engineers, composers and studios</small></span></label>
+                <label class="department-card"><input type="checkbox" name="departments" value="film"><i class="fa-solid fa-clapperboard" aria-hidden="true"></i><span><strong>Film Production</strong><small>Directors, actors, writers and film crews</small></span></label>
               </div>
               <div class="music-room-guidance" role="note" style="margin-top:14px;padding:14px 16px;border:1px solid #7dc8ff66;border-left:4px solid #1687e8;border-radius:12px;background:#eaf5ff;color:#183653;font-size:13px;line-height:1.65">
                 <strong>Important for singers and recording artists:</strong> If you record your own songs or want to record vocals and collaborate with a producer inside Spotlight Studio, please also select <strong>Music Production</strong> as well as <strong>Artist</strong>. Artist identifies you as a performer; Music Production gives you access to the music-making workspace. You can still choose Artist alone if you only need an artist profile and do not intend to record or work on music projects there.
