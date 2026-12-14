@@ -114,11 +114,17 @@ const SpotlightProfileCard = (() => {
       button.hidden = false;
       button.addEventListener('click', onChangeCover);
       footer.innerHTML = '<i class="fa-solid fa-circle-info" aria-hidden="true"></i> Preview only. Saving stores a private draft; the Founder controls publication.';
-    } else if (status === 'draft' && profileId) {
+    } else if (profileId) {
       const edit = document.createElement('a');
       edit.href = 'gft-spotlight-profile-editor.html?profile_id=' + encodeURIComponent(profileId);
-      edit.textContent = 'Open / Edit Draft';
+      edit.textContent = status === 'draft' ? 'Open / Edit Draft' : 'Create Editable Draft';
       footer.append(edit);
+      if (status !== 'draft') {
+        const note = document.createElement('span');
+        note.textContent = 'The published or archived version remains unchanged; editing opens a separate private draft.';
+        note.style.cssText = 'display:block;margin-top:8px;font-size:11px;line-height:1.45;color:#65748b';
+        footer.append(note);
+      }
     } else {
       footer.hidden = true;
     }
