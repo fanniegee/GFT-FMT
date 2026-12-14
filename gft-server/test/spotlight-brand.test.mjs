@@ -38,6 +38,6 @@ test('official Spotlight emblem and brand stylesheet are installed', async () =>
   const css = await readFile(new URL('spotlight-independent-brand.css', root), 'utf8');
   const server = await readFile(new URL('gft-server/src/server.js', root), 'utf8');
   assert.match(svg, /Spotlight Studio emblem/);
-  for (const colour of ['#D22231', '#171B25', '#164B9A', '#F3F5F8']) assert.ok(css.includes(colour));
+  for (const colour of ['#D22231', '#171B25', '#34465f', '#164B9A', '#20c8e8', '#F3F5F8']) assert.ok(css.includes(colour));
   assert.match(server, /'\/spotlight-independent-brand\.css'/);
 });
