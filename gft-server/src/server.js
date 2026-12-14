@@ -283,6 +283,7 @@ app.get(['/gpts-payments-admin.html','/gpts-founder-manual.html'], async (req,re
     next();
   }catch(error){next(error);}
 });
+// Keep the authenticated Publishing Hub page in sync with repository-root page updates.
 app.get('/spotlight-publishing-hub.html', async (req, res) => {
   res.set('Cache-Control', 'private, no-store');
   try {
