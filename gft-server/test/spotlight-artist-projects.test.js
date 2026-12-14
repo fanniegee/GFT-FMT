@@ -65,11 +65,12 @@ test('Connected Artist invitations are project-scoped, role-limited and revocabl
       details JSONB NOT NULL DEFAULT '{}'::jsonb, status TEXT NOT NULL DEFAULT 'draft'
     )
   `);
-  installSpotlightArtistProjects(app, {
+  const ensureSchema = installSpotlightArtistProjects(app, {
     query, withTransaction: async callback => callback({ query }),
     getMember: async req => req.member || null,
     ensureProfiles: async () => {}
   });
+  await ensureSchema();
   await query(`
     INSERT INTO spotlight_profiles(profile_id,owner_system_id,department,display_name,status,workroom_suspended,workroom_listed)
     VALUES
