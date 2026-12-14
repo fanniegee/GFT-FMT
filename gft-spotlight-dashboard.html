@@ -348,7 +348,7 @@
    const profiles=Array.isArray(d.profiles)?d.profiles:[];
    const drafts=profiles.filter(p=>p.status==='draft');
    const departments=[...new Set(profiles.map(p=>p.department))];
-   const count=document.getElementById('profileDepartmentCount');if(count)count.textContent=profiles.length+' profile'+(profiles.length===1?'':'s');
+   const count=document.getElementById('profileDepartmentCount');if(count)count.textContent=String(profiles.length);const countNote=count?.parentElement?.querySelector('.note');if(countNote)countNote.textContent=profiles.length===1?'1 saved professional profile':'Saved professional profiles across all departments';
    document.querySelectorAll('[data-count]').forEach(el=>{const n=profiles.filter(p=>p.department===el.dataset.count).length;el.textContent=n?'('+n+' profile'+(n===1?'':'s')+')':'(no profile yet)';});
    if(!profiles.length){status.textContent='You have no saved profiles yet. Use a department card or Create another profile to get started.';return;}
    status.textContent=profiles.length+' saved profile'+(profiles.length===1?'':'s')+' · '+drafts.length+' draft'+(drafts.length===1?'':'s');
@@ -363,7 +363,7 @@
     });
     grid.append(card.element);
    }
-  }catch(e){status.textContent=e.message||'Unable to load your profiles. Please refresh and try again.';}
+  }catch(e){status.textContent=e.message||'Unable to load your profiles. Please refresh and try again.';const count=document.getElementById('profileDepartmentCount');if(count)count.textContent='Unavailable';const note=count?.parentElement?.querySelector('.note');if(note)note.textContent='Could not retrieve saved profiles. Refresh to try again.';}
  }
  let profileSyncChannel=null;
  try{if('BroadcastChannel'in window){profileSyncChannel=new BroadcastChannel('spotlight-profile-sync');profileSyncChannel.addEventListener('message',event=>{if(event.data?.type==='profiles-updated')loadMyProfiles();});}}catch{}
@@ -396,7 +396,8 @@
   }
   const style=document.createElement('style');
   style.textContent=`
-    #dashboard.account-view > :not(.content-grid){display:none!important}
+    #dashboard.account-view > :not(.content-grid):not(.overview-grid){display:none!important}
+    #dashboard.account-view > .overview-grid{display:grid!important;margin-top:18px}
     #dashboard.account-view .content-grid > :not(#my-spotlight-profiles){display:none!important}
     #dashboard.account-view .content-grid{display:block!important}
     #my-spotlight-profiles.account-profile-card{display:block!important;grid-column:1/-1;margin-top:0}
