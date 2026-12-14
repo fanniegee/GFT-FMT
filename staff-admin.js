@@ -37,7 +37,9 @@
 
   const base = '/api/staff-admin/' + department;
   let invitation = new URLSearchParams(location.hash.slice(1)).get('invite');
-  if (invitation) history.replaceState(null, '', location.pathname + location.search);
+  let officeInvitation = new URLSearchParams(location.hash.slice(1)).get('office-invite');
+  let officeAccepted = null;
+  if (invitation || officeInvitation) history.replaceState(null, '', location.pathname + location.search);
   get('heading').textContent = names.get(department) + ' Admin';
 
   async function request(path, body) {
@@ -53,16 +55,17 @@
 
   async function refresh() {
     const { staff, canInviteSuperAdmin, canInviteAdmin, canReviewPublishing, founder } = await request('/me');
-    if (staff?.role === 'SUPER_ADMIN' && !invitation) {
+    if (staff?.role === 'SUPER_ADMIN' && !invitation && !officeInvitation) {
       const dashboards = { spotlight: '/spotlight-super-admin.html', library: '/library-super-admin.html', tv: '/tv-super-admin.html' };
       if (dashboards[department]) { location.replace(dashboards[department]); return; }
     }
-    get('account').hidden = !staff || Boolean(invitation);
-    get('login').hidden = Boolean(staff || invitation);
-    get('accept').hidden = !invitation;
-    get('invite').hidden = Boolean(invitation) || !(canInviteSuperAdmin || canInviteAdmin);
-    get('delegation').hidden = !founder || Boolean(invitation);
-    get('identity').textContent = staff ? staff.name + ' · ' + (staff.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Admin') : '';
+    get('account').hidden = (!staff && !officeAccepted) || Boolean(invitation) || Boolean(officeInvitation);
+    get('login').hidden = Boolean(staff || invitation || officeInvitation || officeAccepted);
+    get('accept').hidden = !invitation && !officeInvitation;
+    get('invite').hidden = Boolean(invitation || officeInvitation || officeAccepted) || !(canInviteSuperAdmin || canInviteAdmin);
+    get('delegation').hidden = !founder || Boolean(invitation || officeInvitation || officeAccepted);
+    get('identity').textContent = officeAccepted ? officeAccepted.office + ' · ' + officeAccepted.roleTitle + ' · WORKROOM 01 appointment accepted. Your dedicated office workspace will be made available when its workbench is connected.' : (staff ? staff.name + ' · ' + (staff.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Admin') : '');
+    if (officeInvitation) get('accept').querySelector('h2').textContent = 'Accept Author Workroom office appointment';
     get('spotlightReview').hidden = department !== 'spotlight' || !staff || !canReviewPublishing;
     const roles = get('invite').elements.role;
     roles.replaceChildren();
@@ -95,6 +98,14 @@
     await refresh();
   });
   onSubmit('accept', async (values, form) => {
+    if (officeInvitation) {
+      officeAccepted = await request('/office-accept', { ...values, token: officeInvitation });
+      officeInvitation = null;
+      form.reset();
+      await refresh();
+      get('status').textContent = 'Your WORKROOM 01 office appointment has been accepted. The dedicated office workbench will be connected separately.';
+      return;
+    }
     await request('/accept', { ...values, token: invitation });
     invitation = null;
     form.reset();
