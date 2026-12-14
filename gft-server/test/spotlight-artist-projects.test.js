@@ -114,8 +114,8 @@ test('Connected Artist invitations are project-scoped, role-limited and revocabl
   assert.equal(accepted.code,200);
   const artistAccess=await call('GET',`/api/spotlight/music-projects/${projectId}/access`,'artist-account');
   assert.equal(artistAccess.code,200);
-  assert.equal(artistAccess.data.role,'connected_artist');
-  assert.ok(artistAccess.data.permissions.includes('submit_vocal_notes'));
+  assert.equal(artistAccess.data.role,'connected_artist_music_production_access');
+  assert.ok(artistAccess.data.permissions.includes('submit_vocal_recordings'));
   assert.ok(!artistAccess.data.permissions.includes('manage_beats'));
 
   const producerAccess=await call('GET',`/api/spotlight/music-projects/${projectId}/access`,'producer-account');
