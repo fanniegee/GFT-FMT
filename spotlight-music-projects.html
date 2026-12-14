@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07152a"><title>Music Projects | Spotlight Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#07152a;--blue:#0878e8;--red:#d52235;--cyan:#52c7ee;--ink:#142238;--muted:#65758c;--line:#dce5ef}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:var(--ink);font-family:Montserrat,Arial,sans-serif}header{background:linear-gradient(115deg,#061329,#102d50);color:white;border-bottom:4px solid var(--cyan);padding:22px max(20px,calc((100% - 1180px)/2))}header a{color:#bfe9ff;text-decoration:none;font-weight:700;font-size:13px}h1{margin:12px 0 5px;font-size:clamp(25px,4vw,38px)}header p{margin:0;color:#d3e0ef;font-size:13px;line-height:1.6}main{max-width:1180px;margin:auto;padding:24px 18px 60px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.card{background:white;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 8px 24px #1027440b;min-width:0}.card h2{font-size:18px;margin:0 0 7px}.intro{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 16px}label{display:grid;gap:6px;font-size:12px;font-weight:700;margin:10px 0}input,textarea,select{width:100%;padding:11px;border:1px solid #c9d6e5;border-radius:10px;font:inherit;color:var(--ink);background:#fff}textarea{min-height:85px;resize:vertical}button,.button{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;background:var(--blue);color:white;padding:10px 14px;font:700 12px Montserrat;cursor:pointer;text-decoration:none}button.secondary,.button.secondary{background:#e9f3ff;color:#0756a3;border:1px solid #c9def5}button.danger{background:#fff0f1;color:#b51f30;border:1px solid #f0c5cb}button:disabled{opacity:.5;cursor:wait}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.stack{display:grid;gap:10px}.item{border:1px solid var(--line);border-radius:12px;padding:13px;background:#fbfdff}.item strong{font-size:13px}.item p{font-size:12px;line-height:1.6;color:var(--muted);white-space:pre-wrap}.pill{display:inline-block;border-radius:30px;background:#e8f3ff;color:#0756a3;padding:4px 8px;font-size:10px;font-weight:800;margin:4px 4px 0 0}.status{min-height:20px;color:#0756a3;font-size:12px;font-weight:700;margin:10px 0}.status.error{color:#b51f30}.empty{font-size:12px;color:var(--muted);padding:12px;border:1px dashed #cbd7e5;border-radius:10px}.wide{grid-column:1/-1}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.item-head{display:flex;justify-content:space-between;align-items:start;gap:10px}.messages{display:grid;gap:7px;max-height:260px;overflow:auto;margin:12px 0}.message{background:#edf5ff;border-radius:10px;padding:9px;font-size:12px;line-height:1.5}.message.mine{background:#fceff1}.muted{color:var(--muted);font-size:11px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.split{grid-template-columns:1fr}header{padding:18px}}
+</style></head><body>
+<header><a href="gft-spotlight-dashboard.html">← MY CREATIVE SPACE</a><h1>Music Project Collaboration</h1><p>Producers manage projects and invite Spotlight Artists. Connected Artists receive access to the invited project only—not the general Music Production workroom.</p></header>
+<main><div id="status" class="status" role="status" aria-live="polite"></div>
+<div class="grid">
+<section class="card"><h2>Create a music project</h2><p class="intro">Only an account with a Music Production profile can create and manage projects.</p>
+<form id="createForm"><label>Music Production profile<select name="producerProfileId" id="producerProfile" required></select></label><label>Project title<input name="title" maxlength="160" required placeholder="e.g. New single production"></label><label>Project brief<textarea name="brief" maxlength="4000" placeholder="Describe the song, style, vocal needs and project expectations."></textarea></label><button>Create project</button></form>
+</section>
+<section class="card"><h2>Invitations & responses</h2><p class="intro">Artist-only accounts can accept invitations here. Acceptance links the artist to one project under a Connected Artist role.</p><div id="invitations" class="stack"><div class="empty">Loading invitations…</div></div></section>
+<section class="card wide"><h2>Your music projects</h2><p class="intro">Select a project to view its brief, role permissions, messages and invitations.</p><div id="projects" class="stack"><div class="empty">Loading projects…</div></div></section>
+<section class="card wide" id="projectPanel" hidden><div class="item-head"><div><h2 id="projectTitle">Project</h2><p class="intro" id="projectBrief"></p></div><span id="projectRole" class="pill"></span></div>
+<div id="permissions"></div><div class="split" id="producerTools" hidden>
+<div><h3>Invite an Artist</h3><p class="intro">Search listed Artist profiles. The invited artist does not need a Music Production profile.</p><form id="artistSearch"><label>Find an artist<input name="q" maxlength="100" placeholder="Search artist name or speciality"></label><button class="secondary">Search artists</button></form><div id="artistResults" class="stack"></div></div>
+<div><h3>Project invitations</h3><div id="projectInvitations" class="stack"></div></div></div>
+<h3>Project messages</h3><div id="messages" class="messages"></div><form id="messageForm"><label>Message<textarea name="body" maxlength="2000" required placeholder="Send a project instruction or response…"></textarea></label><button>Send message</button></form>
+</section></div></main>
+<script>
+(() => {
+ const $=s=>document.querySelector(s), status=$('#status');
+ let currentProject=null, projects=[];
+ const say=(message,error=false)=>{status.textContent=message;status.classList.toggle('error',error)};
+ async function api(path,method='GET',body){
+  const r=await fetch('/api/spotlight/music-projects'+path,{method,credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'Request failed. Please try again.');
+  return d;
+ }
+ const node=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
+ const btn=(txt,fn,cls='secondary')=>{const b=node('button',txt,cls);b.type='button';b.addEventListener('click',fn);return b};
+ function empty(container,msg){container.replaceChildren(node('div',msg,'empty'))}
+ async function load(){
+  try{
+   const profileData=await fetch('/api/spotlight/my-profiles',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json());
+   if(!profileData.ok)throw new Error(profileData.error||'Please sign in to Spotlight.');
+   const music=profileData.profiles.filter(p=>p.department==='music');
+   const select=$('#producerProfile');select.replaceChildren();
+   select.append(new Option(music.length?'Choose a Music Production profile':'No Music Production profile found',''));
+   music.forEach(p=>select.append(new Option(p.display_name+' · '+p.status,p.profile_id)));
+   if(!music.length)$('#createForm').querySelector('button').disabled=true;
+   await Promise.all([loadProjects(),loadInvitations()]);
+   say(music.length?'Your project workspace is ready.':'You can still respond to project invitations. Create a Music Production profile to start projects.');
+  }catch(e){say(e.message,true)}
+ }
+ async function loadProjects(){
+  const d=await api('');projects=d.projects;const box=$('#projects');
+  if(!projects.length){empty(box,'No music projects yet. Create one above, or accept a project invitation.');return}
+  box.replaceChildren(...projects.map(p=>{const card=node('article','','item');const top=node('div','','item-head');const info=node('div');info.append(node('strong',p.title),node('p',p.brief||'No brief supplied.'),node('span',p.role==='producer'?'PRODUCER':'CONNECTED ARTIST','pill'),node('span',p.status.toUpperCase(),'pill'));top.append(info,btn('Open project',()=>openProject(p.project_id),'primary'));card.append(top);return card}));
+ }
+ async function loadInvitations(){
+  const d=await api('/invitations'),box=$('#invitations');
+  if(!d.invitations.length){empty(box,'No invitations yet.');return}
+  box.replaceChildren(...d.invitations.map(i=>{const card=node('article','','item');card.append(node('strong',i.project_title),node('p',i.artist_name+' · '+i.status),node('span',i.status.toUpperCase(),'pill'));
+   const actions=node('div','','row');
+   if(i.status==='pending'&&i.artist_system_id===undefined){/* participant actions determined by current role below */}
+   if(i.status==='pending'){
+    if(i.invited_by_system_id===undefined){actions.append(btn('Accept',()=>respond(i.invitation_id,'accept'),'primary'),btn('Decline',()=>respond(i.invitation_id,'decline')))}
+    else actions.append(btn('Open project',()=>openProject(i.project_id)));
+   }
+   if(i.status==='accepted'||i.status==='revoked')actions.append(btn('Open project',()=>openProject(i.project_id)));
+   card.append(actions);return card}));
+ }
+ async function respond(id,action){try{await api('/invitations/'+id,'PATCH',{action});say('Invitation '+action+'ed.');await Promise.all([loadInvitations(),loadProjects()]);}catch(e){say(e.message,true)}}
+ async function openProject(id){
+  try{
+   const d=await api('/'+id);currentProject=d.project;const p=d.project;
+   $('#projectPanel').hidden=false;$('#projectTitle').textContent=p.title;$('#projectBrief').textContent=p.brief||'No project brief supplied.';$('#projectRole').textContent=p.role.replace('_',' ').toUpperCase();
+   const perms=$('#permissions');perms.replaceChildren(node('p','Your permissions','intro'),...p.permissions.map(x=>node('span',x.replaceAll('_',' '),'pill')));
+   const producer=p.role==='producer';$('#producerTools').hidden=!producer;
+   $('#projectInvitations').replaceChildren();$('#artistResults').replaceChildren();
+   if(producer)await loadProjectInvitations(id);
+   const messages=$('#messages');messages.replaceChildren(...d.messages.map(m=>node('div',(m.mine?'You: ':'Collaborator: ')+m.body,'message'+(m.mine?' mine':''))));
+   if(!d.messages.length)empty(messages,'No project messages yet.');
+   $('#projectPanel').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){say(e.message,true)}
+ }
+ async function loadProjectInvitations(id){
+  const d=await api('/invitations'),mine=d.invitations.filter(i=>i.project_id===id);
+  const box=$('#projectInvitations');
+  if(!mine.length){empty(box,'No artists invited to this project yet.');return}
+  box.replaceChildren(...mine.map(i=>{const row=node('div','','item');row.append(node('strong',i.artist_name),node('p',i.status,'muted'));if(['pending','accepted'].includes(i.status))row.append(btn('Revoke access',async()=>{try{await api('/invitations/'+i.invitation_id,'PATCH',{action:'revoke'});say('Project access revoked.');await loadProjectInvitations(id);await loadInvitations();}catch(e){say(e.message,true)}},'danger'));return row}));
+ }
+ $('#createForm').addEventListener('submit',async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));try{const d=await api('','POST',f);say('Project created.');e.currentTarget.reset();await loadProjects();await openProject(d.project.project_id)}catch(err){say(err.message,true)}});
+ $('#artistSearch').addEventListener('submit',async e=>{e.preventDefault();try{const q=new FormData(e.currentTarget).get('q');const d=await api('/artists?q='+encodeURIComponent(q));const box=$('#artistResults');if(!d.artists.length){empty(box,'No listed Artist profiles match that search.');return}box.replaceChildren(...d.artists.map(a=>{const row=node('div','','item');row.append(node('strong',a.display_name),node('p',a.headline||'Spotlight Artist'));row.append(btn('Invite to this project',async()=>{try{await api('/'+currentProject.project_id+'/invitations','POST',{artistProfileId:a.profile_id});say('Invitation sent.');await loadProjectInvitations(currentProject.project_id);await loadInvitations()}catch(err){say(err.message,true)}},'primary'));return row}))}catch(err){say(err.message,true)}});
+ $('#messageForm').addEventListener('submit',async e=>{e.preventDefault();if(!currentProject)return;try{const body=new FormData(e.currentTarget).get('body');await api('/'+currentProject.project_id+'/messages','POST',{body});e.currentTarget.reset();await openProject(currentProject.project_id);say('Message sent.')}catch(err){say(err.message,true)}});
+ load();
+})();
+</script></body></html>
