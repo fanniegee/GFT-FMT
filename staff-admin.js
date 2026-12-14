@@ -14,7 +14,7 @@
   };
   const theme = themes[department];
   document.body.dataset.department = department;
-  document.title = theme.name + ' Admin | Guvaza Family Trust';
+  document.title = theme.name + (department === 'spotlight' ? ' Admin' : ' Admin | Guvaza Family Trust');
   get('departmentBrand').textContent = theme.name;
   get('departmentMark').innerHTML = department === 'spotlight' ? '<img src="/assets/spotlight-icon.svg" alt="Spotlight Studio emblem">' : theme.mark;
   if (department === 'spotlight') {
