@@ -16,7 +16,17 @@
   document.body.dataset.department = department;
   document.title = theme.name + ' Admin | Guvaza Family Trust';
   get('departmentBrand').textContent = theme.name;
-  get('departmentMark').textContent = theme.mark;
+  get('departmentMark').innerHTML = department === 'spotlight' ? '<img src="/assets/spotlight-icon.svg" alt="Spotlight Studio emblem">' : theme.mark;
+  if (department === 'spotlight') {
+    const icon = document.querySelector('link[rel="icon"]');
+    if (icon) icon.href = '/assets/spotlight-icon.svg';
+    const departmentLinks = document.querySelectorAll('nav a');
+    departmentLinks.forEach(link => {
+      const target = new URL(link.href).searchParams.get('department');
+      if (target === 'tv') link.textContent = 'Television';
+      if (target === 'library') link.textContent = 'Library';
+    });
+  }
   get('departmentTagline').textContent = theme.tagline;
   get('departmentDescription').textContent = theme.description;
   get('departmentHome').href = theme.home;
