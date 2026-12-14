@@ -147,7 +147,9 @@ export function installSpotlightArtistProjects(app, { query, withTransaction, ge
     const result = await query(`
       SELECT i.invitation_id, i.project_id, i.status, i.permissions, i.created_at,
              p.title AS project_title, p.brief AS project_brief,
-             a.display_name AS artist_name
+             a.display_name AS artist_name,
+             i.artist_system_id = $1 AS is_invited_artist,
+             i.invited_by_system_id = $1 AS is_inviting_producer
       FROM spotlight_music_project_invites i
       JOIN spotlight_music_projects p ON p.project_id = i.project_id
       JOIN spotlight_profiles a ON a.profile_id = i.artist_profile_id
