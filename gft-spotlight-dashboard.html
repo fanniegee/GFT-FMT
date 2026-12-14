@@ -341,7 +341,7 @@
  async function loadMyProfiles(){
   status.textContent='Loading your saved profiles…';grid.replaceChildren();
   try{
-   const r=await fetch('/api/spotlight/my-profiles',{credentials:'same-origin'});
+   const r=await fetch('/api/spotlight/my-profiles',{credentials:'same-origin',cache:'no-store',headers:{'Cache-Control':'no-cache'}});
    const d=await r.json().catch(()=>({}));
    if(r.status===401){status.textContent='Please sign in to view your private profiles.';return;}
    if(!r.ok||!d.ok)throw new Error(d.error||'Could not load your profiles');
@@ -365,6 +365,11 @@
    }
   }catch(e){status.textContent=e.message||'Unable to load your profiles. Please refresh and try again.';}
  }
+ let profileSyncChannel=null;
+ try{if('BroadcastChannel'in window){profileSyncChannel=new BroadcastChannel('spotlight-profile-sync');profileSyncChannel.addEventListener('message',event=>{if(event.data?.type==='profiles-updated')loadMyProfiles();});}}catch{}
+ window.addEventListener('focus',loadMyProfiles);
+ window.addEventListener('pageshow',event=>{if(event.persisted)loadMyProfiles();});
+ window.addEventListener('storage',event=>{if(event.key==='spotlight:profiles-updated')loadMyProfiles();});
  loadMyProfiles();
 })();
 </script>
