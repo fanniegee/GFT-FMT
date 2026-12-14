@@ -52,7 +52,7 @@
  async function loadProjects(){
   const d=await api('');projects=d.projects;const box=$('#projects');
   if(!projects.length){empty(box,'No music projects yet. Create one above, or accept a project invitation.');return}
-  box.replaceChildren(...projects.map(p=>{const card=node('article','','item');const top=node('div','','item-head');const info=node('div');info.append(node('strong',p.title),node('p',p.brief||'No brief supplied.'),node('span',p.role==='producer'?'PRODUCER':'CONNECTED ARTIST','pill'),node('span',p.status.toUpperCase(),'pill'));top.append(info,btn('Open project',()=>openProject(p.project_id),'primary'));card.append(top);return card}));
+  box.replaceChildren(...projects.map(p=>{const card=node('article','','item');const top=node('div','','item-head');const info=node('div');info.append(node('strong',p.title),node('p',p.brief||'No brief supplied.'),node('span',p.role==='producer'?'PRODUCER':'CONNECTED ARTIST · MUSIC PRODUCTION ACCESS','pill'),node('span',p.status.toUpperCase(),'pill'));top.append(info,btn('Open project',()=>openProject(p.project_id),'primary'));card.append(top);return card}));
  }
  async function loadInvitations(){
   const d=await api('/invitations'),box=$('#invitations');
@@ -70,7 +70,7 @@
  async function openProject(id){
   try{
    const d=await api('/'+id);currentProject=d.project;const p=d.project;
-   $('#projectPanel').hidden=false;$('#projectTitle').textContent=p.title;$('#projectBrief').textContent=p.brief||'No project brief supplied.';$('#projectRole').textContent=p.role.replace('_',' ').toUpperCase();
+   $('#projectPanel').hidden=false;$('#projectTitle').textContent=p.title;$('#projectBrief').textContent=p.brief||'No project brief supplied.';$('#projectRole').textContent=p.role==='producer'?'PRODUCER':'CONNECTED ARTIST · MUSIC PRODUCTION ACCESS';
    const perms=$('#permissions');perms.replaceChildren(node('p','Your permissions','intro'),...p.permissions.map(x=>node('span',x.replaceAll('_',' '),'pill')));
    const producer=p.role==='producer';$('#producerTools').hidden=!producer;
    $('#projectInvitations').replaceChildren();$('#artistResults').replaceChildren();
