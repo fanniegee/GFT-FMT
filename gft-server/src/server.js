@@ -30,6 +30,7 @@ import { installBeneficiaryProfile } from './beneficiary-profile.js';
 import { ensurePersonNameCleanup } from './person-name-cleanup.js';
 import 'dotenv/config';
 import { installSpotlightStudioBridge } from './spotlight-studio-bridge.js';
+import { installSpotlightArtistProjects } from './spotlight-artist-projects.js';
 import { installSpotlightWorkrooms } from './spotlight-workrooms.js';
 import { installSpotlightPublishing } from './spotlight-publishing.js';
 import { installSpotlightMarketplace } from './spotlight-marketplace.js';
@@ -8087,6 +8088,13 @@ installSpotlightStudioBridge(app, {
   getMember: getAuthenticatedSpotlightMember,
   ensureProfiles: ensureSpotlightProfileTable,
   ensureWorkrooms: ensureSpotlightWorkroomSchema
+});
+
+installSpotlightArtistProjects(app, {
+  query,
+  withTransaction,
+  getMember: getAuthenticatedSpotlightMember,
+  ensureProfiles: ensureSpotlightProfileTable
 });
 
 const ensureSpotlightPublishingSchema = installSpotlightPublishing(app, {
