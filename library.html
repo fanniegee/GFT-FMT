@@ -122,7 +122,7 @@
 
 <section class="library-category-strip">
     <div class="library-category-inner">
-        <button class="library-category active" data-category="all"><span class="material-icons-round">auto_stories</span><span>All Works</span></button>
+        <button class="library-category active" data-category="all" id="featuredWorksToggle" aria-controls="featured" aria-label="Open Featured Works"><span class="material-icons-round">auto_stories</span><span>Featured Works</span></button>
         <button class="library-category" data-category="books"><span class="material-icons-round">menu_book</span><span>Books</span></button>
         <button class="library-category" data-category="history"><span class="material-icons-round">account_balance</span><span>History</span></button>
         <button class="library-category" data-category="education"><span class="material-icons-round">school</span><span>Education</span></button>
@@ -135,7 +135,7 @@
 
 <section id="featured">
     <div class="library-section-head">
-        <div><h2>Featured Works</h2><p>Discover selected works from the Guvaza Library.</p></div>
+        <div><p>Discover selected works from the Guvaza Library.</p></div>
         <a href="#" class="library-view-all" id="viewAllBtn">View all works →</a>
     </div>
     <div class="book-grid" id="bookGrid"></div>
@@ -323,6 +323,9 @@ document.querySelectorAll(".library-category").forEach(btn=>{
         btn.classList.add("active");
         const c=btn.dataset.category;
         render(c==="all"?books:books.filter(b=>b.category===c));
+        if(c==="all"){
+            document.getElementById("featured")?.scrollIntoView({behavior:"smooth",block:"start"});
+        }
     };
 });
 
