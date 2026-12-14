@@ -11,6 +11,7 @@ export function installSpotlightArtistProjects(app, { query, withTransaction, ge
     schema ??= (async () => {
       await ensureProfiles();
       await query('ALTER TABLE spotlight_profiles ADD COLUMN IF NOT EXISTS workroom_suspended BOOLEAN NOT NULL DEFAULT FALSE');
+      await query('ALTER TABLE spotlight_profiles ADD COLUMN IF NOT EXISTS workroom_listed BOOLEAN NOT NULL DEFAULT FALSE');
       await query(`
         CREATE TABLE IF NOT EXISTS spotlight_music_projects (
           project_id UUID PRIMARY KEY,
