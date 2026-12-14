@@ -1,0 +1,49 @@
+name: Spotlight standalone brand checks
+
+on:
+  pull_request:
+    paths:
+      - 'gft-spotlight-dashboard.html'
+      - 'gft-spotlight-membership.html'
+      - 'gft-spotlight-profile-editor.html'
+      - 'spotlight-marketing-review.html'
+      - 'spotlight-publishing-hub.html'
+      - 'spotlight-publishing-review.html'
+      - 'spotlight-super-admin.html'
+      - 'staff-admin.html'
+      - 'staff-admin.js'
+      - 'spotlight-independent-brand.css'
+      - 'public/assets/spotlight-icon.svg'
+      - 'gft-server/src/server.js'
+      - 'gft-server/test/spotlight-brand.test.mjs'
+      - '.github/workflows/spotlight-brand.yml'
+  push:
+    branches:
+      - brand/spotlight-standalone-identity
+    paths:
+      - 'gft-spotlight-dashboard.html'
+      - 'gft-spotlight-membership.html'
+      - 'gft-spotlight-profile-editor.html'
+      - 'spotlight-marketing-review.html'
+      - 'spotlight-publishing-hub.html'
+      - 'spotlight-publishing-review.html'
+      - 'spotlight-super-admin.html'
+      - 'staff-admin.html'
+      - 'staff-admin.js'
+      - 'spotlight-independent-brand.css'
+      - 'public/assets/spotlight-icon.svg'
+      - 'gft-server/src/server.js'
+      - 'gft-server/test/spotlight-brand.test.mjs'
+      - '.github/workflows/spotlight-brand.yml'
+
+jobs:
+  brand:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test gft-server/test/spotlight-brand.test.mjs
+      - run: node --check staff-admin.js
+      - run: node --check gft-server/src/server.js
