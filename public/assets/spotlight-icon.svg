@@ -1,9 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
-<title id="title">Spotlight Studio emblem</title><desc id="desc">A polished red and blue stage spotlight with luminous beams and a bright central star.</desc>
-<defs><linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff6870"/><stop offset=".38" stop-color="#D22231"/><stop offset="1" stop-color="#76101d"/></linearGradient><linearGradient id="lens" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".28" stop-color="#b8d8ff"/><stop offset=".62" stop-color="#4d8ee8"/><stop offset="1" stop-color="#164B9A"/></linearGradient><linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#8abaff" stop-opacity=".38"/><stop offset="1" stop-color="#164B9A" stop-opacity="0"/></linearGradient><radialGradient id="glow"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#8fc3ff" stop-opacity=".55"/><stop offset="1" stop-color="#164B9A" stop-opacity="0"/></radialGradient><filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter><filter id="shine" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>
-<circle cx="128" cy="128" r="119" fill="#171B25"/><circle cx="128" cy="128" r="111" fill="none" stroke="#164B9A" stroke-width="3"/><circle cx="128" cy="128" r="103" fill="none" stroke="#fff" stroke-opacity=".12"/>
-<path d="M101 112 62 211 194 211 155 112Z" fill="url(#beam)" opacity=".65"/><path d="M128 100 93 214 163 214Z" fill="#fff" opacity=".16" filter="url(#shine)"/><ellipse cx="128" cy="117" rx="73" ry="70" fill="url(#glow)" filter="url(#shadow)"/>
-<g transform="rotate(-20 128 104)"><path d="M80 65h96l-10 69H90Z" fill="url(#shell)" stroke="#ff9ba0" stroke-width="3"/><path d="M90 72h77l-5 9H95Z" fill="#fff" opacity=".35"/><ellipse cx="128" cy="133" rx="48" ry="14" fill="#171B25" stroke="#ff8b91" stroke-width="4"/><ellipse cx="128" cy="130" rx="38" ry="9" fill="url(#lens)"/><ellipse cx="117" cy="126" rx="17" ry="3" fill="#fff" opacity=".7"/></g>
-<path d="m128 88 7 19 20 1-16 12 5 20-16-12-16 12 5-20-16-12 20-1Z" fill="#fff" stroke="#164B9A" stroke-width="3" stroke-linejoin="round"/><path d="m128 95 4 13 13 1-10 8 3 13-10-8-10 8 3-13-10-8 13-1Z" fill="#D22231"/>
-<path d="M71 48 59 34M184 47l13-14M206 101h18M48 108H30" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/><circle cx="76" cy="177" r="4" fill="#fff"/><circle cx="187" cy="177" r="3" fill="#8abaff"/><circle cx="174" cy="63" r="3" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Spotlight Studio star</title>
+  <desc id="desc">The original circled four-point star, glowing with bright white light and subtle red, blue and cyan radiance.</desc>
+  <defs>
+    <linearGradient id="badge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#405673"/>
+      <stop offset=".55" stop-color="#34465F"/>
+      <stop offset="1" stop-color="#26384F"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#20C8E8"/>
+      <stop offset=".48" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D22231"/>
+    </linearGradient>
+    <radialGradient id="aura">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/>
+      <stop offset=".22" stop-color="#B9F5FF" stop-opacity=".65"/>
+      <stop offset=".58" stop-color="#20C8E8" stop-opacity=".20"/>
+      <stop offset="1" stop-color="#20C8E8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="halo" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <filter id="starGlow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="3.2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softShadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+  </defs>
+
+  <!-- The original circular badge and single four-point star are retained. -->
+  <circle cx="64" cy="64" r="57" fill="#20C8E8" opacity=".28" filter="url(#halo)"/>
+  <circle cx="64" cy="64" r="56" fill="url(#badge)" stroke="url(#ring)" stroke-width="3.5"/>
+  <circle cx="64" cy="64" r="49.5" fill="none" stroke="#FFFFFF" stroke-opacity=".22" stroke-width="1.2"/>
+  <circle cx="64" cy="64" r="40" fill="url(#aura)" filter="url(#halo)"/>
+
+  <!-- Gentle starburst rays make the same star feel brighter, not like a new logo. -->
+  <g stroke="#FFFFFF" stroke-linecap="round" opacity=".88">
+    <path d="M64 9V21M64 107V119M9 64H21M107 64H119" stroke-width="2.2"/>
+    <path d="m25 25 8 8m62 62 8 8M103 25l-8 8m-62 62-8 8" stroke-width="1.5" opacity=".7"/>
+  </g>
+  <circle cx="64" cy="64" r="29" fill="#FFFFFF" opacity=".11" filter="url(#softShadow)"/>
+  <text x="64" y="81" text-anchor="middle"
+        font-family="Arial, Helvetica, sans-serif" font-size="61" font-weight="400"
+        fill="#FFFFFF" stroke="#FFFFFF" stroke-width=".7" paint-order="stroke"
+        filter="url(#starGlow)">✦</text>
+  <circle cx="39" cy="38" r="2.1" fill="#FFFFFF" opacity=".95"/>
+  <circle cx="91" cy="88" r="1.8" fill="#20C8E8"/>
+  <circle cx="88" cy="34" r="1.5" fill="#FFFFFF" opacity=".9"/>
 </svg>
