@@ -5,6 +5,8 @@ on:
     paths:
       - 'gft-server/src/spotlight-workrooms.js'
       - 'gft-server/test/spotlight-workrooms.test.js'
+      - 'gft-server/test/spotlight-studio-bridge.test.js'
+      - 'gft-server/src/spotlight-studio-bridge.js'
       - 'gft-server/package.json'
       - 'gft-server/package-lock.json'
       - 'spotlight-workrooms.js'
