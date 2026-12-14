@@ -65,6 +65,7 @@
     get('invite').hidden = Boolean(invitation || officeInvitation || officeAccepted) || !(canInviteSuperAdmin || canInviteAdmin);
     get('delegation').hidden = !founder || Boolean(invitation || officeInvitation || officeAccepted);
     get('identity').textContent = officeAccepted ? officeAccepted.office + ' · ' + officeAccepted.roleTitle + ' · WORKROOM 01 appointment accepted. Your dedicated office workspace will be made available when its workbench is connected.' : (staff ? staff.name + ' · ' + (staff.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Admin') : '');
+    get('logout').hidden = Boolean(officeAccepted);
     if (officeInvitation) get('accept').querySelector('h2').textContent = 'Accept Author Workroom office appointment';
     get('spotlightReview').hidden = department !== 'spotlight' || !staff || !canReviewPublishing;
     const roles = get('invite').elements.role;
