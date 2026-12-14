@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/gft-icon-192.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/gft-icon-180.png">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#07152a">
-<title>Professional Profile Editor | GFT Spotlight Studio</title>
+<title>Professional Profile Editor | Spotlight Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="typography.css">
 <link rel="stylesheet" href="spotlight-profile-card.css">
@@ -23,10 +23,10 @@ main{max-width:1240px;margin:auto;padding:26px}.hero{min-height:240px;border-rad
 @media(max-width:900px){.layout{grid-template-columns:1fr}.preview-panel{position:static}}@media(max-width:600px){.head-inner{padding:17px 15px 0}.brand-mark{width:43px;height:43px}.brand-name{font-size:19px}.tag{font-size:7px;letter-spacing:1.4px}.head-links a{padding:9px;font-size:10px}.head-links a:first-child{display:none}.nav{gap:20px;padding:16px 0 14px}.nav a{font-size:12px}main{padding:17px 13px 32px}.hero{padding:25px 21px;min-height:220px;border-radius:19px}.hero p:last-child{font-size:13px}.page-intro{align-items:flex-start;flex-direction:column}.panel{padding:18px;border-radius:17px}.form-grid,.choice-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.footer-inner{padding:23px 17px;align-items:flex-start;flex-direction:column}.footer-links{gap:13px}}
 </style>
 <script src="/account-display.js?v=20261206-1" defer></script>
-</head>
-<body>
+<link rel="icon" href="/assets/spotlight-icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/spotlight-independent-brand.css"></head>
+<body class="spotlight-standalone">
 <header><div class="head-inner"><div class="brand-row">
-<a class="brand" href="library.html"><span class="brand-mark"><i class="fa-solid fa-clapperboard"></i></span><span><p class="brand-name">GFT <span>Spotlight</span> Studio</p><p class="tag">CREATIVITY · KNOWLEDGE · CULTURE</p></span></a>
+<a class="brand" href="library.html"><img class="brand-mark" src="/assets/spotlight-icon.svg" alt="Spotlight Studio emblem"><span><p class="brand-name">Spotlight <span>Studio</span></p><p class="tag">CREATIVITY · KNOWLEDGE · CULTURE</p></span></a>
 <div class="head-links"><a href="gft-spotlight-dashboard.html"><i class="fa-solid fa-table-columns"></i> Dashboard</a><a href="library.html"><i class="fa-solid fa-book-open"></i> Library</a></div></div>
 <nav class="nav"><a href="gft-spotlight-dashboard.html"><i class="fa-solid fa-house"></i> My Dashboard</a><a href="#editor"><i class="fa-regular fa-id-card"></i> Profile Editor</a><a href="#preview"><i class="fa-regular fa-eye"></i> Public Preview</a><a href="library.html"><i class="fa-solid fa-book-open"></i> Guvaza Library</a></nav></div></header>
 <main>
@@ -45,7 +45,7 @@ main{max-width:1240px;margin:auto;padding:26px}.hero{min-height:240px;border-rad
 </div><div class="actions"><button type="button" class="btn primary" id="previewBtn"><i class="fa-regular fa-eye"></i> Update Public Preview</button><button type="button" class="btn secondary" id="resetBtn"><i class="fa-solid fa-rotate-left"></i> Reset Example</button><button type="button" class="btn secondary" id="saveBtn"><i class="fa-regular fa-floppy-disk"></i> Save Draft</button></div></form>
 <div class="info-strip"><i class="fa-solid fa-shield-halved"></i><span><strong>Publication control:</strong> profiles will not become public automatically. The final platform will support drafts, member submission, and publication rules managed by the Founder and authorised Admins.</span></div></section>
 <aside class="preview-panel" id="preview"></aside></div></main>
-<footer class="footer"><div class="footer-inner"><div><div class="footer-title"><i class="fa-solid fa-clapperboard" style="color:#55adff;margin-right:7px"></i> GFT Spotlight Studio</div><div class="footer-tag">A CREATIVE PLATFORM BY THE GUVAZA FAMILY TRUST</div></div><nav class="footer-links"><a href="gft-spotlight-dashboard.html">My Dashboard</a><a href="library.html">Guvaza Library</a><a href="#editor">Profile Editor</a><a href="#" data-message="Privacy information will be configured before launch.">Privacy</a><a href="#" data-message="Support details will be configured before launch.">Support</a></nav></div><div class="copyright">© 2026 The Guvaza Family Trust. GFT Spotlight Studio profile editor preview.</div></footer><div class="notice" id="notice" role="status" aria-live="polite"></div>
+<footer class="footer"><div class="footer-inner"><div><div class="footer-title"><img src="/assets/spotlight-icon.svg" alt="" width="34" height="34" style="vertical-align:middle;margin-right:7px"> Spotlight Studio</div><div class="footer-tag">INDEPENDENT CREATIVE PLATFORM</div></div><nav class="footer-links"><a href="gft-spotlight-dashboard.html">My Dashboard</a><a href="library.html">Guvaza Library</a><a href="#editor">Profile Editor</a><a href="#" data-message="Privacy information will be configured before launch.">Privacy</a><a href="#" data-message="Support details will be configured before launch.">Support</a></nav></div><div class="copyright">© 2026 Spotlight Studio. All rights reserved.</div></footer><div class="notice" id="notice" role="status" aria-live="polite"></div>
 <script src="spotlight-profile-card.js"></script>
 <script>
 const $=id=>document.getElementById(id),notice=$('notice');let noticeTimer;
