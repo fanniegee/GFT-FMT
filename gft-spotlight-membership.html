@@ -759,7 +759,22 @@ body.gft-shared-footer-ready > footer.gft-old-footer {
             throw new Error(data.error || data.message || 'Sign-in failed. Check your email and password.');
           }
           showMessage(signinMessage, 'Signed in successfully. Opening Spotlight Studio…', 'success');
-          window.location.href = '/gft-spotlight-dashboard.html';
+          let nextPage = '/gft-spotlight-dashboard.html';
+          const returnTo = new URLSearchParams(window.location.search).get('returnTo');
+          if (returnTo) {
+            try {
+              const target = new URL(returnTo);
+              const department = target.searchParams.get('department');
+              if (target.origin === 'https://gft-spotlight-studio.onrender.com' &&
+                  target.pathname === '/enter' &&
+                  ['author', 'artist', 'music', 'film'].includes(department)) {
+                nextPage = target.href;
+              }
+            } catch (_) {
+              // Ignore an invalid return target and use the normal Spotlight dashboard.
+            }
+          }
+          window.location.href = nextPage;
         } catch (error) {
           showMessage(signinMessage, error.message || 'Unable to sign in. Please try again.', 'error');
         } finally {
