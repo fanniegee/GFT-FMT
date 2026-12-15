@@ -8,6 +8,95 @@
   const mine = room.querySelector('[data-my-listings]');
   const directory = room.querySelector('[data-creators]');
   const inbox = room.querySelector('[data-collaborations]');
+  const roomFunctions = room.querySelector('.room-functions');
+  const roomSections = [...roomFunctions.querySelectorAll(':scope > section')];
+  const roomHome = document.createElement('div');
+  roomHome.className = 'room-entry-grid';
+  roomHome.setAttribute('aria-label', 'Workroom destinations');
+  const roomViewTitle = node('p', 'Choose a dedicated environment. Each space keeps your Spotlight account and department context.', 'room-view-intro');
+  roomFunctions.before(roomHome, roomViewTitle);
+  roomFunctions.classList.add('room-subviews');
+  const destinations = [
+    ['Your Listings', 'Manage your own professional profiles, preview member listings and control eligible draft visibility.', 'fa-id-card'],
+    ['Spotlight Creator Directory', 'Explore real registered creators across all four creative departments and view their professional portfolios.', 'fa-users'],
+    ['Shared Collaboration Space', 'Start direct creator conversations and manage formal collaboration proposals separately.', 'fa-comments']
+  ];
+  let currentView = null;
+  let availablePeers = [];
+  const directChatHost = document.createElement('div');
+  directChatHost.className = 'room-direct-chat-hub';
+  directChatHost.innerHTML = '<h5>Direct creator conversations</h5><p>Choose a listed creator to start or continue a private, informal conversation. This chat does not create or approve a formal collaboration.</p>';
+  const directChatSelect = document.createElement('select');
+  directChatSelect.setAttribute('aria-label', 'Choose a creator to chat with');
+  directChatSelect.append(new Option('Choose a listed creator', ''));
+  const directChatMessages = node('ol', '', 'room-messages');
+  directChatMessages.setAttribute('aria-label', 'Selected creator conversation');
+  const directChatForm = node('form', '', 'room-form');
+  const directChatInput = node('textarea', '');
+  directChatInput.maxLength = 2000;
+  field(directChatForm, 'Your message', directChatInput, 'body');
+  submit(directChatForm, 'Send direct message');
+  directChatForm.hidden = true;
+  async function refreshHubChat() {
+    const profileId = directChatSelect.value;
+    if (!profileId) { directChatMessages.replaceChildren(); directChatForm.hidden = true; return; }
+    const result = await request(active, '/direct-chats/' + encodeURIComponent(profileId) + '/messages');
+    directChatMessages.replaceChildren(...(result.messages || []).map(message => {
+      const item = node('li', '', message.mine ? 'mine' : '');
+      item.append(node('strong', message.mine ? 'You' : result.creatorName), node('p', message.body, 'room-prose'));
+      return item;
+    }));
+    directChatForm.hidden = false;
+  }
+  directChatSelect.addEventListener('change', () => refreshHubChat().catch(error => showError(error, active)));
+  bindSubmit(directChatForm, async values => {
+    if (!directChatSelect.value) throw new Error('Choose a creator first.');
+    await request(active, '/direct-chats/' + encodeURIComponent(directChatSelect.value) + '/messages', 'POST', values);
+    directChatForm.reset();
+    await refreshHubChat();
+  });
+  directChatHost.append(directChatSelect, directChatMessages, directChatForm);
+  const collaborationSection = roomSections[2];
+  collaborationSection.insertBefore(directChatHost, collaborationSection.querySelector('[data-collaborations]'));
+  roomSections.forEach((section, index) => {
+    section.classList.add('room-subview');
+    section.hidden = true;
+    const back = node('button', '← Back to Workroom', 'room-button room-back-button');
+    back.type = 'button';
+    back.addEventListener('click', showRoomHome);
+    const top = node('div', '', 'room-subview-top');
+    top.append(node('span', destinations[index][0], 'room-subview-kicker'), back);
+    section.prepend(top);
+    const entry = node('button', '', 'room-entry-card');
+    entry.type = 'button';
+    entry.append(node('span', '', 'room-entry-icon'), node('strong', destinations[index][0]), node('span', destinations[index][1]), node('em', 'Open environment →'));
+    entry.querySelector('.room-entry-icon').innerHTML = '<i class="fa-solid ' + destinations[index][2] + '" aria-hidden="true"></i>';
+    entry.addEventListener('click', () => openRoomView(section));
+    roomHome.append(entry);
+  });
+  roomFunctions.hidden = false;
+  function showRoomHome() {
+    currentView = null;
+    roomSections.forEach(section => { section.hidden = true; });
+    roomHome.hidden = false;
+    roomViewTitle.hidden = false;
+    roomFunctions.classList.remove('room-view-active');
+    roomHome.querySelector('button')?.focus();
+  }
+  function openRoomView(section) {
+    currentView = section;
+    roomHome.hidden = true;
+    roomViewTitle.hidden = true;
+    roomSections.forEach(item => { item.hidden = item !== section; });
+    roomFunctions.classList.add('room-view-active');
+    section.querySelector('.room-back-button')?.focus();
+    if (section === collaborationSection) {
+      directChatSelect.replaceChildren(new Option('Choose a listed creator', ''));
+      availablePeers.forEach(profile => directChatSelect.add(new Option(profile.display_name + ' · ' + (labels[profile.department] || ''), profile.profile_id)));
+      directChatMessages.replaceChildren();
+      directChatForm.hidden = true;
+    }
+  }
   const labels = { author: 'Authors', artist: 'Artists', music: 'Music Producers', film: 'Film Professionals' };
   const types = ['Project partnership', 'Paid commission', 'Feedback exchange', 'Mentoring', 'Event or production', 'Other'];
   let active;
@@ -182,7 +271,7 @@
     const data = await request(tab, '/creators?q=' + encodeURIComponent(form.get('q').trim()) + '&department=' + encodeURIComponent(departmentFilter.value || tab.dataset.department));
     if (active !== tab || resultsVersion !== version) return;
     const own = data.profiles.filter(profile => profile.is_mine);
-    const peers = data.profiles.filter(profile => !profile.is_mine);
+    const peers = data.profiles.filter(profile => !profile.is_mine);\n    availablePeers = peers;
     mine.replaceChildren();
     directory.replaceChildren();
     for (const profile of own) {
@@ -364,7 +453,7 @@
       }).catch(error => showError(error, tab));
     });
   }
-  room.querySelector('[data-close-room]').addEventListener('click', close);
+  room.querySelector('[data-close-room]').addEventListener('click', close);\n  room.querySelector('[data-studio-entrance]').addEventListener('click', event => { if (!active) event.preventDefault(); });
   room.querySelector('[data-refresh-inbox]').addEventListener('click', () => {
     const tab = active;
     notice.textContent = '';
