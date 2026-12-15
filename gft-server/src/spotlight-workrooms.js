@@ -55,7 +55,24 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
           sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )`,
         `CREATE INDEX IF NOT EXISTS spotlight_collaboration_messages_thread_idx
-          ON spotlight_collaboration_messages (collaboration_id, message_id)`
+          ON spotlight_collaboration_messages (collaboration_id, message_id)`,
+        `CREATE TABLE IF NOT EXISTS spotlight_direct_chats (
+          chat_id TEXT PRIMARY KEY,
+          member_low TEXT NOT NULL,
+          member_high TEXT NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          CHECK (member_low < member_high),
+          UNIQUE (member_low, member_high)
+        )`,
+        `CREATE TABLE IF NOT EXISTS spotlight_direct_chat_messages (
+          message_id BIGSERIAL PRIMARY KEY,
+          chat_id TEXT NOT NULL REFERENCES spotlight_direct_chats(chat_id) ON DELETE CASCADE,
+          sender_id TEXT NOT NULL,
+          body TEXT NOT NULL,
+          sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )`,
+        `CREATE INDEX IF NOT EXISTS spotlight_direct_chat_messages_thread_idx
+          ON spotlight_direct_chat_messages (chat_id, message_id)`
       ];
       for (const statement of statements) await query(statement);
     })().catch(error => {
@@ -212,6 +229,42 @@ export function installSpotlightWorkrooms(app, { query, withTransaction, getMemb
       return true;
     });
     if (!saved) return res.status(409).json({ error: 'Messaging is available in accepted collaborations.' });
+    res.status(201).json({ ok: true });
+  }));
+
+
+  // Direct creator conversations are separate from formal collaboration requests.
+  app.get(base + '/:department/direct-chats/:profileId/messages', route(async (req, res, department, memberId) => {
+    const peer = await query(`SELECT owner_system_id, display_name FROM spotlight_profiles
+      WHERE profile_id = $1 AND status <> 'archived' AND workroom_suspended = FALSE
+        AND (status = 'published' OR workroom_listed = TRUE) LIMIT 1`, [req.params.profileId]);
+    if (!peer.rowCount || peer.rows[0].owner_system_id === memberId)
+      return res.status(404).json({ error: 'This creator is not available for direct chat.' });
+    const [low, high] = [memberId, peer.rows[0].owner_system_id].sort();
+    const thread = await query(`SELECT chat_id FROM spotlight_direct_chats WHERE member_low = $1 AND member_high = $2`, [low, high]);
+    if (!thread.rowCount) return res.json({ messages: [], creatorName: peer.rows[0].display_name });
+    const messages = await query(`SELECT message_id, body, sent_at, sender_id = $2 AS mine
+      FROM spotlight_direct_chat_messages WHERE chat_id = $1 ORDER BY message_id DESC LIMIT 100`,
+      [thread.rows[0].chat_id, memberId]);
+    res.json({ messages: messages.rows.reverse(), creatorName: peer.rows[0].display_name });
+  }));
+
+  app.post(base + '/:department/direct-chats/:profileId/messages', route(async (req, res, department, memberId) => {
+    const body = text(req.body?.body, 2000);
+    if (!body) return res.status(400).json({ error: 'Enter a message of 1 to 2,000 characters.' });
+    const peer = await query(`SELECT owner_system_id FROM spotlight_profiles
+      WHERE profile_id = $1 AND status <> 'archived' AND workroom_suspended = FALSE
+        AND (status = 'published' OR workroom_listed = TRUE) LIMIT 1`, [req.params.profileId]);
+    if (!peer.rowCount || peer.rows[0].owner_system_id === memberId)
+      return res.status(404).json({ error: 'This creator is not available for direct chat.' });
+    const [low, high] = [memberId, peer.rows[0].owner_system_id].sort();
+    await withTransaction(async client => {
+      const chat = await client.query(`INSERT INTO spotlight_direct_chats (chat_id, member_low, member_high)
+        VALUES ($1, $2, $3) ON CONFLICT (member_low, member_high)
+        DO UPDATE SET updated_at = NOW() RETURNING chat_id`, [randomUUID(), low, high]);
+      await client.query(`INSERT INTO spotlight_direct_chat_messages (chat_id, sender_id, body)
+        VALUES ($1, $2, $3)`, [chat.rows[0].chat_id, memberId, body]);
+    });
     res.status(201).json({ ok: true });
   }));
 
