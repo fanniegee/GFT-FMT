@@ -759,7 +759,7 @@ body.gft-shared-footer-ready > footer.gft-old-footer {
             throw new Error(data.error || data.message || 'Sign-in failed. Check your email and password.');
           }
           showMessage(signinMessage, 'Signed in successfully. Opening Spotlight Studio…', 'success');
-          window.location.href = '/spotlight-super-admin.html';
+          window.location.href = '/';
         } catch (error) {
           showMessage(signinMessage, error.message || 'Unable to sign in. Please try again.', 'error');
         } finally {
