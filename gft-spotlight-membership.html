@@ -400,6 +400,19 @@
     .spotlight-about-principle { margin:22px 0 0; text-align:center; color:#164b9a; font-size:12px; font-weight:800; letter-spacing:2px; }
     @media(max-width:760px) { .spotlight-about { margin:24px auto 30px; padding:25px 17px; border-radius:18px; } .spotlight-about-grid { grid-template-columns:1fr; gap:11px; } .spotlight-about-card { padding:19px; } .spotlight-about-workrooms { padding:20px; } }
 
+
+    /* About is a dedicated full-page view within this membership application. */
+    body.spotlight-about-view .spotlight-hero,
+    body.spotlight-about-view #membership-account { display:none !important; }
+    body.spotlight-about-view .spotlight-about { display:block; margin:28px auto 48px; }
+    body.spotlight-about-view .spotlight-main-nav,
+    body.spotlight-about-view .spotlight-header-actions { display:none !important; }
+    body.spotlight-about-view .spotlight-nav-inner { justify-content:flex-start; }
+    .spotlight-about-back { display:inline-flex; align-items:center; gap:10px; margin:0 0 30px; padding:12px 18px; border:1px solid #164b9a; border-radius:10px; color:#fff; background:#164b9a; text-decoration:none; font-size:13px; font-weight:800; box-shadow:0 5px 14px #071a311c; }
+    .spotlight-about-back:hover { background:#0b2d59; border-color:#0b2d59; }
+    .spotlight-about-back:focus-visible { outline:3px solid #f6c444; outline-offset:3px; }
+    body.spotlight-about-view .spotlight-independent-footer { margin-top:0; }
+
   </style>
 
 <style id="gft-spotlight-hero-refresh">
@@ -470,7 +483,7 @@ body.gft-shared-footer-ready > footer.gft-old-footer {
       <nav class="spotlight-main-nav" aria-label="Main navigation">
         <a href="library.html#explore">Explore</a>
         <a href="library.html#categories">Categories</a>
-        <a href="#spotlight-about">About</a>
+        <a href="#spotlight-about" id="spotlightAboutNav">About</a>
         <a class="is-current" href="gft-spotlight-membership.html" aria-current="page">Membership</a>
       </nav>
       <div class="spotlight-header-actions" aria-label="Spotlight account access">
@@ -505,7 +518,8 @@ body.gft-shared-footer-ready > footer.gft-old-footer {
     </section>
 
 
-    <section class="spotlight-about" id="spotlight-about" aria-labelledby="spotlight-about-title">
+    <section class="spotlight-about" id="spotlight-about" aria-labelledby="spotlight-about-title" hidden>
+      <a class="spotlight-about-back" href="#membership-account" id="spotlightAboutBack"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to Membership</a>
       <div class="spotlight-about-heading">
         <p class="spotlight-about-kicker">About Spotlight Studio</p>
         <h2 id="spotlight-about-title">A home for ideas, talent <span>and creative possibility.</span></h2>
@@ -865,5 +879,53 @@ const GFT_SPOTLIGHT_IMAGES = {
 </script>
 
   
+
+<script id="spotlight-about-view-navigation">
+(() => {
+  const about = document.getElementById('spotlight-about');
+  const aboutLink = document.getElementById('spotlightAboutNav');
+  const backLink = document.getElementById('spotlightAboutBack');
+  const body = document.body;
+  if (!about || !aboutLink || !backLink) return;
+
+  function showAbout() {
+    body.classList.add('spotlight-about-view');
+    about.hidden = false;
+    about.setAttribute('aria-hidden', 'false');
+    document.getElementById('spotlightHero')?.setAttribute('aria-hidden', 'true');
+    document.getElementById('membership-account')?.setAttribute('aria-hidden', 'true');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.title = 'About Spotlight Studio';
+  }
+
+  function showMembership() {
+    body.classList.remove('spotlight-about-view');
+    about.hidden = true;
+    about.setAttribute('aria-hidden', 'true');
+    document.getElementById('spotlightHero')?.removeAttribute('aria-hidden');
+    document.getElementById('membership-account')?.removeAttribute('aria-hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.title = 'Spotlight Studio | Membership';
+  }
+
+  aboutLink.addEventListener('click', event => {
+    event.preventDefault();
+    history.pushState({ spotlightView: 'about' }, '', '#about');
+    showAbout();
+  });
+  backLink.addEventListener('click', event => {
+    event.preventDefault();
+    history.pushState({ spotlightView: 'membership' }, '', '#membership-account');
+    showMembership();
+  });
+  window.addEventListener('popstate', () => {
+    if (location.hash === '#about' || location.hash === '#spotlight-about') showAbout();
+    else showMembership();
+  });
+  if (location.hash === '#about' || location.hash === '#spotlight-about') showAbout();
+  else showMembership();
+})();
+</script>
+
 </body>
 </html>
