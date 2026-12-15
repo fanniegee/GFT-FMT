@@ -13,10 +13,11 @@ body.spotlight-standalone header,body.spotlight-standalone .site-header,body.spo
  border-bottom:3px solid #20c8e8!important;color:#fff!important;
 }
 body.spotlight-standalone .brand-mark,body.spotlight-standalone .spotlight-brand-mark{
- width:66px!important;height:66px!important;flex:0 0 66px!important;object-fit:contain!important;
- border-radius:50%!important;background:transparent!important;border:0!important;
- box-shadow:0 0 0 3px #20c8e845,0 0 24px #164B9A70,0 0 28px #D2223145!important;
- filter:drop-shadow(0 3px 8px #0006) drop-shadow(0 0 8px #20c8e855);
+ width:66px!important;height:66px!important;flex:0 0 66px!important;
+ object-fit:cover!important;object-position:left center!important;
+ border-radius:12px!important;background:#10233f!important;border:0!important;
+ box-shadow:0 0 0 2px #20c8e845,0 0 20px #164B9A70,0 0 24px #20c8e855!important;
+ filter:drop-shadow(0 3px 8px #0006);
 }
 body.spotlight-standalone .brand-title,body.spotlight-standalone .brand-name,body.spotlight-standalone .spotlight-brand-name{color:#fff!important}
 body.spotlight-standalone .brand-title span,body.spotlight-standalone .brand-name span{color:#ffabb2!important}
@@ -37,11 +38,11 @@ body.spotlight-standalone .panel,body.spotlight-standalone .card,body.spotlight-
  border-color:#20c8e84a!important;
 }
 body.spotlight-standalone .btn-danger,body.spotlight-standalone .danger{border-color:#D22231!important}
-body.spotlight-standalone .mark{width:66px!important;height:66px!important;object-fit:contain!important;border-radius:50%!important;background:transparent!important;box-shadow:0 0 0 3px #20c8e845,0 0 24px #164B9A70,0 0 28px #D2223145!important}
-body.spotlight-standalone .spotlight-brand-emblem{display:inline-block;width:54px;height:54px;object-fit:cover;object-position:left top;vertical-align:middle;margin-right:10px;border-radius:12px;background:#10233f;filter:drop-shadow(0 0 10px #20c8e899) drop-shadow(0 0 8px #164b9a88)}
+body.spotlight-standalone .mark{width:66px!important;height:66px!important;object-fit:cover!important;object-position:left center!important;border-radius:12px!important;background:#10233f!important;box-shadow:0 0 0 2px #20c8e845,0 0 20px #164B9A70,0 0 24px #20c8e855!important}
+body.spotlight-standalone .spotlight-brand-emblem{display:inline-block;width:54px;height:54px;object-fit:cover;object-position:left center;vertical-align:middle;margin-right:10px;border-radius:10px;background:#10233f;filter:drop-shadow(0 0 10px #20c8e899) drop-shadow(0 0 8px #164b9a88)}
 body.spotlight-standalone .spotlight-review-header{padding:14px 22px;background:linear-gradient(112deg,#34465f,#164B9A 78%,#168da9);border-bottom:3px solid #20c8e8}
 body.spotlight-standalone .spotlight-review-header a{display:flex;align-items:center;gap:14px;max-width:1200px;margin:auto;color:#fff;text-decoration:none;letter-spacing:.1em;font-weight:900}
-body.spotlight-standalone .spotlight-review-header img{width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 0 10px #20c8e899)}
+body.spotlight-standalone .spotlight-review-header img{width:58px;height:58px;object-fit:cover;object-position:left center;border-radius:10px;background:#10233f;filter:drop-shadow(0 0 10px #20c8e899)}
 body.spotlight-standalone .spotlight-independent-footer{display:flex;flex-direction:column;align-items:center;gap:8px;padding:30px 18px;background:#34465f;color:#fff;border-top:3px solid #20c8e8;text-align:center}
 body.spotlight-standalone .spotlight-independent-footer strong{font-size:18px;letter-spacing:.1em}
 body.spotlight-standalone .spotlight-independent-footer span{color:#9cecff;font-size:10px;letter-spacing:.2em}
