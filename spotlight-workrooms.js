@@ -271,7 +271,8 @@
     const data = await request(tab, '/creators?q=' + encodeURIComponent(form.get('q').trim()) + '&department=' + encodeURIComponent(departmentFilter.value || tab.dataset.department));
     if (active !== tab || resultsVersion !== version) return;
     const own = data.profiles.filter(profile => profile.is_mine);
-    const peers = data.profiles.filter(profile => !profile.is_mine);\n    availablePeers = peers;
+    const peers = data.profiles.filter(profile => !profile.is_mine);
+    availablePeers = peers;
     if (currentView === collaborationSection) {
       const selected = directChatSelect.value;
       directChatSelect.replaceChildren(new Option('Choose a listed creator', ''));
@@ -445,6 +446,7 @@
         document.body.style.overflow = 'hidden';
       }
       room.hidden = false;
+      showRoomHome();
       room.querySelector('[data-studio-entrance]').href = studioEntrance(tab);
       heading.textContent = labels[tab.dataset.department] + ' Workroom';
       heading.focus();
@@ -459,7 +461,8 @@
       }).catch(error => showError(error, tab));
     });
   }
-  room.querySelector('[data-close-room]').addEventListener('click', close);\n  room.querySelector('[data-studio-entrance]').addEventListener('click', event => { if (!active) event.preventDefault(); });
+  room.querySelector('[data-close-room]').addEventListener('click', close);
+  room.querySelector('[data-studio-entrance]').addEventListener('click', event => { if (!active) event.preventDefault(); });
   room.querySelector('[data-refresh-inbox]').addEventListener('click', () => {
     const tab = active;
     notice.textContent = '';
