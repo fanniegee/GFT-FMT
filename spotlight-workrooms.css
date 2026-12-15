@@ -109,3 +109,17 @@
 @media (max-width: 600px) { .room-head { align-items: center; padding: 14px; } .room-content { padding: 14px; } .room-head .room-button { flex: 0 0 auto; } .room-functions { grid-template-columns: minmax(0, 1fr); } }
 
 .room-department-tag { display: inline-flex; width: fit-content; margin: 4px 0; padding: 3px 8px; border-radius: 999px; background: #edf4fc; color: #23527f; font-size: 11px !important; font-weight: 750; }
+
+.room-brand-header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px clamp(16px,4vw,36px);background:linear-gradient(110deg,#061329,#102d50);border-bottom:3px solid #0878e8;box-shadow:0 5px 20px #07152a22}
+.room-brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.room-brand img{width:54px;height:54px;object-fit:contain;object-position:center;border-radius:12px;background:#0b2340}
+.room-brand strong{display:block;font-size:19px;font-weight:850;letter-spacing:-.4px}
+.room-brand small{display:block;margin-top:4px;color:#b9d5f2;font-size:9px;font-weight:800;letter-spacing:2px}
+.room-brand-footer{margin-top:34px;padding:24px clamp(18px,4vw,40px);text-align:center;color:#eaf3ff;background:linear-gradient(110deg,#061329,#102d50);border-top:3px solid #0878e8}
+.room-brand-footer strong,.room-brand-footer span{display:block}
+.room-brand-footer strong{font-size:18px}.room-brand-footer span,.room-brand-footer small{color:#b9cce2;font-size:11px}
+.room-brand-footer p{margin:10px 0;color:#72c9ee;font-weight:800;letter-spacing:1px}
+.room-direct-chat{margin-top:12px;padding:12px;border:1px solid #b9d7f4;border-radius:11px;background:#f5faff}
+.room-direct-chat>summary{cursor:pointer;color:#075fbd;font-weight:800}
+.room-direct-chat .room-messages{max-height:240px}
+@media(max-width:600px){.room-brand-header{padding:10px 12px}.room-brand img{width:42px;height:42px}.room-brand strong{font-size:15px}.room-brand small{font-size:7px;letter-spacing:1px}.room-brand-header>.room-button{font-size:10px;padding:7px}}
