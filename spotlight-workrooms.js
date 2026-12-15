@@ -121,10 +121,34 @@
       card.append(link);
     }
 
-    if (!senders.length) {
-      card.append(node('p', 'List one of your profiles in this workroom to send a proposal.'));
-      return card;
+    const directChat = node('details', '', 'room-direct-chat');
+    directChat.append(node('summary', 'Start a private creator chat'));
+    const chatMessages = node('ol', '', 'room-messages');
+    chatMessages.setAttribute('aria-label', 'Direct creator chat messages');
+    const chatForm = node('form', '', 'room-form');
+    const chatInput = node('textarea', '');
+    chatInput.maxLength = 2000;
+    field(chatForm, 'Message', chatInput, 'body');
+    submit(chatForm, 'Send direct message');
+    async function refreshDirectChat() {
+      const result = await request(tab, '/direct-chats/' + encodeURIComponent(profile.profile_id) + '/messages');
+      chatMessages.replaceChildren(...(result.messages || []).map(message => {
+        const item = node('li', '', message.mine ? 'mine' : '');
+        item.append(node('strong', message.mine ? 'You' : profile.display_name), node('p', message.body, 'room-prose'));
+        return item;
+      }));
     }
+    directChat.addEventListener('toggle', () => {
+      if (directChat.open) refreshDirectChat().catch(error => showError(error, tab));
+    });
+    bindSubmit(chatForm, async values => {
+      await request(tab, '/direct-chats/' + encodeURIComponent(profile.profile_id) + '/messages', 'POST', values);
+      chatForm.reset();
+      await refreshDirectChat();
+    });
+    directChat.append(chatMessages, chatForm);
+    card.append(directChat);
+    if (!senders.length) return card;
 
     const proposal = node('details', '', 'room-proposal');
     proposal.append(node('summary', 'Propose a collaboration'));
