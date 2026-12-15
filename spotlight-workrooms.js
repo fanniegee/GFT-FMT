@@ -57,7 +57,10 @@
   });
   directChatHost.append(directChatSelect, button('Refresh conversation', () => refreshHubChat().catch(error => showError(error, active))), directChatMessages, directChatForm);
   const collaborationSection = roomSections[2];
+  const formalHeading = node('h5', 'Formal requests & invitations');
+  const formalIntro = node('p', 'These are the official collaboration proposals. Accepting a proposal is separate from informal direct chat.');
   collaborationSection.insertBefore(directChatHost, collaborationSection.querySelector('[data-collaborations]'));
+  inbox.before(formalHeading, formalIntro);
   roomSections.forEach((section, index) => {
     section.classList.add('room-subview');
     section.hidden = true;
