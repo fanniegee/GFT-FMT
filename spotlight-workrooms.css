@@ -162,3 +162,7 @@
 .room-subview .room-actions{margin:12px 0}
 @media(max-width:850px){.room-entry-grid{grid-template-columns:1fr 1fr}.room-entry-card{min-height:220px}}
 @media(max-width:600px){.room-entry-grid{grid-template-columns:1fr;gap:12px}.room-entry-card{min-height:0;padding:20px}.room-subview-top{align-items:flex-start;flex-direction:column}.room-subviews>.room-subview{padding:15px}.room-direct-chat-hub{padding:13px}}
+
+.spotlight-workroom>.room-head{position:relative;top:auto;z-index:1}
+.room-brand-header{flex-shrink:0}
+.room-brand-header .room-brand img{object-fit:contain}
