@@ -272,6 +272,12 @@
     if (active !== tab || resultsVersion !== version) return;
     const own = data.profiles.filter(profile => profile.is_mine);
     const peers = data.profiles.filter(profile => !profile.is_mine);\n    availablePeers = peers;
+    if (currentView === collaborationSection) {
+      const selected = directChatSelect.value;
+      directChatSelect.replaceChildren(new Option('Choose a listed creator', ''));
+      availablePeers.forEach(profile => directChatSelect.add(new Option(profile.display_name + ' · ' + (labels[profile.department] || ''), profile.profile_id)));
+      if (availablePeers.some(profile => profile.profile_id === selected)) directChatSelect.value = selected;
+    }
     mine.replaceChildren();
     directory.replaceChildren();
     for (const profile of own) {
