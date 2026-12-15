@@ -377,6 +377,29 @@
       .membership-layout { grid-template-columns:1fr; }
     }
 
+
+    /* Dedicated Spotlight Studio About section */
+    .spotlight-about { margin: 34px auto 42px; padding: clamp(28px,5vw,58px); border:1px solid #d8e2ef; border-radius:24px; background:linear-gradient(135deg,#fff 0%,#f2f7ff 58%,#fff7f7 100%); box-shadow:0 18px 48px rgba(7,26,49,.08); scroll-margin-top:24px; }
+    .spotlight-about-heading { max-width:760px; margin:0 auto 32px; text-align:center; }
+    .spotlight-about-kicker { margin:0 0 12px; color:#164b9a; font-size:11px; font-weight:800; letter-spacing:2.5px; text-transform:uppercase; }
+    .spotlight-about-heading h2 { margin:0; color:#071a31; font-size:clamp(30px,4vw,46px); line-height:1.12; }
+    .spotlight-about-heading h2 span { color:#d22231; }
+    .spotlight-about-heading p { margin:16px auto 0; max-width:690px; color:#526174; font-size:15px; line-height:1.8; }
+    .spotlight-about-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+    .spotlight-about-card { min-width:0; padding:23px 21px; border:1px solid #dce5f0; border-radius:17px; background:rgba(255,255,255,.88); }
+    .spotlight-about-card i { display:grid; place-items:center; width:43px; height:43px; margin-bottom:16px; border-radius:13px; color:#fff; background:linear-gradient(140deg,#164b9a,#31a9d2); font-size:18px; }
+    .spotlight-about-card:nth-child(2) i { background:linear-gradient(140deg,#c51f35,#ed6b70); }
+    .spotlight-about-card:nth-child(3) i { background:linear-gradient(140deg,#102b4c,#3678b9); }
+    .spotlight-about-card h3 { margin:0 0 9px; color:#10243d; font-size:18px; }
+    .spotlight-about-card p { margin:0; color:#5d6978; font-size:13px; line-height:1.75; }
+    .spotlight-about-workrooms { margin-top:18px; padding:25px; border-radius:18px; color:#f5f8fc; background:linear-gradient(115deg,#06172c,#123b69 65%,#19263c); }
+    .spotlight-about-workrooms h3 { margin:0 0 8px; color:#fff; font-size:21px; }
+    .spotlight-about-workrooms > p { margin:0; color:#dce8f7; font-size:13px; line-height:1.7; }
+    .spotlight-about-tags { display:flex; flex-wrap:wrap; gap:9px; margin-top:17px; }
+    .spotlight-about-tags span { padding:8px 12px; border:1px solid #8ec8ee66; border-radius:999px; color:#f4fbff; background:#ffffff12; font-size:11px; font-weight:700; }
+    .spotlight-about-principle { margin:22px 0 0; text-align:center; color:#164b9a; font-size:12px; font-weight:800; letter-spacing:2px; }
+    @media(max-width:760px) { .spotlight-about { margin:24px auto 30px; padding:25px 17px; border-radius:18px; } .spotlight-about-grid { grid-template-columns:1fr; gap:11px; } .spotlight-about-card { padding:19px; } .spotlight-about-workrooms { padding:20px; } }
+
   </style>
 
 <style id="gft-spotlight-hero-refresh">
@@ -447,7 +470,7 @@ body.gft-shared-footer-ready > footer.gft-old-footer {
       <nav class="spotlight-main-nav" aria-label="Main navigation">
         <a href="library.html#explore">Explore</a>
         <a href="library.html#categories">Categories</a>
-        <a href="library.html#about">About</a>
+        <a href="#spotlight-about">About</a>
         <a class="is-current" href="gft-spotlight-membership.html" aria-current="page">Membership</a>
       </nav>
       <div class="spotlight-header-actions" aria-label="Spotlight account access">
@@ -479,6 +502,44 @@ body.gft-shared-footer-ready > footer.gft-old-footer {
         </div>
         <div class="spotlight-hero-motto"><span></span> CREATIVITY&nbsp; · &nbsp;KNOWLEDGE&nbsp; · &nbsp;CULTURE&nbsp; · &nbsp;COMMUNITY <span></span></div>
       </div>
+    </section>
+
+
+    <section class="spotlight-about" id="spotlight-about" aria-labelledby="spotlight-about-title">
+      <div class="spotlight-about-heading">
+        <p class="spotlight-about-kicker">About Spotlight Studio</p>
+        <h2 id="spotlight-about-title">A home for ideas, talent <span>and creative possibility.</span></h2>
+        <p>Spotlight Studio is an independent creative platform where people can develop their ideas, present original work, build professional identities and find opportunities to collaborate. It brings creative disciplines together while giving every creator room to shape their own journey.</p>
+      </div>
+      <div class="spotlight-about-grid">
+        <article class="spotlight-about-card">
+          <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
+          <h3>Make your work visible</h3>
+          <p>Create a professional presence, share your projects and let audiences discover the work you are passionate about. Readers and supporters can explore ideas, books and creative releases.</p>
+        </article>
+        <article class="spotlight-about-card">
+          <i class="fa-solid fa-people-arrows-left-right" aria-hidden="true"></i>
+          <h3>Build together</h3>
+          <p>Connect with other creative professionals, seek collaborators and take part in projects. Collaboration is designed to support shared creativity while respecting each participant’s role and contribution.</p>
+        </article>
+        <article class="spotlight-about-card">
+          <i class="fa-solid fa-compass-drafting" aria-hidden="true"></i>
+          <h3>Grow at your pace</h3>
+          <p>Start with one account and select the professional profiles and workspaces that fit your interests. Your creative identity can develop as your skills, projects and ambitions grow.</p>
+        </article>
+      </div>
+      <div class="spotlight-about-workrooms">
+        <h3>One creative community. Distinct workrooms.</h3>
+        <p>Spotlight Studio brings specialist creative environments together, so people can focus on their craft while finding ways to work across disciplines.</p>
+        <div class="spotlight-about-tags" aria-label="Spotlight Studio workrooms">
+          <span><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i> Author</span>
+          <span><i class="fa-solid fa-microphone-lines" aria-hidden="true"></i> Artist</span>
+          <span><i class="fa-solid fa-sliders" aria-hidden="true"></i> Music Production</span>
+          <span><i class="fa-solid fa-clapperboard" aria-hidden="true"></i> Film Production</span>
+          <span><i class="fa-solid fa-book-open-reader" aria-hidden="true"></i> Reader Community</span>
+        </div>
+      </div>
+      <p class="spotlight-about-principle">YOUR VISION · OUR CREATIVE WORLD</p>
     </section>
 
     <section class="membership-layout" id="membership-account" aria-label="Guvaza Library membership">
