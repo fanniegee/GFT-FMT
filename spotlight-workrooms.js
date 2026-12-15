@@ -55,7 +55,7 @@
     directChatForm.reset();
     await refreshHubChat();
   });
-  directChatHost.append(directChatSelect, directChatMessages, directChatForm);
+  directChatHost.append(directChatSelect, button('Refresh conversation', () => refreshHubChat().catch(error => showError(error, active))), directChatMessages, directChatForm);
   const collaborationSection = roomSections[2];
   collaborationSection.insertBefore(directChatHost, collaborationSection.querySelector('[data-collaborations]'));
   roomSections.forEach((section, index) => {
@@ -101,6 +101,9 @@
   const types = ['Project partnership', 'Paid commission', 'Feedback exchange', 'Mentoring', 'Event or production', 'Other'];
   let active;
   let resultsVersion = 0;
+  window.setInterval(() => {
+    if (active && currentView === collaborationSection && directChatSelect.value) refreshHubChat().catch(() => {});
+  }, 8000);
   let previousBodyOverflow = '';
   let inertState = [];
   document.body.append(room);
