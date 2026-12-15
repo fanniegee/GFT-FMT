@@ -437,15 +437,14 @@ body.gft-shared-footer-ready > footer.gft-old-footer {
 <body class="spotlight-standalone">
   <header class="site-header spotlight-site-header">
     <div class="spotlight-nav-inner">
-      <a class="spotlight-brand" href="https://gft-spotlight-studio.onrender.com/" aria-label="Spotlight Studio home">
+      <div class="spotlight-brand" aria-label="Spotlight Studio">
         <img class="spotlight-brand-mark" src="/assets/SpotLight%20Studio%20in%20Blue%20Radiance.png?v=20261215-logo-crop-1" alt="Spotlight Studio">
         <span class="spotlight-brand-copy">
           <span class="spotlight-brand-name">Spotlight Studio</span>
           <span class="spotlight-brand-tagline">CREATIVITY · KNOWLEDGE · CULTURE</span>
         </span>
-      </a>
+      </div>
       <nav class="spotlight-main-nav" aria-label="Main navigation">
-        <a href="library.html">Home</a>
         <a href="library.html#explore">Explore</a>
         <a href="library.html#categories">Categories</a>
         <a href="library.html#about">About</a>
@@ -759,8 +758,8 @@ body.gft-shared-footer-ready > footer.gft-old-footer {
           if (!response.ok || !data.ok || data.authenticated === false) {
             throw new Error(data.error || data.message || 'Sign-in failed. Check your email and password.');
           }
-          showMessage(signinMessage, 'Signed in successfully. Opening your profile editor…', 'success');
-          window.location.href = 'gft-spotlight-profile-editor.html';
+          showMessage(signinMessage, 'Signed in successfully. Opening Spotlight Studio…', 'success');
+          window.location.href = '/';
         } catch (error) {
           showMessage(signinMessage, error.message || 'Unable to sign in. Please try again.', 'error');
         } finally {
