@@ -122,6 +122,66 @@
   .library-nav .library-brand{min-width:0;gap:4px}
 }
 
+
+/* Newsletter card: give the email row and consent text separate, readable space. */
+.library-newsletter .newsletter-form{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:12px 14px;
+  padding:12px 14px;
+  border-radius:14px;
+  text-align:left;
+}
+.library-newsletter .newsletter-form input[type="email"]{
+  width:100%;
+  min-width:0;
+  flex:initial;
+  box-sizing:border-box;
+  padding:12px 13px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:#fff;
+}
+.library-newsletter .newsletter-form button{
+  min-height:42px;
+  padding:10px 20px;
+  white-space:nowrap;
+}
+.library-newsletter .newsletter-form label{
+  grid-column:1/-1;
+  display:flex;
+  align-items:flex-start;
+  justify-content:flex-start;
+  gap:9px;
+  width:100%;
+  margin:0;
+  color:#51483e;
+  font-size:12px;
+  line-height:1.55;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.library-newsletter .newsletter-form label input[type="checkbox"]{
+  flex:0 0 auto;
+  width:16px;
+  height:16px;
+  margin:2px 0 0;
+}
+.library-newsletter #newsletterStatus{
+  grid-column:1/-1;
+  margin:0;
+  min-height:1.2em;
+  text-align:left;
+  overflow-wrap:anywhere;
+}
+@media(max-width:520px){
+  .library-newsletter .newsletter-form{grid-template-columns:1fr;gap:10px}
+  .library-newsletter .newsletter-form button{width:100%}
+  .library-newsletter .newsletter-form label,
+  .library-newsletter #newsletterStatus{grid-column:1}
+}
+
 </style>
 <link rel="manifest" href="/apps/library.webmanifest">
 <link rel="apple-touch-icon" href="/assets/library-app-192.png">
