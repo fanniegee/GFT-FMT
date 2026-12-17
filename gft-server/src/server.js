@@ -314,7 +314,7 @@ app.get(publicFiles, (req, res) => {
   // Keep Spotlight profile editor/card/dashboard responses fresh so saved counts and actions use current data.
   // Dashboard profile-count visibility update is served from the repository root.
   // Settings forms and their handlers must update together after deployment.
-  if (['/companies-settings.html', '/companies-settings-client.js', '/gft-spotlight-dashboard.html', '/gft-spotlight-profile-editor.html', '/spotlight-profile-card.js'].includes(req.path))
+  if (['/companies-settings.html', '/companies-settings-client.js', '/gft-spotlight-dashboard.html', '/gft-spotlight-profile-editor.html', '/spotlight-profile-card.js', '/library.html', '/staff-admin.html', '/staff-admin.js'].includes(req.path))
     res.set('Cache-Control', 'private, no-store');
   return res.sendFile(req.path.slice(1), { root: publicRoot, dotfiles: 'deny' });
 });
