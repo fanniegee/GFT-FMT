@@ -36,3 +36,4 @@
 .family-tv-open:hover{background:#7650a8}
 .family-tv-copy .family-tv-access-note{margin:14px 0 0;color:#68788c;font-size:12px;line-height:1.55}
 @media(max-width:700px){.family-tv-copy{padding:20px}.family-tv-benefit-grid{grid-template-columns:1fr}.family-tv-benefit-grid article{padding:13px}}
+.family-tree-links .family-tv-link{background:linear-gradient(135deg,#102a5f,#2464aa);color:#fff}.family-tree-links .family-tv-link:hover{background:linear-gradient(135deg,#164180,#7650a8)}.family-tv-panel{margin:0 0 22px}.family-tv-panel[hidden]{display:none}.family-tv-panel .family-tv-benefits{margin:0}
