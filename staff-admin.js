@@ -64,7 +64,7 @@
 
   async function refresh() {
     const { staff, canInviteSuperAdmin, canInviteAdmin, canReviewPublishing, founder } = await request('/me');
-    if ((founder || staff?.role === 'SUPER_ADMIN') && !invitation && !officeInvitation) {
+    if (staff?.role === 'SUPER_ADMIN' && !invitation && !officeInvitation) {
       const dashboards = { spotlight: '/spotlight-super-admin.html', library: '/library-super-admin.html', tv: '/tv-super-admin.html' };
       if (returnTarget || dashboards[department]) { location.replace(returnTarget || dashboards[department]); return; }
     }
