@@ -6728,7 +6728,7 @@ async function requireSpotlightPublishingReviewer(req, res, next) {
       return next();
     }
 
-    const departmentToken = getCookie(req, 'gft_department_session');
+    const departmentToken = getCookie(req, 'gft_department_session_spotlight');
     if (!departmentToken) {
       if(isReviewerPage&&!admin)return signIn();
       if(isReviewerPage)return accessDenied();
