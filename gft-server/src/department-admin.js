@@ -14,7 +14,7 @@ export function installDepartmentAdmin(app, services) {
     publishing_qa:{name:'Publishing & Quality Assurance Office',roles:['Publishing Director','Publishing Manager','QA Officer','Compliance Officer','Distribution Coordinator','Publishing Records Administrator'],capabilities:['publishing.checklist','quality.review','compliance.flag','publishing.records.read','distribution.prepare']}
   };
   const base = '/api/staff-admin/:department';
-  const cookieName = 'gft_department_session';
+  const cookieName = department => 'gft_department_session_' + department;
   const secret = () => randomBytes(32).toString('base64url');
   let schema;
   const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 25, standardHeaders: true, legacyHeaders: false });
@@ -51,7 +51,7 @@ export function installDepartmentAdmin(app, services) {
   }
 
   async function current(req, department) {
-    const session = getCookie(req, cookieName);
+    const session = getCookie(req, cookieName(department));
     if (!session) return null;
     const result = await query(
       `SELECT a.id, a.name, a.email, a.role FROM gft_department_sessions s JOIN gft_department_staff a ON a.id = s.staff_id WHERE s.token_hash = $1 AND s.expires_at > NOW() AND a.department = $2 AND a.status = 'ACTIVE'`,
@@ -433,7 +433,7 @@ export function installDepartmentAdmin(app, services) {
   });
 
   function cookie(department) {
-    return { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', path: '/api/staff-admin/' + department };
+    return { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', path: '/' };
   }
 
   route('post', '/login', async (req, res, department) => {
@@ -447,13 +447,13 @@ export function installDepartmentAdmin(app, services) {
     }
     const session = secret();
     await query("INSERT INTO gft_department_sessions VALUES ($1,$2,NOW() + INTERVAL '8 hours')", [sha256(session), admin.id]);
-    return res.cookie(cookieName, session, { ...cookie(department), maxAge: 28800000 }).json({ ok: true });
+    return res.cookie(cookieName(department), session, { ...cookie(department), maxAge: 28800000 }).json({ ok: true });
   });
 
   route('post', '/logout', async (req, res, department) => {
-    const session = getCookie(req, cookieName);
+    const session = getCookie(req, cookieName(department));
     if (session) await query('DELETE FROM gft_department_sessions WHERE token_hash = $1', [sha256(session)]);
-    return res.clearCookie(cookieName, cookie(department)).json({ ok: true });
+    return res.clearCookie(cookieName(department), cookie(department)).json({ ok: true });
   });
 }
 
