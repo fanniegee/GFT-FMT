@@ -212,6 +212,33 @@
   .library-page .collection-card>.material-icons-round{font-size:46px}
 }
 
+
+/* Final Curated Collections alignment: fine full perimeter, raised icons,
+   and centred title/description beneath each icon. */
+.library-page .collection-card{
+  border:1px solid rgba(201,164,92,.72);
+  border-top:4px solid #c9a45c;
+  text-align:center;
+  align-items:center;
+  justify-content:flex-end;
+  padding:24px 20px 22px;
+}
+.library-page .collection-card>.material-icons-round{
+  top:42%;
+  left:50%;
+  transform:translate(-50%,-50%);
+}
+.library-page .collection-card h3{
+  width:100%;
+  margin:0 0 5px;
+  text-align:center;
+}
+.library-page .collection-card p{
+  width:100%;
+  margin:0;
+  text-align:center;
+}
+
 </style>
 <link rel="manifest" href="/apps/library.webmanifest">
 <link rel="apple-touch-icon" href="/assets/library-app-192.png">
