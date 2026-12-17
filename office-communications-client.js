@@ -18,6 +18,11 @@
   const root = ["tv", "spotlight", "library"].includes(context)
     ? "/api/staff-admin/" + context + "/office-messages"
     : "/api/office-messages/" + context;
+  const departmentDashboards = {
+    tv: "tv-super-admin.html",
+    spotlight: "spotlight-super-admin.html",
+    library: "library-super-admin.html",
+  };
   const signIn = {
     trust: "admin.html",
     company: "company-office.html",
@@ -26,6 +31,7 @@
     spotlight: "staff-admin.html?department=spotlight",
     library: "staff-admin.html?department=library",
   };
+  const departmentLocked = params.get("locked") === "1" && Boolean(departmentDashboards[context]);
   const label = (v) =>
     v
       .replaceAll("_", " ")
@@ -390,7 +396,15 @@
     });
   $("loadMore").onclick = () => act(() => inbox(true));
   $("officeSelect").value = context;
+  if (departmentLocked) {
+    $("officeSelect").closest("label").hidden = true;
+    $("officeSelect").disabled = true;
+    $("returnLink").href = departmentDashboards[context];
+    $("returnLink").textContent = "Back to " + ({tv:"GFT.TV",spotlight:"Spotlight Studio",library:"Guvaza Library"}[context]) + " Super Admin";
+    $("signInLink").hidden = true;
+  }
   $("officeSelect").onchange = () => {
+    if (departmentLocked) return;
     if (pending || replyPending) {
       $("officeSelect").value = context;
       message("Retry the pending submission before switching office.", true);
