@@ -4,7 +4,7 @@ root.id='operationsWorkspace';root.className='tab ops-tab';
 const nav=document.querySelector('.nav');const teamButton=nav?.querySelector('[data-tab="team"]');
 if(teamButton){const b=document.createElement('button');b.dataset.tab='operations';b.textContent='Operations';b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.id==='operationsWorkspace'));nav.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));});nav.insertBefore(b,teamButton);}
 const overview=document.getElementById('overview');overview?.after(root);
-const link=document.createElement('link');link.rel='stylesheet';link.href='department-operations.css?v=20261214-2';document.head.append(link);
+const link=document.createElement('link');link.rel='stylesheet';link.href='department-operations.css?v=20261217-1';document.head.append(link);
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let data={};
 async function api(path='',options={}){const r=await fetch(base+path,{credentials:'same-origin',cache:'no-store',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Operations request failed.');return d}
