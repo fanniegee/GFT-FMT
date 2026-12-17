@@ -839,61 +839,41 @@ app.post('/api/registration/verify-lineage', async (req, res) => {
       });
     }
 
-    // 1. Find exactly one parent.
+    // Resolve the selected person through the complete chosen lineage path.
+    // Parent names are not unique in a large family; the parent plus their
+    // recorded grandparent and relationship identify the relevant branch.
     const parentResult = await query(
-      `SELECT
-         person_id,
-         system_id,
-         parent_system_id,
-         full_name,
-         gender,
-         generation,
-         branch_code
-       FROM family_people
+      `SELECT p.person_id,p.system_id,p.parent_system_id,p.full_name,p.gender,p.generation,p.branch_code,
+         gp.person_id AS verified_grandparent_person_id,gp.system_id AS verified_grandparent_system_id,
+         gp.full_name AS verified_grandparent_name,gp.gender AS verified_grandparent_gender,
+         gp.generation AS verified_grandparent_generation,gp.branch_code AS verified_grandparent_branch
+       FROM family_people p
+       LEFT JOIN family_people gp ON gp.system_id=p.parent_system_id
        WHERE REGEXP_REPLACE(
-         UPPER(TRIM(full_name)), '\\s+', ' ', 'g'
+         UPPER(TRIM(p.full_name)), '\\s+', ' ', 'g'
        ) = $1
-       LIMIT 2`,
+       ORDER BY p.generation,p.branch_code,p.system_id`,
       [normalize(parentName)]
     );
 
-    if (parentResult.rows.length !== 1) {
+    if (!parentResult.rows.length) {
       return res.json({
         ok: true,
         status: 'LINEAGE_REVIEW_REQUIRED',
-        reason: parentResult.rows.length === 0
-          ? 'PARENT_NOT_FOUND'
-          : 'PARENT_NOT_UNIQUE',
-        error: parentResult.rows.length === 0
-          ? 'The selected parent was not found in the family register.'
-          : 'The parent name matches more than one person. Please check the name.'
+        reason: 'PARENT_NOT_FOUND',
+        error: 'The selected parent was not found in the family register.'
       });
     }
 
-    const parent = parentResult.rows[0];
+    const parentGenderMatches = person => {
+      const gender=String(person.gender||'').trim().toUpperCase();
+      return relationship==='FATHER'?['M','MALE'].includes(gender):['F','FEMALE'].includes(gender);
+    };
+    const matchingGrandparent=parentResult.rows.filter(person =>
+      person.verified_grandparent_system_id && normalize(person.verified_grandparent_name)===normalize(grandparentName));
+    const validLineage=matchingGrandparent.filter(parentGenderMatches);
 
-    // 2. Check Father/Mother against recorded gender.
-    const gender = String(parent.gender || '').trim().toUpperCase();
-
-    const genderMatches = relationship === 'FATHER'
-      ? ['M', 'MALE'].includes(gender)
-      : ['F', 'FEMALE'].includes(gender);
-
-    if (!genderMatches) {
-      return res.json({
-        ok: true,
-        status: 'LINEAGE_REVIEW_REQUIRED',
-        reason: gender
-          ? 'PARENT_RELATIONSHIP_MISMATCH'
-          : 'PARENT_GENDER_NOT_VERIFIABLE',
-        error: gender
-          ? 'The selected Father/Mother relationship does not match the family register.'
-          : 'The parent gender is not recorded clearly enough to verify this relationship.'
-      });
-    }
-
-    // 3. The parent must have a linked grandparent.
-    if (!parent.parent_system_id) {
+    if (!validLineage.length && parentResult.rows.every(person=>!person.parent_system_id)) {
       return res.json({
         ok: true,
         status: 'LINEAGE_REVIEW_REQUIRED',
@@ -902,46 +882,40 @@ app.post('/api/registration/verify-lineage', async (req, res) => {
       });
     }
 
-    // 4. Retrieve the actual grandparent using the parent's link.
-    const grandparentResult = await query(
-      `SELECT
-         person_id,
-         system_id,
-         parent_system_id,
-         full_name,
-         gender,
-         generation,
-         branch_code
-       FROM family_people
-       WHERE system_id = $1
-       LIMIT 2`,
-      [parent.parent_system_id]
-    );
-
-    if (grandparentResult.rows.length !== 1) {
-      return res.json({
-        ok: true,
-        status: 'LINEAGE_REVIEW_REQUIRED',
-        reason: 'GRANDPARENT_NOT_FOUND_OR_NOT_UNIQUE',
-        error: 'The linked grandparent could not be uniquely verified.'
-      });
-    }
-
-    const grandparent = grandparentResult.rows[0];
-
-    // 5. Compare the applicant's selected grandparent with
-    // the actual grandparent linked to the parent.
-    if (
-      normalize(grandparent.full_name) !==
-      normalize(grandparentName)
-    ) {
+    if (!matchingGrandparent.length && parentResult.rows.some(parentGenderMatches)) {
       return res.json({
         ok: true,
         status: 'LINEAGE_REVIEW_REQUIRED',
         reason: 'GRANDPARENT_MISMATCH',
-        error: 'The selected grandparent does not match the family register.'
+        error: 'The selected grandparent does not match the family register for this parent.'
       });
     }
+
+    if (!matchingGrandparent.length && !parentResult.rows.some(parentGenderMatches)) {
+      return res.json({
+        ok: true,
+        status: 'LINEAGE_REVIEW_REQUIRED',
+        reason: 'PARENT_RELATIONSHIP_MISMATCH',
+        error: 'The selected Father/Mother relationship does not match the family register.'
+      });
+    }
+
+    if (!validLineage.length) {
+      return res.json({
+        ok: true,
+        status: 'LINEAGE_REVIEW_REQUIRED',
+        reason: 'PARENT_RELATIONSHIP_MISMATCH',
+        error: 'The selected Father/Mother relationship does not match the family register.'
+      });
+    }
+
+    if(validLineage.length>1)return res.json({
+      ok:true,status:'LINEAGE_REVIEW_REQUIRED',reason:'PARENT_LINEAGE_NOT_UNIQUE',
+      error:'The parent name is shared, and the selected grandparent name still matches more than one person. Add more parent identity evidence or ask Trust Admin to confirm the correct lineage.'
+    });
+
+    const parent=validLineage[0];
+    const grandparent={person_id:parent.verified_grandparent_person_id,system_id:parent.verified_grandparent_system_id,full_name:parent.verified_grandparent_name,gender:parent.verified_grandparent_gender,generation:parent.verified_grandparent_generation,branch_code:parent.verified_grandparent_branch};
 
     return res.json({
       ok: true,
