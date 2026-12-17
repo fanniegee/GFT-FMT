@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Spotlight Publishing Review</title>
+<title>Spotlight Publishing Desk</title>
 <style>
 :root{color-scheme:light;--ink:#10233f;--line:#ccd8e5;--brand:#0b69d1;--pale:#edf6ff}
 *{box-sizing:border-box}body{font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:#f1f5f9;color:var(--ink);margin:0}
@@ -112,12 +112,12 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
 <body class="spotlight-standalone">
 <header class="spotlight-review-header"><a href="https://gft-spotlight-studio.onrender.com/"><img src="/assets/SpotLight%20Studio%20in%20Blue%20Radiance.png?v=20261215-logo-crop-1" alt="Spotlight Studio emblem"><strong>SPOTLIGHT STUDIO</strong></a></header>
 <main>
-<p><a href="/spotlight-super-admin.html">← Spotlight Super Admin</a> · <a href="/spotlight-marketing-review.html">Marketing Campaign Review →</a></p>
+<p><a href="/spotlight-super-admin.html">← Spotlight Super Admin</a></p>
 <h1>Spotlight Publishing Desk</h1>
-<p class="muted">Authorized Spotlight Publishing Management submits finished releases to the correct GFT.TV face. Submissions remain private until final review and approval.</p>
+<p class="muted">The Spotlight Super Admin publishing workspace for preparing and submitting finished releases to the correct GFT.TV face. Approval is handled separately from this desk.</p>
 <section class="panel" id="tv-intake" aria-labelledby="intakeTitle">
 <h2 id="intakeTitle">Submit a GFT.TV release</h2>
-<p class="note">This protected intake is for the Founder and Spotlight Super Admin. Creators provide work and profiles; Spotlight management handles TV channel classification, rights confirmation, review, and publication.</p>
+<p class="note">This workspace is for Spotlight Publishing Management. Select an already-published creator profile, classify the finished release, confirm documented rights, and submit it privately. This desk does not provide Founder controls or publication-approval controls.</p>
 <form id="intakeForm" class="grid" enctype="multipart/form-data">
 <label class="span">Creator profile<select name="profileId" id="creatorProfile" required><option value="">Loading published profiles…</option></select></label>
 <label>GFT.TV face<select name="tvFace" id="tvFace" required></select></label>
@@ -133,11 +133,10 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
 <div class="span"><button type="submit" id="submitRelease">Submit privately for review</button><p id="intakeStatus" role="status" aria-live="polite"></p></div>
 </form>
 </section>
-<section class="panel" aria-labelledby="reviewTitle"><h2 id="reviewTitle">Final review queue</h2><p id="status" role="status" aria-live="polite">Loading queue…</p><div id="queue"></div></section>
 </main>
 <script>
 (()=> {
- const form=document.getElementById('intakeForm'),profile=document.getElementById('creatorProfile'),face=document.getElementById('tvFace'),type=document.getElementById('projectType'),category=document.getElementById('publicationClass'),customField=document.getElementById('customClassField'),customLabel=document.getElementById('publicationClassLabel'),media=document.getElementById('media'),queue=document.getElementById('queue'),status=document.getElementById('status'),intakeStatus=document.getElementById('intakeStatus'),submit=document.getElementById('submitRelease');
+ const form=document.getElementById('intakeForm'),profile=document.getElementById('creatorProfile'),face=document.getElementById('tvFace'),type=document.getElementById('projectType'),category=document.getElementById('publicationClass'),customField=document.getElementById('customClassField'),customLabel=document.getElementById('publicationClassLabel'),media=document.getElementById('media'),intakeStatus=document.getElementById('intakeStatus'),submit=document.getElementById('submitRelease');
  let faces={};
  const msg=(node,value)=>node.textContent=value;
  function setCategory(){const selected=faces[face.value];category.replaceChildren(new Option(selected?'Choose a category':'Choose a GFT.TV face first',''));for(const item of selected?.classes||[])category.add(new Option(item.label,item.code));const podcast=face.value==='gft_podcasts';for(const option of type.options)option.disabled=option.value==='audio'&&!podcast;if(!podcast)type.value='video';updateMedia();}
@@ -146,9 +145,8 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
  category.addEventListener('change',()=>{const isOther=category.value.endsWith('_OTHER');customField.hidden=!isOther;customLabel.required=isOther;if(!isOther)customLabel.value='';});
  async function loadOptions(){const r=await fetch('/api/spotlight/publishing/admin/options',{credentials:'same-origin',cache:'no-store'}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Spotlight publishing access required.');faces=d.faces||{};face.replaceChildren(new Option('Choose a GFT.TV face',''));for(const [key,value] of Object.entries(faces))face.add(new Option(value.label,key));profile.replaceChildren(new Option('Choose a published creator profile',''));for(const p of d.profiles||[])profile.add(new Option(p.display_name+' · '+p.department+(p.headline?' · '+p.headline:''),p.profile_id));setCategory();}
  function parseCredits(){return document.getElementById('creditsText').value.split('\n').map(line=>line.trim()).filter(Boolean).map(line=>{const parts=line.split(/\s+[—-]\s+/);return{name:(parts.shift()||'').slice(0,120),role:parts.join(' — ').slice(0,120)}});}
- async function loadQueue(){try{const r=await fetch('/api/spotlight/publishing/review',{credentials:'same-origin',cache:'no-store'}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Reviewer access required.');queue.replaceChildren();msg(status,d.items.length?d.items.length+' submissions awaiting review.':'No submissions awaiting review.');for(const p of d.items){const card=document.createElement('article');card.className='item';const h=document.createElement('h2');h.textContent=p.title;const info=document.createElement('p');info.textContent=[p.project_type,p.tv_face_label,p.publication_class_label,p.destination,p.file_name,p.media_type,p.language,p.submission_source==='spotlight_management'?'Submitted by Spotlight management'+(p.submitted_by_admin_email?' · '+p.submitted_by_admin_email:''):'Creator submission'].filter(Boolean).join(' · ');const desc=document.createElement('p');desc.textContent=p.description||'';const mediaNode=document.createElement(String(p.media_type||'').startsWith('audio/')?'audio':'video');mediaNode.controls=true;mediaNode.src='/api/spotlight/publishing/review/'+encodeURIComponent(p.publication_id)+'/media';const profileInfo=document.createElement('pre');profileInfo.textContent=JSON.stringify(p.profile_snapshot,null,2);const credit=document.createElement('pre');credit.textContent=JSON.stringify(p.credits,null,2);const note=document.createElement('textarea');note.placeholder='Reviewer note; required for rejection or requested changes';card.append(h,info,mediaNode,desc,document.createTextNode('Creator profile shown publicly:'),profileInfo,document.createTextNode('Contributor credits:'),credit);for(const [decision,label] of [['approved','Approve free release'],['changes_required','Request changes'],['rejected','Reject']]){const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{try{const response=await fetch('/api/spotlight/publishing/'+encodeURIComponent(p.publication_id)+'/review',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision,note:note.value})}),result=await response.json();if(!response.ok)throw Error(result.error);await loadQueue()}catch(e){msg(status,e.message)}};card.append(b)}card.append(note);queue.append(card)}}catch(e){msg(status,e.message)}}
- form.onsubmit=async event=>{event.preventDefault();submit.disabled=true;msg(intakeStatus,'Uploading the release privately to the Spotlight review queue…');try{const body=new FormData(form);body.set('credits',JSON.stringify(parseCredits()));body.set('rightsConfirmed',String(document.getElementById('rightsConfirmed').checked));const r=await fetch('/api/spotlight/publishing/admin',{method:'POST',credentials:'same-origin',body}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Release submission failed.');msg(intakeStatus,'Submitted to '+d.item.tv_face_label+' · '+d.item.publication_class_label+'. It stays private until approved.');form.reset();await loadOptions();await loadQueue()}catch(e){msg(intakeStatus,e.message)}finally{submit.disabled=false}};
- loadOptions().then(loadQueue).catch(e=>{msg(intakeStatus,e.message);msg(status,'Publishing queue unavailable until an authorized Spotlight administrator signs in.')});
+ form.onsubmit=async event=>{event.preventDefault();submit.disabled=true;msg(intakeStatus,'Uploading the release privately for separate approval…');try{const body=new FormData(form);body.set('credits',JSON.stringify(parseCredits()));body.set('rightsConfirmed',String(document.getElementById('rightsConfirmed').checked));const r=await fetch('/api/spotlight/publishing/admin',{method:'POST',credentials:'same-origin',body}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Release submission failed.');msg(intakeStatus,'Submitted to '+d.item.tv_face_label+' · '+d.item.publication_class_label+'. It stays private until approved.');form.reset();await loadOptions()}catch(e){msg(intakeStatus,e.message)}finally{submit.disabled=false}};
+ loadOptions().catch(e=>msg(intakeStatus,e.message));
 })();
 </script>
 </body>
