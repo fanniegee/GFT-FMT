@@ -17,6 +17,51 @@ button:disabled{opacity:.55;cursor:wait}.rights{display:flex;align-items:flex-st
 #intakeStatus,#status{min-height:24px}.item video,.item audio{max-width:100%;width:100%;max-height:420px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f7fb;padding:10px;border-radius:8px}
 @media(max-width:680px){main{margin:10px auto;padding:14px}.grid{grid-template-columns:1fr}.span{grid-column:auto}}
+
+/* Readability override: Spotlight's dark brand layer must not wash out the white review cards. */
+body.spotlight-standalone{color:#10233f}
+body.spotlight-standalone main{color:#10233f}
+body.spotlight-standalone main h1,
+body.spotlight-standalone main h2,
+body.spotlight-standalone main h3,
+body.spotlight-standalone main label,
+body.spotlight-standalone main p,
+body.spotlight-standalone main span,
+body.spotlight-standalone main li,
+body.spotlight-standalone main div{color:#10233f}
+body.spotlight-standalone main .muted{color:#526780!important}
+body.spotlight-standalone main .note{color:#40345c!important;background:#f4efff;border-left-color:#8056d6}
+body.spotlight-standalone main .panel,
+body.spotlight-standalone main .item{background:#fff!important;color:#10233f!important}
+body.spotlight-standalone main input,
+body.spotlight-standalone main select,
+body.spotlight-standalone main textarea{background:#fff!important;color:#10233f!important;border-color:#b8c9dc}
+body.spotlight-standalone main button,
+body.spotlight-standalone main .button{color:#fff!important}
+body.spotlight-standalone main button:disabled{color:#fff!important}
+body.spotlight-standalone main a:not(.button){color:#164b9a}
+body.spotlight-standalone main a:not(.button):hover{color:#087c9a}
+#intakeForm{min-width:0}
+#intakeForm>*{min-width:0}
+#intakeForm .rights{display:flex;align-items:flex-start;gap:10px}
+#intakeForm .rights input{flex:0 0 auto;margin-top:4px}
+#intakeStatus,#status{color:#10233f!important;overflow-wrap:anywhere}
+@media(max-width:680px){
+ body.spotlight-standalone .spotlight-review-header{padding:10px 14px}
+ body.spotlight-standalone .spotlight-review-header a{gap:10px;font-size:12px}
+ body.spotlight-standalone .spotlight-review-header img{width:46px;height:46px}
+ body.spotlight-standalone main{width:100%;margin:8px auto;padding:12px}
+ body.spotlight-standalone main>p:first-child{display:flex;flex-wrap:wrap;gap:6px 10px;line-height:1.6}
+ body.spotlight-standalone main h1{font-size:clamp(25px,7vw,34px);overflow-wrap:anywhere}
+ body.spotlight-standalone main .panel{padding:15px;margin:12px 0;border-radius:13px}
+ #intakeForm{grid-template-columns:minmax(0,1fr);gap:12px}
+ #intakeForm .span{grid-column:1}
+ #intakeForm button{width:100%;white-space:normal}
+ #queue .item{padding:14px}
+ #queue .item button{width:100%;margin:6px 0}
+ #queue .item pre{max-width:100%;overflow-wrap:anywhere}
+}
+
 </style>
 <link rel="icon" href="/assets/SpotLight%20Studio%20in%20Blue%20Radiance.png?v=20261215-logo-crop-1" type="image/png">
 <link rel="stylesheet" href="/spotlight-independent-brand.css">
