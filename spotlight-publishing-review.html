@@ -62,6 +62,49 @@ body.spotlight-standalone main a:not(.button):hover{color:#087c9a}
  #queue .item pre{max-width:100%;overflow-wrap:anywhere}
 }
 
+
+/* High-contrast Spotlight Publishing Desk hero on the branded gradient. */
+body.spotlight-standalone main{color:#fff!important}
+body.spotlight-standalone main>p:first-child,
+body.spotlight-standalone main>p:first-child a,
+body.spotlight-standalone main>h1,
+body.spotlight-standalone main>p.muted{
+ color:#fff!important;
+}
+body.spotlight-standalone main>p:first-child a{
+ text-decoration-color:#71e5f5;
+ text-underline-offset:4px;
+}
+body.spotlight-standalone main>p:first-child a:hover{color:#9af2ff!important}
+body.spotlight-standalone main>p.muted{
+ color:#e5edf7!important;
+ font-weight:500;
+}
+body.spotlight-standalone main>h1{
+ color:#fff!important;
+ text-shadow:0 2px 8px #101b2b66;
+}
+body.spotlight-standalone main>.panel,
+body.spotlight-standalone main>.panel h2,
+body.spotlight-standalone main>.panel p,
+body.spotlight-standalone main>.panel label,
+body.spotlight-standalone main>.panel span,
+body.spotlight-standalone main>.panel div,
+body.spotlight-standalone main>.panel pre,
+body.spotlight-standalone main>.panel #intakeStatus,
+body.spotlight-standalone main>.panel #status{
+ color:#10233f!important;
+}
+body.spotlight-standalone main>.panel .muted{color:#526780!important}
+body.spotlight-standalone main>.panel .note{color:#40345c!important}
+body.spotlight-standalone main>.panel a:not(.button){color:#164b9a!important}
+body.spotlight-standalone main>.panel button{color:#fff!important}
+@media(max-width:680px){
+ body.spotlight-standalone main>p:first-child{color:#fff!important}
+ body.spotlight-standalone main>h1{line-height:1.15}
+ body.spotlight-standalone main>p.muted{font-size:14px;line-height:1.65}
+}
+
 </style>
 <link rel="icon" href="/assets/SpotLight%20Studio%20in%20Blue%20Radiance.png?v=20261215-logo-crop-1" type="image/png">
 <link rel="stylesheet" href="/spotlight-independent-brand.css">
