@@ -96,10 +96,10 @@ export function installSpotlightPublishing(app,{query,withTransaction,getMember,
     );
     ALTER TABLE gft_tv_channel_settings ADD COLUMN IF NOT EXISTS access_tier TEXT NOT NULL DEFAULT 'free';
     ALTER TABLE gft_tv_channel_settings ADD COLUMN IF NOT EXISTS subscription_plan_code TEXT;
-    INSERT INTO gft_tv_channel_settings(channel,display_name) VALUES
-      ('sports_world','Guvaza Sports World'),('sports_news','World Sports News'),
-      ('world_music','World Music Channel'),('world_religion','World Religious Channel'),
-      ('movie_world','Movie World'),('drama_lab','The Drama Lab'),('gft_live','GFT Live'),('gft_replay','GFT Replay'),('gft_podcasts','GFT Podcasts'),('gft_learning','GFT Learning')
+    INSERT INTO gft_tv_channel_settings(channel,display_name,updated_by) VALUES
+      ('sports_world','Guvaza Sports World','system'),('sports_news','World Sports News','system'),
+      ('world_music','World Music Channel','system'),('world_religion','World Religious Channel','system'),
+      ('movie_world','Movie World','system'),('drama_lab','The Drama Lab','system'),('gft_live','GFT Live','system'),('gft_replay','GFT Replay','system'),('gft_podcasts','GFT Podcasts','system'),('gft_learning','GFT Learning','system')
       ON CONFLICT(channel) DO NOTHING;
     CREATE INDEX IF NOT EXISTS spotlight_publications_owner_idx ON spotlight_publications(owner_system_id,created_at DESC);
     CREATE INDEX IF NOT EXISTS spotlight_publications_catalog_idx ON spotlight_publications(destination,published_at DESC) WHERE status='approved';`);
@@ -135,7 +135,7 @@ export function installSpotlightPublishing(app,{query,withTransaction,getMember,
     await query(`INSERT INTO spotlight_publications(publication_id,owner_system_id,profile_id,project_type,destination,publication_class,publication_class_label,tv_face,tv_face_label,title,description,language,release_type,rights_confirmed,credits,profile_snapshot,file_name,media_type,media_bytes,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'free',true,$13::jsonb,$14::jsonb,$15,$16,$17,'submitted')`,[id,user.owner_system_id,profileId,type,destination,publicationClass,publicationClassLabel,tvFace,tvFaceLabel,title,description,language,JSON.stringify(credits),JSON.stringify(profile),req.file.originalname.slice(0,180),req.file.mimetype,req.file.buffer]);
     res.status(201).json({ok:true,publicationId:id,status:'submitted',destination,tvFace:tvFaceLabel,publicationClass:publicationClassLabel});
   }catch(e){console.error('Spotlight publication submit:',e.code||e.name);res.status(400).json({ok:false,error:'Could not submit this project. Check the details and upload format.'});}});
-  app.get('/api/spotlight/publishing/admin/options',requireReviewer,async(_req,res)=>{res.set('Cache-Control','private, no-store');await ensure();const profiles=await query(`SELECT profile_id,department,display_name,headline FROM spotlight_profiles WHERE status='published' ORDER BY display_name,department`);const faces=Object.fromEntries(Object.entries(tvFaces).map(([key,face])=>[key,{label:face.label,classes:[...face.classes].map(([code,label])=>({code,label}))}]));res.json({ok:true,profiles:profiles.rows,faces});});
+  app.get('/api/spotlight/publishing/admin/options',requireReviewer,async(_req,res)=>{res.set('Cache-Control','private, no-store');try{await ensure();const [profiles,availableFaces]=await Promise.all([query(`SELECT profile_id,department,display_name,headline FROM spotlight_profiles WHERE status='published' ORDER BY display_name,department`),query(`SELECT channel,display_name FROM gft_tv_channel_settings WHERE enabled=TRUE ORDER BY display_name`)]);const faces=Object.fromEntries(availableFaces.rows.filter(row=>tvFaces[row.channel]).map(row=>[row.channel,{label:row.display_name||tvFaces[row.channel].label,classes:[...tvFaces[row.channel].classes].map(([code,label])=>({code,label}))}]));return res.json({ok:true,profiles:profiles.rows,faces});}catch(error){console.error('Spotlight publishing options error:',error.code||error.name);return res.status(500).json({ok:false,error:'Unable to load published profiles and available GFT.TV faces. Please refresh and try again.'});}});
   app.post('/api/spotlight/publishing/admin',requireReviewer,upload.single('media'),async(req,res)=>{res.set('Cache-Control','private, no-store');try{
     await ensure();
     const profileId=clean(req.body?.profileId,100),type=clean(req.body?.projectType,10),tvFace=clean(req.body?.tvFace,32),publicationClass=clean(req.body?.publicationClass,40),customClassLabel=clean(req.body?.publicationClassLabel,80),title=clean(req.body?.title,180),description=clean(req.body?.description,3000),language=clean(req.body?.language,80);
