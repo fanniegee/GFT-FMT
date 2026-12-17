@@ -75,8 +75,29 @@ async function init(){
   const role=$('inviteRole');role.replaceChildren();
   if(me.canInviteSuperAdmin)role.add(new Option('Super Admin','SUPER_ADMIN'));
   if(me.canInviteAdmin)role.add(new Option('Department Admin','ADMIN'));
-  $('signout').textContent=me.founder?'Return to Founder':'Sign out';
-  $('signout').addEventListener('click',async()=>{if(me.founder){location.href='founder.html';return;}try{await request('/logout',{method:'POST',body:JSON.stringify({})});}finally{location.href='staff-admin.html?department='+department;}});
+  // Department Super Admin and Founder are separate identities. Never route this
+  // control to the Founder portal; it always ends the department session.
+  $('signout').textContent='Sign out';
+  async function endDepartmentSession(destination){
+    $('signout').disabled=true;
+    try{
+      await request('/logout',{method:'POST',body:JSON.stringify({})});
+    }catch(error){
+      message('Sign-out could not be confirmed: '+error.message+'. Please try again.');
+      $('signout').disabled=false;
+      return;
+    }
+    // Replace the current dashboard history entry so Back cannot reopen it.
+    location.replace(destination||('staff-admin.html?department='+encodeURIComponent(department)+'&signedout=1'));
+  }
+  $('signout').addEventListener('click',()=>endDepartmentSession());
+  const gatewayLink=document.querySelector('.nav a[href^="staff-admin.html?department="]');
+  if(gatewayLink){
+    gatewayLink.addEventListener('click',event=>{
+      event.preventDefault();
+      endDepartmentSession('staff-admin.html?department='+encodeURIComponent(department)+'&signedout=1');
+    });
+  }
   document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.tab)));
   $('refresh').addEventListener('click',refreshAll);
   $('loadTeam').addEventListener('click',()=>loadTeam().catch(e=>message(e.message)));
