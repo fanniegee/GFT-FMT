@@ -182,6 +182,36 @@
   .library-newsletter #newsletterStatus{grid-column:1}
 }
 
+
+/* Curated collection cards: echo the Library hero's gold top trim and centre
+   a larger category icon while keeping the title and description at the bottom. */
+.library-page .collection-card{
+  border:1px solid #dfc99e;
+  border-top:4px solid #c9a45c;
+  padding:24px;
+  isolation:isolate;
+}
+.library-page .collection-card:after{z-index:0}
+.library-page .collection-card>*{z-index:1}
+.library-page .collection-card>.material-icons-round{
+  position:absolute;
+  top:48%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  display:block;
+  margin:0;
+  font-size:52px;
+  line-height:1;
+  color:#d9b96d;
+  text-align:center;
+  text-shadow:0 3px 14px rgba(0,0,0,.35);
+}
+.library-page .collection-card h3,
+.library-page .collection-card p{position:relative;z-index:2}
+@media(max-width:700px){
+  .library-page .collection-card>.material-icons-round{font-size:46px}
+}
+
 </style>
 <link rel="manifest" href="/apps/library.webmanifest">
 <link rel="apple-touch-icon" href="/assets/library-app-192.png">
