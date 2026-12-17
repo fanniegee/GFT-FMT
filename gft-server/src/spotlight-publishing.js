@@ -79,6 +79,19 @@ export function installSpotlightPublishing(app,{query,withTransaction,getMember,
         ELSE ''
       END
       WHERE destination='tv' AND tv_face='';
+    CREATE TABLE IF NOT EXISTS gft_tv_channel_settings (
+      channel TEXT PRIMARY KEY, display_name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+      enabled BOOLEAN NOT NULL DEFAULT TRUE, featured BOOLEAN NOT NULL DEFAULT FALSE,
+      access_tier TEXT NOT NULL DEFAULT 'free', subscription_plan_code TEXT,
+      updated_by TEXT NOT NULL DEFAULT 'system', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    ALTER TABLE gft_tv_channel_settings ADD COLUMN IF NOT EXISTS access_tier TEXT NOT NULL DEFAULT 'free';
+    ALTER TABLE gft_tv_channel_settings ADD COLUMN IF NOT EXISTS subscription_plan_code TEXT;
+    INSERT INTO gft_tv_channel_settings(channel,display_name) VALUES
+      ('sports_world','Guvaza Sports World'),('sports_news','World Sports News'),
+      ('world_music','World Music Channel'),('world_religion','World Religious Channel'),
+      ('movie_world','Movie World'),('drama_lab','The Drama Lab')
+      ON CONFLICT(channel) DO NOTHING;
     CREATE INDEX IF NOT EXISTS spotlight_publications_owner_idx ON spotlight_publications(owner_system_id,created_at DESC);
     CREATE INDEX IF NOT EXISTS spotlight_publications_catalog_idx ON spotlight_publications(destination,published_at DESC) WHERE status='approved';`);
   }).catch(error => { ready=undefined; throw error; });
@@ -113,11 +126,12 @@ export function installSpotlightPublishing(app,{query,withTransaction,getMember,
   app.get('/api/spotlight/publishing/review',requireReviewer,async(_req,res)=>{res.set('Cache-Control','no-store');await ensure();const rows=await query(`SELECT publication_id,owner_system_id,profile_id,project_type,destination,publication_class,publication_class_label,tv_face,tv_face_label,title,description,language,release_type,credits,profile_snapshot,file_name,media_type,status,created_at,submitted_at,reviewer_note FROM spotlight_publications WHERE status IN ('submitted','changes_required') ORDER BY submitted_at`);res.json({ok:true,items:rows.rows});});
   app.get('/api/spotlight/publishing/review/:id/media',requireReviewer,async(req,res)=>{await ensure();const row=(await query('SELECT media_type,file_name,media_bytes FROM spotlight_publications WHERE publication_id=$1 AND status IN (\'submitted\',\'changes_required\')',[req.params.id])).rows[0];if(!row)return res.sendStatus(404);const safeName=row.file_name.replace(/[\r\n"\\]/g,'_');res.set({'Cache-Control':'private, no-store','Content-Type':row.media_type,'Content-Disposition':'inline; filename="'+safeName+'"','X-Content-Type-Options':'nosniff'});res.send(row.media_bytes);});
   app.post('/api/spotlight/publishing/:id/review',requireReviewer,async(req,res)=>{res.set('Cache-Control','no-store');await ensure();const status=req.body?.decision,note=clean(req.body?.note,2000);if(!['approved','rejected','changes_required'].includes(status)||((status==='rejected'||status==='changes_required')&&note.length<8))return res.status(400).json({ok:false,error:'Choose an outcome and provide a clear note for rejections or requested changes.'});const result=await query(`UPDATE spotlight_publications SET status=$2,reviewer_id=$3,reviewer_note=$4,reviewed_at=NOW(),published_at=CASE WHEN $2='approved' THEN NOW() ELSE NULL END WHERE publication_id=$1 AND status IN ('submitted','changes_required') RETURNING publication_id,status,destination,tv_face,tv_face_label,publication_class,publication_class_label`,[req.params.id,status,req.admin.admin_id,note]);if(!result.rowCount)return res.status(404).json({ok:false,error:'Pending publication not found.'});res.json({ok:true,item:result.rows[0]});});
-  app.get('/api/spotlight/publishing/catalog',async(req,res)=>{res.set('Cache-Control','public, max-age=60');await ensure();const dest=req.query.destination==='tv'?'tv':'library';const rows=await query(`SELECT publication_id,project_type,publication_class,publication_class_label,tv_face,tv_face_label,title,description,language,credits,profile_snapshot,file_name,media_type,published_at FROM spotlight_publications WHERE destination=$1 AND status='approved' ORDER BY published_at DESC LIMIT 100`,[dest]);res.json({ok:true,items:rows.rows.map(row=>({...row,mediaUrl:'/api/spotlight/publishing/media/'+row.publication_id,profile:row.profile_snapshot}))});});
+  app.get('/api/spotlight/publishing/catalog',async(req,res)=>{res.set('Cache-Control','public, max-age=60');await ensure();const dest=req.query.destination==='tv'?'tv':'library';const rows=dest==='tv'?await query(`SELECT p.publication_id,p.project_type,p.publication_class,p.publication_class_label,p.tv_face,p.tv_face_label,p.title,p.description,p.language,p.credits,p.profile_snapshot,p.file_name,p.media_type,p.published_at FROM spotlight_publications p LEFT JOIN gft_tv_channel_settings c ON c.channel=p.tv_face WHERE p.destination='tv' AND p.status='approved' AND c.channel IS NOT NULL AND c.access_tier='free' ORDER BY p.published_at DESC LIMIT 100`):await query(`SELECT publication_id,project_type,publication_class,publication_class_label,tv_face,tv_face_label,title,description,language,credits,profile_snapshot,file_name,media_type,published_at FROM spotlight_publications WHERE destination=$1 AND status='approved' ORDER BY published_at DESC LIMIT 100`,[dest]);res.json({ok:true,items:rows.rows.map(row=>({...row,mediaUrl:'/api/spotlight/publishing/media/'+row.publication_id,profile:row.profile_snapshot}))});});
   app.get('/api/spotlight/publishing/media/:id',async(req,res)=>{
     await ensure();
     const row=(await query('SELECT destination,media_type,file_name,media_bytes,status,release_type FROM spotlight_publications WHERE publication_id=$1',[req.params.id])).rows[0];
     if(!row||row.status!=='approved'||row.release_type!=='free')return res.sendStatus(404);
+    if(row.destination==='tv'){const channel=(await query(`SELECT c.access_tier FROM gft_tv_channel_settings c JOIN spotlight_publications p ON p.tv_face=c.channel WHERE p.publication_id=$1`,[req.params.id])).rows[0];if(!channel||channel.access_tier!=='free')return res.sendStatus(404);}
     const inline=row.destination==='tv'&&req.query.play==='1';
     const media=Buffer.from(row.media_bytes);
     const safeName=row.file_name.replace(/[\r\n"\\]/g,'_');

@@ -33,6 +33,7 @@ import { installSpotlightStudioBridge } from './spotlight-studio-bridge.js';
 import { installSpotlightArtistProjects } from './spotlight-artist-projects.js';
 import { installSpotlightWorkrooms } from './spotlight-workrooms.js';
 import { installSpotlightPublishing } from './spotlight-publishing.js';
+import { installGftTvViewers } from './gft-tv-viewers.js';
 import { installSpotlightMarketplace } from './spotlight-marketplace.js';
 import { installSpotlightMarketing } from './spotlight-marketing.js';
 import { installLibrary } from './library-readers.js';
@@ -8189,6 +8190,12 @@ installDepartmentAdmin(app, {
   query, withTransaction, getAuthenticatedAdmin, getCookie, sha256,
   createPasswordHash, verifyPassword
 });
+installGftTvViewers(app, { query, withTransaction, getAuthenticatedAdmin, getCookie, createPasswordHash, verifyPassword, sendEmail: async ({to,subject,text}) => {
+  if (!process.env.RESEND_FROM_EMAIL) throw new Error('GFT.TV email sender is not configured.');
+  const result=await resend.emails.send({from:process.env.RESEND_FROM_EMAIL,to:[to],subject,text});
+  if(result.error) throw new Error('GFT.TV verification email delivery failed.');
+} });
+
 installDepartmentOperations(app, {
   query, getAuthenticatedAdmin, getCookie, sha256,
   ensureProfiles: ensureSpotlightProfileTable,
