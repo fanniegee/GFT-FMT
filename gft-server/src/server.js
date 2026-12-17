@@ -247,6 +247,7 @@ const publicFiles = [
   '/register.html',
   '/script.js',
   '/staff-admin.html',
+  '/spotlight-book-workflow-manual.html',
   '/spotlight-super-admin.html',
   '/library-super-admin.html',
   '/tv-super-admin.html',
@@ -6716,6 +6717,10 @@ async function requireRegistrationReviewer(req, res, next) {
 // Spotlight publishing is a separate office from Trust registration review.
 // Only the Founder or an authenticated Spotlight department SUPER_ADMIN may review.
 async function requireSpotlightPublishingReviewer(req, res, next) {
+  const pagePath=req.path;
+  const isReviewerPage=pagePath==='/spotlight-publishing-review.html'||pagePath==='/spotlight-marketing-review.html';
+  const signIn=()=>res.redirect(302,'/staff-admin.html?department=spotlight&returnTo='+encodeURIComponent(pagePath+(pagePath==='/spotlight-publishing-review.html'?'#tv-intake':'')));
+  const accessDenied=()=>res.status(403).type('html').send('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spotlight access required</title><main style="max-width:620px;margin:10vh auto;padding:24px;font:16px/1.6 system-ui;color:#142039"><h1>Spotlight publishing access required</h1><p>This private publishing desk is for the Founder and Spotlight Super Admin.</p><a href="/staff-admin.html?department=spotlight">Sign in to Spotlight administration</a></main>');
   try {
     const admin = await getAuthenticatedAdmin(req);
     if (String(admin?.role || '').toUpperCase() === 'FOUNDER') {
@@ -6725,6 +6730,8 @@ async function requireSpotlightPublishingReviewer(req, res, next) {
 
     const departmentToken = getCookie(req, 'gft_department_session');
     if (!departmentToken) {
+      if(isReviewerPage&&!admin)return signIn();
+      if(isReviewerPage)return accessDenied();
       return res.status(admin ? 403 : 401).json({
         ok: false,
         error: admin ? 'Spotlight publishing access is reserved for the Founder and Spotlight Super Admin.' : 'Spotlight Super Admin or Founder sign-in required.'
@@ -6746,6 +6753,7 @@ async function requireSpotlightPublishingReviewer(req, res, next) {
     `, [sha256(departmentToken)]);
     const staff = staffResult.rows[0];
     if (!staff) {
+      if(isReviewerPage)return accessDenied();
       return res.status(403).json({ ok: false, error: 'Spotlight publishing access is reserved for the Founder and Spotlight Super Admin.' });
     }
 

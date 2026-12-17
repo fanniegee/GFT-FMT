@@ -1,6 +1,15 @@
 (() => {
   const names = new Map([['tv', 'GFT-TV'], ['spotlight', 'Spotlight Studio'], ['library', 'GFT-Library']]);
   const department = new URLSearchParams(location.search).get('department') || 'tv';
+  const returnTarget = (() => {
+    const raw = new URLSearchParams(location.search).get('returnTo') || '';
+    try {
+      const target = new URL(raw, location.origin);
+      return target.origin === location.origin && ['/spotlight-publishing-review.html','/spotlight-marketing-review.html'].includes(target.pathname)
+        ? target.pathname + target.hash
+        : '';
+    } catch { return ''; }
+  })();
   const get = id => document.getElementById(id);
   if (!names.has(department)) {
     get('status').textContent = 'Choose a department.';
@@ -57,7 +66,7 @@
     const { staff, canInviteSuperAdmin, canInviteAdmin, canReviewPublishing, founder } = await request('/me');
     if (staff?.role === 'SUPER_ADMIN' && !invitation && !officeInvitation) {
       const dashboards = { spotlight: '/spotlight-super-admin.html', library: '/library-super-admin.html', tv: '/tv-super-admin.html' };
-      if (dashboards[department]) { location.replace(dashboards[department]); return; }
+      if (returnTarget || dashboards[department]) { location.replace(returnTarget || dashboards[department]); return; }
     }
     get('account').hidden = (!staff && !officeAccepted) || Boolean(invitation) || Boolean(officeInvitation);
     get('login').hidden = Boolean(staff || invitation || officeInvitation || officeAccepted);
