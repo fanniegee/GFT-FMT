@@ -357,13 +357,15 @@ const grid=document.getElementById("bookGrid");
 
 function render(list){
     grid.replaceChildren();
+    const featuredSection=document.getElementById("featured");
     if(!list.length){
-        const e=document.createElement("div");
-        e.style.cssText="grid-column:1/-1;padding:40px;text-align:center";
-        e.textContent="No works found.";
-        grid.appendChild(e);
+        // Keep the public homepage clean when the catalogue has no visible works.
+        // Hide the entire Featured Works area rather than leaving empty-state copy
+        // and a detached "View all works" link on the page.
+        if(featuredSection) featuredSection.hidden=true;
         return;
     }
+    if(featuredSection) featuredSection.hidden=false;
     list.forEach(book=>{
         const card=document.createElement("article");card.className="book-card";
         const cover=document.createElement("div");cover.className="book-cover";
