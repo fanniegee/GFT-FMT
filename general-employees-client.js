@@ -2,7 +2,7 @@
 const params=new URLSearchParams(location.search),kind=params.get('manage'),token=new URLSearchParams(location.hash.slice(1)).get('invite');
 if(token)history.replaceState(null,'',location.pathname+location.search);
 const base=['tv','library','spotlight'].includes(kind)?'/api/staff-admin/'+kind+'/employees':'/api/general-employees/manage/'+kind;
-const back={trust:'admin.html',company:'company-office.html',clinic:'clinic-staff.html',tv:'staff-admin.html?department=tv',library:'staff-admin.html?department=library',spotlight:'staff-admin.html?department=spotlight'};
+const back={trust:'admin.html',company:'company-office.html',clinic:'clinic-staff.html',tv:'tv-super-admin.html',library:'library-super-admin.html',spotlight:'spotlight-super-admin.html'};
 if(back[kind]){$('back').href=back[kind];$('back').textContent='Back to management';}
 async function api(path,body){const r=await fetch(path,{cache:'no-store',...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});const v=await r.json();if(!r.ok)throw Error(v.error||'Request failed.');return v;}
 async function act(fn){try{await fn();}catch(e){$('status').textContent=e.message;}}
