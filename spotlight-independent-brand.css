@@ -50,3 +50,19 @@ body.spotlight-standalone .spotlight-independent-footer small{color:#d0d9e5}
 body.spotlight-standalone :focus-visible{outline:2px solid #20c8e8;outline-offset:2px}
 @media(max-width:600px){body.spotlight-standalone .brand-mark,body.spotlight-standalone .spotlight-brand-mark{width:54px!important;height:54px!important;flex-basis:54px!important}}
 /* Keep the original dark navy as a supporting shadow tone, not the dominant page surface. */
+
+/* Spotlight Super Admin dashboard: restore strong contrast on the light overview cards.
+   The standalone brand layer sets white body text for dark public headers; keep dashboard
+   content explicitly dark so KPI values and headings remain readable on white panels. */
+body.spotlight-standalone .main,
+body.spotlight-standalone .main .panel,
+body.spotlight-standalone .main .stat{color:#172235!important}
+body.spotlight-standalone .main .stat span,
+body.spotlight-standalone .main .panel h2,
+body.spotlight-standalone .main .panel h3{color:#26364b!important}
+body.spotlight-standalone .main .stat strong{color:#101b2d!important;font-weight:800!important;opacity:1!important}
+body.spotlight-standalone .main .stat small,
+body.spotlight-standalone .main .panel .sub,
+body.spotlight-standalone .main .panel .note{color:#596579!important;opacity:1!important}
+body.spotlight-standalone .main .quicklinks a{color:#173d70!important;background:#f4f7fb!important;border-color:#cbd5e1!important}
+body.spotlight-standalone .main .quicklinks a:hover{color:#102b50!important;background:#eaf1fa!important}
