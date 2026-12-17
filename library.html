@@ -91,6 +91,37 @@
   .library-nav-actions .library-nav-btn>span:last-child{display:block}
 }
 
+
+/* Stack the Library identity mark above its name and tagline. */
+.library-nav .library-brand{
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  text-align:center;
+  white-space:normal;
+  min-width:150px;
+}
+.library-nav .library-brand-icon{
+  width:38px;
+  height:38px;
+  flex:0 0 38px;
+}
+.library-nav .library-brand>div:last-child{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+.library-nav .library-brand strong,
+.library-nav .library-brand small{
+  display:block;
+  text-align:center;
+}
+@media(max-width:700px){
+  .library-nav .library-brand{min-width:0;gap:4px}
+}
+
 </style>
 <link rel="manifest" href="/apps/library.webmanifest">
 <link rel="apple-touch-icon" href="/assets/library-app-192.png">
