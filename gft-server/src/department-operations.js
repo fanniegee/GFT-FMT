@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto';
 
 const channelNames = {
+  business_enterprise: 'Business & Enterprise TV',
+  entertainment_world: 'Entertainment World',
+  lifestyle_living: 'Lifestyle & Living',
+  technology_innovation: 'Technology & Innovation',
+  documentary_world: 'Documentary World',
+  children_family: 'Children & Family TV',
+  agriculture_environment: 'Agriculture & Environment TV',
+  health_wellness: 'Health & Wellness TV',
+  news_current_affairs: 'News & Current Affairs',
   sports_world: 'Guvaza Sports World',
   sports_news: 'World Sports News',
   world_music: 'World Music Channel',
