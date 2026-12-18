@@ -51,7 +51,7 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
       await ensurePublishing();
       await ensure();
       const [channels,programming] = await Promise.all([
-        query(`SELECT channel,display_name,description,enabled,featured FROM gft_tv_channel_settings ORDER BY display_name`),
+        query(`SELECT channel,display_name,description,enabled,featured FROM gft_tv_channel_settings WHERE channel <> 'entertainment_world' ORDER BY display_name`),
         query(`SELECT s.slot_id,s.channel,s.starts_at,s.ends_at,s.slot_label,p.title,p.publication_id
           FROM gft_tv_programming s JOIN spotlight_publications p ON p.publication_id=s.publication_id
           JOIN gft_tv_channel_settings ch ON ch.channel=s.channel AND ch.enabled=TRUE\n          WHERE s.status='scheduled' AND s.ends_at>NOW() AND p.destination='tv' AND p.status='approved'
@@ -258,7 +258,7 @@ export function installDepartmentOperations(app, { query, getAuthenticatedAdmin,
 
   route('get','', 'tv', async (_req,res) => {
     const [channels,programming,placements,events,works] = await Promise.all([
-      query(`SELECT channel,display_name,description,enabled,featured,updated_at FROM gft_tv_channel_settings ORDER BY display_name`),
+      query(`SELECT channel,display_name,description,enabled,featured,updated_at FROM gft_tv_channel_settings WHERE channel <> 'entertainment_world' ORDER BY display_name`),
       query(`SELECT s.slot_id,s.channel,s.starts_at,s.ends_at,s.slot_label,s.status,p.title,p.publication_id
         FROM gft_tv_programming s JOIN spotlight_publications p ON p.publication_id=s.publication_id
         ORDER BY s.starts_at DESC LIMIT 200`),
