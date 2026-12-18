@@ -7,6 +7,7 @@ const channelNames = {
   documentary_world: 'Documentary World',
   children_family: 'Children & Family TV',
   agriculture_environment: 'Agriculture & Environment TV',
+  wildlife_safari: 'Wildlife & Safari TV',
   health_wellness: 'Health & Wellness TV',
   news_current_affairs: 'News & Current Affairs',
   sports_world: 'Guvaza Sports World',
