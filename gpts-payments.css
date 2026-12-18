@@ -11,3 +11,11 @@ body[data-payments-role="beneficiary"]{padding-bottom:calc(86px + env(safe-area-
 .gpts-beneficiary-view{min-height:45vh}
 .gpts-beneficiary-home-title{margin:0 0 10px;font-size:clamp(22px,4vw,30px)}
 @media(min-width:761px){.gpts-beneficiary-nav{left:50%;right:auto;width:min(620px,calc(100% - 32px));transform:translateX(-50%);bottom:16px;border:1px solid #ffffff35;border-radius:18px}}
+
+/* Beneficiary GPTS account balance tile replaces the separate card-flip button. */
+.gpts-beneficiary-balance{width:min(100%,520px);margin:12px auto 0;padding:13px 17px;border:1px solid #d9d2eb;border-radius:13px;background:linear-gradient(115deg,#f7f4fc 0%,#edf6fb 100%);box-shadow:0 7px 20px #172b4d12;color:#17233b;display:flex;flex-direction:column;gap:4px;text-align:left}
+.gpts-beneficiary-balance-label{font-size:9px;font-weight:900;letter-spacing:1.6px;color:#70539a}
+.gpts-beneficiary-balance strong{font-size:clamp(19px,3vw,25px);font-weight:850;line-height:1.25;overflow-wrap:anywhere}
+.gpts-beneficiary-balance small{font-size:10px;line-height:1.5;color:#65758a;overflow-wrap:anywhere}
+.gpts-card-face[role=button]{cursor:pointer;outline-offset:4px}
+.gpts-card-face[role=button]:focus-visible{outline:3px solid #7650a8}
