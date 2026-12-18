@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07152b">
+<title>GFT.TV | Channel Access</title>
+<style>
+:root{color-scheme:dark;--navy:#07152b;--panel:#10213a;--line:#294363;--sky:#60caff;--muted:#b9c9dc}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(145deg,#071326,#10243e);color:#f8fbff;font:16px/1.6 Inter,Arial,sans-serif}
+header{width:100%;background:#07152bee;border-bottom:1px solid var(--line)}
+.header-inner{width:min(100% - 32px,980px);min-height:66px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{font-size:21px;font-weight:900;color:white;text-decoration:none}.brand span{color:#55b1ff}
+nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}nav a{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:7px 13px;border:1px solid #355273;border-radius:9px;background:#122945;color:#c9eaff;text-decoration:none;font-size:14px;font-weight:700}nav a:hover{background:#1b3b61}
+main{width:min(100% - 32px,900px);margin:clamp(36px,8vh,82px) auto 60px}
+.card{padding:clamp(22px,4vw,38px);background:linear-gradient(130deg,#102849,#10192e);border:1px solid #294363;border-top:4px solid #1689ff;border-radius:18px;box-shadow:0 20px 60px #0003}
+.eyebrow{color:var(--sky);font-size:12px;font-weight:850;letter-spacing:.17em}
+h1{font-size:clamp(27px,4vw,38px);line-height:1.15;margin:9px 0 10px}
+.muted{color:var(--muted);margin:0 0 24px}
+.channel-list{display:flex;flex-wrap:wrap;gap:10px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid #355273;border-radius:999px;background:#1b3555;color:#f4f8ff;font-size:13px;font-weight:650}
+.chip small{color:#b9c9dc;font-size:12px}
+.status{margin:0;color:var(--muted);font-size:14px}
+@media(max-width:560px){.header-inner{padding:12px 0;align-items:flex-start;flex-direction:column;gap:10px}nav{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}nav a{padding:7px 5px;font-size:12px;white-space:nowrap}main{margin-top:28px}.card{padding:22px 18px}.channel-list{gap:8px}.chip{font-size:12px;padding:8px 10px}}
+</style>
+</head>
+<body>
+<header><div class="header-inner"><a class="brand" href="gft-tv.html">GFT<span>.TV</span></a><nav aria-label="Viewer navigation"><a href="gft-tv.html">Home</a><a href="viewer-account.html">Viewer Account</a><a href="gft-tv.html#gates">Explore Channels</a></nav></div></header>
+<main><section class="card" aria-labelledby="channelHeading"><div class="eyebrow">ACCESS EXPLAINED</div><h1 id="channelHeading">Free and monthly channels</h1><p class="muted">TV management controls whether each channel is public or subscription-only. Paid channels remain locked until the server confirms an active subscription. Any price and billing terms will be shown before checkout when payment is connected.</p><div id="channelOverview" class="channel-list" aria-live="polite"><p class="status">Loading available channels…</p></div></section></main>
+<script>
+(async()=>{const root=document.getElementById('channelOverview');try{const r=await fetch('/api/gft-tv/channels',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Channel access details are temporarily unavailable.');const channels=(d.channels||[]).filter(c=>c.enabled);root.replaceChildren();if(!channels.length){const p=document.createElement('p');p.className='status';p.textContent='No channels are currently available.';root.append(p);return;}for(const c of channels){const chip=document.createElement('span');chip.className='chip';const name=document.createElement('span');name.textContent=c.display_name;const tier=document.createElement('small');tier.textContent=c.access_tier==='free'?'Free':'Monthly subscription';chip.append(name,tier);root.append(chip);}}catch(e){const p=document.createElement('p');p.className='status';p.textContent=e.message;root.replaceChildren(p);}})();
+</script>
+</body></html>
