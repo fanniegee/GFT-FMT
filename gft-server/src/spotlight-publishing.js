@@ -115,6 +115,9 @@ export function installSpotlightPublishing(app,{query,withTransaction,getMember,
       ('world_music','World Music Channel','system'),('world_religion','World Religious Channel','system'),
       ('movie_world','Movie World','system'),('drama_lab','The Drama Lab','system'),('gft_live','GFT Live','system'),('gft_replay','GFT Replay','system'),('gft_podcasts','GFT Podcasts','system'),('gft_learning','GFT Learning','system')
       ON CONFLICT(channel) DO NOTHING;
+    -- Entertainment World was retired; disable any legacy database row on upgrade.
+    UPDATE gft_tv_channel_settings SET enabled=FALSE, updated_by='system', updated_at=NOW()
+      WHERE channel='entertainment_world';
     CREATE INDEX IF NOT EXISTS spotlight_publications_owner_idx ON spotlight_publications(owner_system_id,created_at DESC);
     CREATE INDEX IF NOT EXISTS spotlight_publications_catalog_idx ON spotlight_publications(destination,published_at DESC) WHERE status='approved';`);
   }).catch(error => { ready=undefined; throw error; });
