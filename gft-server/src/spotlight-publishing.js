@@ -11,7 +11,6 @@ const tvFaces = {
   drama_lab: { label:"The Drama Lab", classes:new Map([["DRAMA_THEATRE_STAGE","Theatre & Stage Plays"],["DRAMA_ACTING_PERFORMANCE","Acting & Performance"],["DRAMA_TRADITIONAL_STORYTELLING","Traditional Storytelling"],["DRAMA_BEHIND_SCENES","Behind the Scenes"],["DRAMA_PLAYWRITING_SCRIPTS","Playwriting & Scripts"],["DRAMA_EDUCATION","Drama Education"],["DRAMA_COMEDY_HUMOUR","Comedy & Humour"],["DRAMA_REALITY_COMPETITIONS","Reality & Competition Shows"],["DRAMA_TALENT_SHOWCASES","Talent Showcases"],["DRAMA_PERFORMANCE_AWARDS","Theatre & Performance Awards"]]) },
 
   business_enterprise: { label:"Business & Enterprise TV", classes:new Map([["BUS_ENTREPRENEURSHIP","Entrepreneurship"],["BUSINESS_NEWS","Business News"],["BUS_ADVERTISING","Advertising"],["BUS_MARKETING","Marketing"],["BUS_INVESTMENT_EDU","Investment Education"],["BUS_FINANCE_LITERACY","Finance & Financial Literacy"],["BUS_AGRI_ENTERPRISE","Agriculture Business"],["BUS_SMALL_ENTERPRISE","Small Businesses"]]) },
-  entertainment_world: { label:"Entertainment World", classes:new Map([["ENT_CELEBRITY_NEWS","Celebrity News"],["ENT_INDUSTRY_NEWS","Entertainment News"],["ENT_COMEDY","Comedy & Humour"],["ENT_REALITY","Reality Entertainment"],["ENT_TALENT_SHOWCASE","Talent Showcases"],["ENT_AWARD_EVENTS","Award Events"]]) },
   lifestyle_living: { label:"Lifestyle & Living", classes:new Map([["LIFE_FASHION","Fashion"],["LIFE_BEAUTY","Beauty"],["LIFE_FOOD","Food & Cuisine"],["LIFE_COOKING","Cooking"],["LIFE_TRAVEL","Travel"],["LIFE_HOME_IMPROVEMENT","Home Improvement"],["LIFE_FAMILY_LIVING","Family Living"]]) },
   technology_innovation: { label:"Technology & Innovation", classes:new Map([["TECH_NEWS","Technology News"],["TECH_AI","Artificial Intelligence"],["TECH_DIGITAL_SKILLS","Digital Skills"],["TECH_INVENTIONS","Inventions"],["TECH_SCIENCE","Science"],["TECH_INNOVATION","Innovation"]]) },
   documentary_world: { label:"Documentary World", classes:new Map([["DOC_HISTORY","History"],["DOC_BIOGRAPHY","Biography"],["DOC_WILDLIFE","Wildlife"],["DOC_NATURE","Nature"],["DOC_SOCIETY","Society"],["DOC_INVESTIGATIVE","Investigative Documentaries"],["DOC_CULTURE_HERITAGE","Culture & Heritage"]]) },
@@ -107,7 +106,7 @@ export function installSpotlightPublishing(app,{query,withTransaction,getMember,
     ALTER TABLE gft_tv_channel_settings ADD COLUMN IF NOT EXISTS access_tier TEXT NOT NULL DEFAULT 'free';
     ALTER TABLE gft_tv_channel_settings ADD COLUMN IF NOT EXISTS subscription_plan_code TEXT;
     INSERT INTO gft_tv_channel_settings(channel,display_name,updated_by) VALUES
-      ('business_enterprise','Business & Enterprise TV','system'),('entertainment_world','Entertainment World','system'),
+      ('business_enterprise','Business & Enterprise TV','system'),
       ('lifestyle_living','Lifestyle & Living','system'),('technology_innovation','Technology & Innovation','system'),
       ('documentary_world','Documentary World','system'),('children_family','Children & Family TV','system'),
       ('agriculture_environment','Agriculture & Environment TV','system'),('health_wellness','Health & Wellness TV','system'),
