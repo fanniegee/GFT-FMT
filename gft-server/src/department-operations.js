@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 
 const channelNames = {
   business_enterprise: 'Business & Enterprise TV',
-  entertainment_world: 'Entertainment World',
   lifestyle_living: 'Lifestyle & Living',
   technology_innovation: 'Technology & Innovation',
   documentary_world: 'Documentary World',
