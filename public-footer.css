@@ -255,3 +255,35 @@
 .gft-public-footer,.gft-public-footer * { box-sizing:border-box; }
 
 .gft-footer-address{margin:0;text-align:left;justify-content:flex-start;}
+
+
+/* Responsive, centred public footer layout */
+.gft-public-footer{width:100%;max-width:none;margin:0 auto;color:#fff;text-align:center;overflow:hidden}
+.gft-footer-main{width:100%;padding:0 18px}
+.gft-footer-grid{width:min(1160px,100%);margin:0 auto;padding:46px 0 38px;display:grid;grid-template-columns:minmax(240px,1.6fr) repeat(3,minmax(150px,1fr));gap:36px;align-items:start;text-align:center}
+.gft-footer-identity{padding:0;display:flex;flex-direction:column;align-items:center;text-align:center}
+.gft-footer-logo{justify-content:center;flex-wrap:wrap}
+.gft-footer-tagline{max-width:440px;text-align:center}
+.gft-footer-heritage{margin-left:auto;margin-right:auto}
+.gft-footer-column{min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center}
+.gft-footer-column h3{margin:2px 0 16px;padding-bottom:9px;width:100%;border-bottom:1px solid rgba(255,255,255,.22);text-align:center}
+.gft-footer-link{display:flex;width:100%;max-width:260px;min-height:34px;margin:0 0 8px;padding:7px 10px;justify-content:center;align-items:center;gap:9px;border:1px solid rgba(255,255,255,.13);border-radius:8px;background:rgba(255,255,255,.055);text-align:center;overflow-wrap:anywhere;word-break:break-word}
+.gft-footer-link:hover{background:rgba(255,255,255,.12);transform:translateY(-1px)}
+.gft-footer-address{justify-content:center;text-align:center}
+.gft-footer-social{justify-content:center}
+.gft-footer-bottom-inner{width:min(1160px,calc(100% - 36px));margin:0 auto;justify-content:center;flex-wrap:wrap;text-align:center}
+@media(max-width:820px){
+ .gft-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 18px}
+ .gft-footer-identity{grid-column:1/-1}
+}
+@media(max-width:520px){
+ .gft-footer-main{padding:0 14px}
+ .gft-footer-grid{width:100%;grid-template-columns:1fr;padding:34px 0 28px;gap:24px}
+ .gft-footer-identity{grid-column:auto}
+ .gft-footer-column{width:100%}
+ .gft-footer-column h3{max-width:420px;font-size:15px}
+ .gft-footer-link{width:min(100%,360px);max-width:360px;min-height:40px;font-size:12px;padding:9px 12px}
+ .gft-footer-trust-name{font-size:19px}
+ .gft-footer-tagline{font-size:12px}
+ .gft-footer-bottom-inner{width:calc(100% - 28px);gap:7px}
+}
