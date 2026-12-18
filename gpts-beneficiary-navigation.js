@@ -77,8 +77,7 @@
   const cardFront = document.getElementById('gptsBeneficiaryCardFront');
   const cardBack = document.getElementById('gptsBeneficiaryCardBack');
   const cardFlipper = document.getElementById('gptsBeneficiaryCardFlipper');
-  const flipButton = document.getElementById('gptsBeneficiaryFlipCard');
-  if (cardFront && cardBack && cardFlipper && flipButton) {
+  if (cardFront && cardBack && cardFlipper) {
     const flip = () => {
       const showBack = cardBack.hidden;
       cardFlipper.classList.toggle('is-flipped', showBack);
@@ -86,21 +85,61 @@
       cardBack.hidden = !showBack;
       cardFront.setAttribute('aria-hidden', String(showBack));
       cardBack.setAttribute('aria-hidden', String(!showBack));
-      flipButton.setAttribute('aria-pressed', String(showBack));
-      flipButton.textContent = showBack ? 'Show card front' : 'Show card back';
     };
     cardBack.hidden = true;
     cardBack.setAttribute('aria-hidden', 'true');
-    flipButton.addEventListener('click', flip);
-    cardFront.addEventListener('click', flip);
-    cardBack.addEventListener('click', flip);
+    for (const face of [cardFront, cardBack]) {
+      face.setAttribute('role', 'button');
+      face.setAttribute('tabindex', '0');
+      face.addEventListener('click', flip);
+      face.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          flip();
+        }
+      });
+    }
     fetch('/api/beneficiary/me', { credentials: 'same-origin', cache: 'no-store' })
       .then(response => response.ok ? response.json() : null)
       .then(result => {
         const name = result?.beneficiary?.fullName || result?.beneficiary?.name;
-        if (name) document.getElementById('gptsBeneficiaryCardHolder').textContent = name;
+        const holder = document.getElementById('gptsBeneficiaryCardHolder');
+        if (name && holder) holder.textContent = name;
       }).catch(() => {});
   }
+
+  // This page is the beneficiary GPTS service, so read the authenticated
+  // beneficiary wallet balance from the existing server-authoritative endpoint.
+  async function loadBeneficiaryGptsBalance() {
+    const value = document.getElementById('gptsBeneficiaryBalanceValue');
+    const meta = document.getElementById('gptsBeneficiaryBalanceMeta');
+    if (!value || !meta) return;
+    try {
+      const response = await fetch('/api/beneficiary/wallet', {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' }
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Balance unavailable');
+      if (!data.wallet) {
+        value.textContent = 'No active wallet';
+        meta.textContent = 'A GPTS wallet has not yet been assigned to this beneficiary.';
+        return;
+      }
+      const currency = String(data.wallet.currency || '').trim().toUpperCase();
+      const amount = Number(data.wallet.balance);
+      if (!currency || !Number.isFinite(amount)) throw new Error('The wallet balance could not be verified.');
+      value.textContent = new Intl.NumberFormat(undefined, {
+        style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2
+      }).format(amount);
+      meta.textContent = 'Account ' + String(data.wallet.accountNumber || 'reference unavailable') + ' · Live wallet balance';
+    } catch (error) {
+      value.textContent = 'Balance unavailable';
+      meta.textContent = error.message || 'Unable to load the GPTS account balance.';
+    }
+  }
+  loadBeneficiaryGptsBalance();
   const requested = location.hash.slice(1);
   show(labels[requested] ? requested : 'home', false);
 })();
