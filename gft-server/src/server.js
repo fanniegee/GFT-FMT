@@ -249,6 +249,7 @@ const publicFiles = [
   '/script.js',
   '/staff-admin.html',
   '/spotlight-book-workflow-manual.html',
+  // Spotlight's GFT-issued Super Admin entry continues here; subsequent staff pages run on Spotlight-only records.
   '/spotlight-super-admin.html',
   '/spotlight-super-admin.js',
   '/spotlight-people.html',
