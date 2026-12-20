@@ -53,7 +53,7 @@ const libraryClasses = {
   ])
 };
 
-export function installSpotlightPublishing(app,{query,withTransaction,getMember,ensureProfiles,requireReviewer,upload}) {
+export function installSpotlightPublishing(app,{query,withTransaction,getMember,ensureProfiles,requireReviewer,upload,getCookie,sha256}) {
   let ready;
   const ensure = () => ready ??= withTransaction(async client => {
     await ensureProfiles();
@@ -178,7 +178,31 @@ export function installSpotlightPublishing(app,{query,withTransaction,getMember,
   }catch(error){console.error('Spotlight admin TV submission:',error.code||error.name);res.status(500).json({ok:false,error:'Unable to save the Spotlight TV submission.'});}});
   app.get('/api/spotlight/publishing/review',requireReviewer,async(_req,res)=>{res.set('Cache-Control','no-store');await ensure();const rows=await query(`SELECT publication_id,owner_system_id,profile_id,project_type,destination,publication_class,publication_class_label,tv_face,tv_face_label,title,description,language,release_type,credits,profile_snapshot,file_name,media_type,status,created_at,submitted_at,reviewer_note,submission_source,submitted_by_admin_email FROM spotlight_publications WHERE status IN ('submitted','changes_required') ORDER BY submitted_at`);res.json({ok:true,items:rows.rows});});
   app.get('/api/spotlight/publishing/review/:id/media',requireReviewer,async(req,res)=>{await ensure();const row=(await query(`SELECT media_type,file_name,media_bytes FROM spotlight_publications WHERE publication_id=$1 AND status IN ('submitted','changes_required')`,[req.params.id])).rows[0];if(!row)return res.sendStatus(404);const safeName=row.file_name.replace(/[\r\n"\\]/g,'_');res.set({'Cache-Control':'private, no-store','Content-Type':row.media_type,'Content-Disposition':'inline; filename="'+safeName+'"','X-Content-Type-Options':'nosniff'});res.send(row.media_bytes);});
-  app.post('/api/spotlight/publishing/:id/publish-library',requireReviewer,async(req,res)=>{
+  async function requireLibraryFinalPublisher(req,res,next){
+    try{
+      const token=getCookie(req,'gft_spotlight_author_office_session');
+      if(token){
+        const result=await query(`SELECT a.id,a.name,a.email,a.role_title,a.capabilities
+          FROM spotlight_author_office_sessions s
+          JOIN spotlight_author_office_invites a ON a.id=s.appointment_id
+          WHERE s.token_hash=$1 AND s.expires_at>NOW()
+            AND a.workroom_scope='AUTHOR_WORKROOM_01'
+            AND a.office_key='publishing_qa' AND a.status='ACTIVE'
+            AND a.password_hash IS NOT NULL`,[sha256(token)]);
+        const appointment=result.rows[0];
+        if(appointment && Array.isArray(appointment.capabilities) && appointment.capabilities.includes('library.publish.final')){
+          req.admin={admin_id:appointment.id,name:appointment.name,email:appointment.email,role:'AUTHOR_PUBLISHING_QA',office_role:appointment.role_title};
+          req.libraryPublisher={kind:'author_publishing_qa',appointmentId:appointment.id,roleTitle:appointment.role_title};
+          return next();
+        }
+      }
+      return requireReviewer(req,res,next);
+    }catch(error){
+      console.error('Library final publisher authorization:',error.code||error.name);
+      return res.status(500).json({ok:false,error:'Unable to verify Library final publishing authority.'});
+    }
+  }
+  app.post('/api/spotlight/publishing/:id/publish-library',requireLibraryFinalPublisher,async(req,res)=>{
     res.set('Cache-Control','private, no-store');
     await ensure();
     const result=await query(`UPDATE spotlight_publications
