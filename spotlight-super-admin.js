@@ -98,7 +98,6 @@ document.querySelectorAll('[data-workroom-open]').forEach(button=>button.addEven
 document.querySelectorAll('[data-workroom-back]').forEach(button=>button.addEventListener('click',showWorkroomLanding));
 document.querySelectorAll('[data-tab]').forEach(control=>control.addEventListener('click',()=>{
  const name=control.dataset.tab;if(!name)return;activateSuperAdminTab(name);
- if(name==='workroom-invitations')$('workroomInvitationsMenu')?.setAttribute('open','');
 }));
 const button=$('signout');if(button)button.addEventListener('click',async()=>{button.disabled=true;try{const r=await fetch('/api/staff-admin/spotlight/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw new Error('Sign-out could not be confirmed.');location.replace('/staff-admin.html?department=spotlight&signedout=1')}catch(e){const s=$('status');if(s){s.hidden=false;s.textContent=e.message}button.disabled=false}});
 load();
