@@ -178,6 +178,18 @@ export function installSpotlightPublishing(app,{query,withTransaction,getMember,
   }catch(error){console.error('Spotlight admin TV submission:',error.code||error.name);res.status(500).json({ok:false,error:'Unable to save the Spotlight TV submission.'});}});
   app.get('/api/spotlight/publishing/review',requireReviewer,async(_req,res)=>{res.set('Cache-Control','no-store');await ensure();const rows=await query(`SELECT publication_id,owner_system_id,profile_id,project_type,destination,publication_class,publication_class_label,tv_face,tv_face_label,title,description,language,release_type,credits,profile_snapshot,file_name,media_type,status,created_at,submitted_at,reviewer_note,submission_source,submitted_by_admin_email FROM spotlight_publications WHERE status IN ('submitted','changes_required') ORDER BY submitted_at`);res.json({ok:true,items:rows.rows});});
   app.get('/api/spotlight/publishing/review/:id/media',requireReviewer,async(req,res)=>{await ensure();const row=(await query(`SELECT media_type,file_name,media_bytes FROM spotlight_publications WHERE publication_id=$1 AND status IN ('submitted','changes_required')`,[req.params.id])).rows[0];if(!row)return res.sendStatus(404);const safeName=row.file_name.replace(/[\r\n"\\]/g,'_');res.set({'Cache-Control':'private, no-store','Content-Type':row.media_type,'Content-Disposition':'inline; filename="'+safeName+'"','X-Content-Type-Options':'nosniff'});res.send(row.media_bytes);});
+  app.post('/api/spotlight/publishing/:id/publish-library',requireReviewer,async(req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    await ensure();
+    const result=await query(`UPDATE spotlight_publications
+      SET status='approved',reviewer_id=$2,reviewer_note='',reviewed_at=NOW(),published_at=NOW()
+      WHERE publication_id=$1 AND destination='library' AND project_type='book'
+        AND status IN ('submitted','changes_required')
+      RETURNING publication_id,title,project_type,destination,status,published_at`,
+      [req.params.id,req.admin.admin_id]);
+    if(!result.rowCount)return res.status(404).json({ok:false,error:'A pending GFT Library book was not found. It may already be published or may not be a book submission.'});
+    return res.json({ok:true,item:result.rows[0],message:'Book published to the GFT Library catalogue.'});
+  });
   app.post('/api/spotlight/publishing/:id/review',requireReviewer,async(req,res)=>{res.set('Cache-Control','no-store');await ensure();const status=req.body?.decision,note=clean(req.body?.note,2000);if(!['approved','rejected','changes_required'].includes(status)||((status==='rejected'||status==='changes_required')&&note.length<8))return res.status(400).json({ok:false,error:'Choose an outcome and provide a clear note for rejections or requested changes.'});const result=await query(`UPDATE spotlight_publications SET status=$2,reviewer_id=$3,reviewer_note=$4,reviewed_at=NOW(),published_at=CASE WHEN $2='approved' THEN NOW() ELSE NULL END WHERE publication_id=$1 AND status IN ('submitted','changes_required') RETURNING publication_id,status,destination,tv_face,tv_face_label,publication_class,publication_class_label`,[req.params.id,status,req.admin.admin_id,note]);if(!result.rowCount)return res.status(404).json({ok:false,error:'Pending publication not found.'});res.json({ok:true,item:result.rows[0]});});
   app.get('/api/spotlight/publishing/catalog',async(req,res)=>{
     res.set('Cache-Control','no-store').set('Content-Type','application/json; charset=utf-8');
@@ -199,10 +211,10 @@ export function installSpotlightPublishing(app,{query,withTransaction,getMember,
   });
   app.get('/api/spotlight/publishing/media/:id',async(req,res)=>{
     await ensure();
-    const row=(await query('SELECT destination,media_type,file_name,media_bytes,status,release_type FROM spotlight_publications WHERE publication_id=$1',[req.params.id])).rows[0];
+    const row=(await query('SELECT destination,project_type,media_type,file_name,media_bytes,status,release_type FROM spotlight_publications WHERE publication_id=$1',[req.params.id])).rows[0];
     if(!row||row.status!=='approved'||row.release_type!=='free')return res.sendStatus(404);
     if(row.destination==='tv'){const channel=(await query(`SELECT c.access_tier FROM gft_tv_channel_settings c JOIN spotlight_publications p ON p.tv_face=c.channel WHERE p.publication_id=$1`,[req.params.id])).rows[0];if(!channel||channel.access_tier!=='free')return res.sendStatus(404);}
-    const inline=row.destination==='tv'&&req.query.play==='1';
+    const inline=(row.destination==='tv'&&req.query.play==='1')||(row.destination==='library'&&((row.project_type==='book'&&req.query.preview==='1')||(row.project_type==='audio'&&req.query.play==='1')));
     const media=Buffer.from(row.media_bytes);
     const safeName=row.file_name.replace(/[\r\n"\\]/g,'_');
     const headers={'Cache-Control':'public, max-age=300','Content-Type':row.media_type,'Content-Disposition':(inline?'inline':'attachment')+'; filename="'+safeName+'"','X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes'};
