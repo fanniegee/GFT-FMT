@@ -40,6 +40,7 @@ import { installLibrary } from './library-readers.js';
 import { installVirtualCardRequests } from './virtual-card-requests.js';
 import { installDepartmentAdmin } from './department-admin.js';
 import { installDepartmentOperations } from './department-operations.js';
+import { installSpotlightPeople } from './spotlight-people.js';
 import { installCompanyContributions } from './company-contributions.js';
 import { installFamilyCorrections } from './family-corrections.js';
 import { installPayoutAccounting } from './payout-accounting.js';
@@ -8211,6 +8212,22 @@ installDepartmentOperations(app, {
   ensurePublishing: ensureSpotlightPublishingSchema,
   ensureMarketplace: ensureSpotlightMarketplaceSchema,
   ensureMarketing: ensureSpotlightMarketingSchema
+});
+
+installSpotlightPeople(app, {
+  query, getCookie, sha256, createPasswordHash, verifyPassword,
+  deliverInvitation: async ({email,name,role,notes,path}) => {
+    if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) return {email:{status:'NOT_CONFIGURED'}};
+    const link = new URL(path, 'https://guvazafamilytrust.com').href;
+    const result = await resend.emails.send({
+      from: process.env.RESEND_FROM_EMAIL,
+      to: [email],
+      subject: 'Your Spotlight Studio team invitation',
+      text: `Hello ${name},\\n\\nYou are invited to join Spotlight Studio as ${role}.\\n${notes||''}\\n\\nAccept your private invitation within 48 hours: ${link}\\n\\nThis invitation is for Spotlight Studio only.`
+    });
+    if (result.error || !result.data?.id) throw new Error('Spotlight invitation email delivery was not confirmed.');
+    return {email:{status:'ACCEPTED',providerId:result.data.id}};
+  }
 });
 
 // ------------------------------------------------------------
