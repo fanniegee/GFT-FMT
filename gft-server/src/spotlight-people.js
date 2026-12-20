@@ -160,7 +160,206 @@ export function installSpotlightPeople(app,{query,getCookie,sha256,createPasswor
     if(actor.kind==='staff'){
       params.push(actor.role);const roleParam=params.length;
       params.push(actor.id);const senderParam=params.length;
-      filters.push('(m.recipient_role IS NULL OR m.recipient_role=$'+roleParam+' OR m.sender_id=$'+senderParam+')');
+      filters.push('(m.recipient_role IS NULL OR m.recipient_role=filters.length?'WHERE '+filters.join(' AND '):'';
+    const {rows}=await query(`SELECT m.* FROM spotlight_office_messages m ${where} ORDER BY m.created_at DESC LIMIT 300`,params);
+    res.json({ok:true,messages:rows});
+  });
+  route('post','/messages',async(req,res,actor)=>{
+    const subject=clean(req.body?.subject,180),body=clean(req.body?.body,10000),recipientRole=clean(req.body?.recipientRole,40).toUpperCase()||null;
+    if(!subject||!body|| (recipientRole&&!roles.has(recipientRole)))return res.status(400).json({ok:false,error:'Enter a subject, message and valid Spotlight recipient.'});
+    const id=randomUUID();await query(`INSERT INTO spotlight_office_messages(id,thread_id,sender_id,sender_name,sender_role,recipient_role,subject,body) VALUES($1,$1,$2,$3,$4,$5,$6,$7)`,[id,actor.id,actor.name,actor.role,recipientRole,subject,body]);
+    await audit(actor,'OFFICE_MESSAGE_CREATED',id,{subject,recipientRole});res.status(201).json({ok:true,id});
+  });
+  route('post','/messages/:id/reply',async(req,res,actor)=>{
+    const body=clean(req.body?.body,10000);if(!body)return res.status(400).json({ok:false,error:'A reply is required.'});
+    const parent=await query('SELECT id,thread_id,subject,recipient_role,sender_id FROM spotlight_office_messages WHERE id=$1',[req.params.id]);
+    if(!parent.rowCount)return res.status(404).json({ok:false,error:'Message not found.'});
+    const p=parent.rows[0];
+    if(actor.kind==='staff'&&p.recipient_role&&p.recipient_role!==actor.role&&p.sender_id!==actor.id)return res.status(403).json({ok:false,error:'This message is assigned to another Spotlight team.'});
+    const id=randomUUID();await query(`INSERT INTO spotlight_office_messages(id,thread_id,sender_id,sender_name,sender_role,subject,body,parent_id,recipient_role) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[id,p.thread_id,actor.id,actor.name,actor.role,p.subject,body,p.id,p.recipient_role]);
+    await audit(actor,'OFFICE_MESSAGE_REPLIED',id,{threadId:p.thread_id});res.status(201).json({ok:true,id});
+  });
+  route('patch','/messages/:id/status',async(req,res,actor)=>{
+    const status=req.body?.status;if(!statuses.has(status))return res.status(400).json({ok:false,error:'Invalid message status.'});
+    const found=await query('SELECT id,sender_id,recipient_role FROM spotlight_office_messages WHERE id=$1',[req.params.id]);
+    if(!found.rowCount)return res.status(404).json({ok:false,error:'Message not found.'});
+    const m=found.rows[0];if(actor.kind==='staff'&&m.sender_id!==actor.id&&m.recipient_role&&m.recipient_role!==actor.role)return res.status(403).json({ok:false,error:'This message belongs to another Spotlight team.'});
+    await query('UPDATE spotlight_office_messages SET status=$2 WHERE thread_id=(SELECT thread_id FROM spotlight_office_messages WHERE id=$1)',[req.params.id,status]);
+    await audit(actor,'OFFICE_MESSAGE_STATUS_CHANGED',req.params.id,{status});res.json({ok:true,status});
+  });
+  route('get','/audit',async(req,res,actor)=>{
+    if(actor.kind!=='superadmin')return res.status(403).json({ok:false,error:'Only the Spotlight Super Admin can view the full audit trail.'});
+    const {rows}=await query('SELECT * FROM spotlight_people_audit ORDER BY created_at DESC LIMIT 300');res.json({ok:true,events:rows});
+  });
+}
++roleParam+' OR m.sender_id=
+    const where=filters.length?'WHERE '+filters.join(' AND '):'';
+    const {rows}=await query(`SELECT m.* FROM spotlight_office_messages m ${where} ORDER BY m.created_at DESC LIMIT 300`,params);
+    res.json({ok:true,messages:rows});
+  });
+  route('post','/messages',async(req,res,actor)=>{
+    const subject=clean(req.body?.subject,180),body=clean(req.body?.body,10000),recipientRole=clean(req.body?.recipientRole,40).toUpperCase()||null;
+    if(!subject||!body|| (recipientRole&&!roles.has(recipientRole)))return res.status(400).json({ok:false,error:'Enter a subject, message and valid Spotlight recipient.'});
+    const id=randomUUID();await query(`INSERT INTO spotlight_office_messages(id,thread_id,sender_id,sender_name,sender_role,recipient_role,subject,body) VALUES($1,$1,$2,$3,$4,$5,$6,$7)`,[id,actor.id,actor.name,actor.role,recipientRole,subject,body]);
+    await audit(actor,'OFFICE_MESSAGE_CREATED',id,{subject,recipientRole});res.status(201).json({ok:true,id});
+  });
+  route('post','/messages/:id/reply',async(req,res,actor)=>{
+    const body=clean(req.body?.body,10000);if(!body)return res.status(400).json({ok:false,error:'A reply is required.'});
+    const parent=await query('SELECT id,thread_id,subject,recipient_role,sender_id FROM spotlight_office_messages WHERE id=$1',[req.params.id]);
+    if(!parent.rowCount)return res.status(404).json({ok:false,error:'Message not found.'});
+    const p=parent.rows[0];
+    if(actor.kind==='staff'&&p.recipient_role&&p.recipient_role!==actor.role&&p.sender_id!==actor.id)return res.status(403).json({ok:false,error:'This message is assigned to another Spotlight team.'});
+    const id=randomUUID();await query(`INSERT INTO spotlight_office_messages(id,thread_id,sender_id,sender_name,sender_role,subject,body,parent_id,recipient_role) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[id,p.thread_id,actor.id,actor.name,actor.role,p.subject,body,p.id,p.recipient_role]);
+    await audit(actor,'OFFICE_MESSAGE_REPLIED',id,{threadId:p.thread_id});res.status(201).json({ok:true,id});
+  });
+  route('patch','/messages/:id/status',async(req,res,actor)=>{
+    const status=req.body?.status;if(!statuses.has(status))return res.status(400).json({ok:false,error:'Invalid message status.'});
+    const found=await query('SELECT id,sender_id,recipient_role FROM spotlight_office_messages WHERE id=$1',[req.params.id]);
+    if(!found.rowCount)return res.status(404).json({ok:false,error:'Message not found.'});
+    const m=found.rows[0];if(actor.kind==='staff'&&m.sender_id!==actor.id&&m.recipient_role&&m.recipient_role!==actor.role)return res.status(403).json({ok:false,error:'This message belongs to another Spotlight team.'});
+    await query('UPDATE spotlight_office_messages SET status=$2 WHERE thread_id=(SELECT thread_id FROM spotlight_office_messages WHERE id=$1)',[req.params.id,status]);
+    await audit(actor,'OFFICE_MESSAGE_STATUS_CHANGED',req.params.id,{status});res.json({ok:true,status});
+  });
+  route('get','/audit',async(req,res,actor)=>{
+    if(actor.kind!=='superadmin')return res.status(403).json({ok:false,error:'Only the Spotlight Super Admin can view the full audit trail.'});
+    const {rows}=await query('SELECT * FROM spotlight_people_audit ORDER BY created_at DESC LIMIT 300');res.json({ok:true,events:rows});
+  });
+}
++senderParam+')');
+    }
+    const where=filters.length?'WHERE '+filters.join(' AND '):'';
+    const {rows}=await query(`SELECT m.* FROM spotlight_office_messages m ${where} ORDER BY m.created_at DESC LIMIT 300`,params);
+    res.json({ok:true,messages:rows});
+  });
+  route('post','/messages',async(req,res,actor)=>{
+    const subject=clean(req.body?.subject,180),body=clean(req.body?.body,10000),recipientRole=clean(req.body?.recipientRole,40).toUpperCase()||null;
+    if(!subject||!body|| (recipientRole&&!roles.has(recipientRole)))return res.status(400).json({ok:false,error:'Enter a subject, message and valid Spotlight recipient.'});
+    const id=randomUUID();await query(`INSERT INTO spotlight_office_messages(id,thread_id,sender_id,sender_name,sender_role,recipient_role,subject,body) VALUES($1,$1,$2,$3,$4,$5,$6,$7)`,[id,actor.id,actor.name,actor.role,recipientRole,subject,body]);
+    await audit(actor,'OFFICE_MESSAGE_CREATED',id,{subject,recipientRole});res.status(201).json({ok:true,id});
+  });
+  route('post','/messages/:id/reply',async(req,res,actor)=>{
+    const body=clean(req.body?.body,10000);if(!body)return res.status(400).json({ok:false,error:'A reply is required.'});
+    const parent=await query('SELECT id,thread_id,subject,recipient_role,sender_id FROM spotlight_office_messages WHERE id=$1',[req.params.id]);
+    if(!parent.rowCount)return res.status(404).json({ok:false,error:'Message not found.'});
+    const p=parent.rows[0];
+    if(actor.kind==='staff'&&p.recipient_role&&p.recipient_role!==actor.role&&p.sender_id!==actor.id)return res.status(403).json({ok:false,error:'This message is assigned to another Spotlight team.'});
+    const id=randomUUID();await query(`INSERT INTO spotlight_office_messages(id,thread_id,sender_id,sender_name,sender_role,subject,body,parent_id,recipient_role) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[id,p.thread_id,actor.id,actor.name,actor.role,p.subject,body,p.id,p.recipient_role]);
+    await audit(actor,'OFFICE_MESSAGE_REPLIED',id,{threadId:p.thread_id});res.status(201).json({ok:true,id});
+  });
+  route('patch','/messages/:id/status',async(req,res,actor)=>{
+    const status=req.body?.status;if(!statuses.has(status))return res.status(400).json({ok:false,error:'Invalid message status.'});
+    const found=await query('SELECT id,sender_id,recipient_role FROM spotlight_office_messages WHERE id=$1',[req.params.id]);
+    if(!found.rowCount)return res.status(404).json({ok:false,error:'Message not found.'});
+    const m=found.rows[0];if(actor.kind==='staff'&&m.sender_id!==actor.id&&m.recipient_role&&m.recipient_role!==actor.role)return res.status(403).json({ok:false,error:'This message belongs to another Spotlight team.'});
+    await query('UPDATE spotlight_office_messages SET status=$2 WHERE thread_id=(SELECT thread_id FROM spotlight_office_messages WHERE id=$1)',[req.params.id,status]);
+    await audit(actor,'OFFICE_MESSAGE_STATUS_CHANGED',req.params.id,{status});res.json({ok:true,status});
+  });
+  route('get','/audit',async(req,res,actor)=>{
+    if(actor.kind!=='superadmin')return res.status(403).json({ok:false,error:'Only the Spotlight Super Admin can view the full audit trail.'});
+    const {rows}=await query('SELECT * FROM spotlight_people_audit ORDER BY created_at DESC LIMIT 300');res.json({ok:true,events:rows});
+  });
+}
++roleParam+' OR m.sender_id=filters.length?'WHERE '+filters.join(' AND '):'';
+    const {rows}=await query(`SELECT m.* FROM spotlight_office_messages m ${where} ORDER BY m.created_at DESC LIMIT 300`,params);
+    res.json({ok:true,messages:rows});
+  });
+  route('post','/messages',async(req,res,actor)=>{
+    const subject=clean(req.body?.subject,180),body=clean(req.body?.body,10000),recipientRole=clean(req.body?.recipientRole,40).toUpperCase()||null;
+    if(!subject||!body|| (recipientRole&&!roles.has(recipientRole)))return res.status(400).json({ok:false,error:'Enter a subject, message and valid Spotlight recipient.'});
+    const id=randomUUID();await query(`INSERT INTO spotlight_office_messages(id,thread_id,sender_id,sender_name,sender_role,recipient_role,subject,body) VALUES($1,$1,$2,$3,$4,$5,$6,$7)`,[id,actor.id,actor.name,actor.role,recipientRole,subject,body]);
+    await audit(actor,'OFFICE_MESSAGE_CREATED',id,{subject,recipientRole});res.status(201).json({ok:true,id});
+  });
+  route('post','/messages/:id/reply',async(req,res,actor)=>{
+    const body=clean(req.body?.body,10000);if(!body)return res.status(400).json({ok:false,error:'A reply is required.'});
+    const parent=await query('SELECT id,thread_id,subject,recipient_role,sender_id FROM spotlight_office_messages WHERE id=$1',[req.params.id]);
+    if(!parent.rowCount)return res.status(404).json({ok:false,error:'Message not found.'});
+    const p=parent.rows[0];
+    if(actor.kind==='staff'&&p.recipient_role&&p.recipient_role!==actor.role&&p.sender_id!==actor.id)return res.status(403).json({ok:false,error:'This message is assigned to another Spotlight team.'});
+    const id=randomUUID();await query(`INSERT INTO spotlight_office_messages(id,thread_id,sender_id,sender_name,sender_role,subject,body,parent_id,recipient_role) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[id,p.thread_id,actor.id,actor.name,actor.role,p.subject,body,p.id,p.recipient_role]);
+    await audit(actor,'OFFICE_MESSAGE_REPLIED',id,{threadId:p.thread_id});res.status(201).json({ok:true,id});
+  });
+  route('patch','/messages/:id/status',async(req,res,actor)=>{
+    const status=req.body?.status;if(!statuses.has(status))return res.status(400).json({ok:false,error:'Invalid message status.'});
+    const found=await query('SELECT id,sender_id,recipient_role FROM spotlight_office_messages WHERE id=$1',[req.params.id]);
+    if(!found.rowCount)return res.status(404).json({ok:false,error:'Message not found.'});
+    const m=found.rows[0];if(actor.kind==='staff'&&m.sender_id!==actor.id&&m.recipient_role&&m.recipient_role!==actor.role)return res.status(403).json({ok:false,error:'This message belongs to another Spotlight team.'});
+    await query('UPDATE spotlight_office_messages SET status=$2 WHERE thread_id=(SELECT thread_id FROM spotlight_office_messages WHERE id=$1)',[req.params.id,status]);
+    await audit(actor,'OFFICE_MESSAGE_STATUS_CHANGED',req.params.id,{status});res.json({ok:true,status});
+  });
+  route('get','/audit',async(req,res,actor)=>{
+    if(actor.kind!=='superadmin')return res.status(403).json({ok:false,error:'Only the Spotlight Super Admin can view the full audit trail.'});
+    const {rows}=await query('SELECT * FROM spotlight_people_audit ORDER BY created_at DESC LIMIT 300');res.json({ok:true,events:rows});
+  });
+}
++roleParam+' OR m.sender_id=
+    const where=filters.length?'WHERE '+filters.join(' AND '):'';
+    const {rows}=await query(`SELECT m.* FROM spotlight_office_messages m ${where} ORDER BY m.created_at DESC LIMIT 300`,params);
+    res.json({ok:true,messages:rows});
+  });
+  route('post','/messages',async(req,res,actor)=>{
+    const subject=clean(req.body?.subject,180),body=clean(req.body?.body,10000),recipientRole=clean(req.body?.recipientRole,40).toUpperCase()||null;
+    if(!subject||!body|| (recipientRole&&!roles.has(recipientRole)))return res.status(400).json({ok:false,error:'Enter a subject, message and valid Spotlight recipient.'});
+    const id=randomUUID();await query(`INSERT INTO spotlight_office_messages(id,thread_id,sender_id,sender_name,sender_role,recipient_role,subject,body) VALUES($1,$1,$2,$3,$4,$5,$6,$7)`,[id,actor.id,actor.name,actor.role,recipientRole,subject,body]);
+    await audit(actor,'OFFICE_MESSAGE_CREATED',id,{subject,recipientRole});res.status(201).json({ok:true,id});
+  });
+  route('post','/messages/:id/reply',async(req,res,actor)=>{
+    const body=clean(req.body?.body,10000);if(!body)return res.status(400).json({ok:false,error:'A reply is required.'});
+    const parent=await query('SELECT id,thread_id,subject,recipient_role,sender_id FROM spotlight_office_messages WHERE id=$1',[req.params.id]);
+    if(!parent.rowCount)return res.status(404).json({ok:false,error:'Message not found.'});
+    const p=parent.rows[0];
+    if(actor.kind==='staff'&&p.recipient_role&&p.recipient_role!==actor.role&&p.sender_id!==actor.id)return res.status(403).json({ok:false,error:'This message is assigned to another Spotlight team.'});
+    const id=randomUUID();await query(`INSERT INTO spotlight_office_messages(id,thread_id,sender_id,sender_name,sender_role,subject,body,parent_id,recipient_role) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[id,p.thread_id,actor.id,actor.name,actor.role,p.subject,body,p.id,p.recipient_role]);
+    await audit(actor,'OFFICE_MESSAGE_REPLIED',id,{threadId:p.thread_id});res.status(201).json({ok:true,id});
+  });
+  route('patch','/messages/:id/status',async(req,res,actor)=>{
+    const status=req.body?.status;if(!statuses.has(status))return res.status(400).json({ok:false,error:'Invalid message status.'});
+    const found=await query('SELECT id,sender_id,recipient_role FROM spotlight_office_messages WHERE id=$1',[req.params.id]);
+    if(!found.rowCount)return res.status(404).json({ok:false,error:'Message not found.'});
+    const m=found.rows[0];if(actor.kind==='staff'&&m.sender_id!==actor.id&&m.recipient_role&&m.recipient_role!==actor.role)return res.status(403).json({ok:false,error:'This message belongs to another Spotlight team.'});
+    await query('UPDATE spotlight_office_messages SET status=$2 WHERE thread_id=(SELECT thread_id FROM spotlight_office_messages WHERE id=$1)',[req.params.id,status]);
+    await audit(actor,'OFFICE_MESSAGE_STATUS_CHANGED',req.params.id,{status});res.json({ok:true,status});
+  });
+  route('get','/audit',async(req,res,actor)=>{
+    if(actor.kind!=='superadmin')return res.status(403).json({ok:false,error:'Only the Spotlight Super Admin can view the full audit trail.'});
+    const {rows}=await query('SELECT * FROM spotlight_people_audit ORDER BY created_at DESC LIMIT 300');res.json({ok:true,events:rows});
+  });
+}
++senderParam+')');
+    }
+    const where=filters.length?'WHERE '+filters.join(' AND '):'';
+    const {rows}=await query(`SELECT m.* FROM spotlight_office_messages m ${where} ORDER BY m.created_at DESC LIMIT 300`,params);
+    res.json({ok:true,messages:rows});
+  });
+  route('post','/messages',async(req,res,actor)=>{
+    const subject=clean(req.body?.subject,180),body=clean(req.body?.body,10000),recipientRole=clean(req.body?.recipientRole,40).toUpperCase()||null;
+    if(!subject||!body|| (recipientRole&&!roles.has(recipientRole)))return res.status(400).json({ok:false,error:'Enter a subject, message and valid Spotlight recipient.'});
+    const id=randomUUID();await query(`INSERT INTO spotlight_office_messages(id,thread_id,sender_id,sender_name,sender_role,recipient_role,subject,body) VALUES($1,$1,$2,$3,$4,$5,$6,$7)`,[id,actor.id,actor.name,actor.role,recipientRole,subject,body]);
+    await audit(actor,'OFFICE_MESSAGE_CREATED',id,{subject,recipientRole});res.status(201).json({ok:true,id});
+  });
+  route('post','/messages/:id/reply',async(req,res,actor)=>{
+    const body=clean(req.body?.body,10000);if(!body)return res.status(400).json({ok:false,error:'A reply is required.'});
+    const parent=await query('SELECT id,thread_id,subject,recipient_role,sender_id FROM spotlight_office_messages WHERE id=$1',[req.params.id]);
+    if(!parent.rowCount)return res.status(404).json({ok:false,error:'Message not found.'});
+    const p=parent.rows[0];
+    if(actor.kind==='staff'&&p.recipient_role&&p.recipient_role!==actor.role&&p.sender_id!==actor.id)return res.status(403).json({ok:false,error:'This message is assigned to another Spotlight team.'});
+    const id=randomUUID();await query(`INSERT INTO spotlight_office_messages(id,thread_id,sender_id,sender_name,sender_role,subject,body,parent_id,recipient_role) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[id,p.thread_id,actor.id,actor.name,actor.role,p.subject,body,p.id,p.recipient_role]);
+    await audit(actor,'OFFICE_MESSAGE_REPLIED',id,{threadId:p.thread_id});res.status(201).json({ok:true,id});
+  });
+  route('patch','/messages/:id/status',async(req,res,actor)=>{
+    const status=req.body?.status;if(!statuses.has(status))return res.status(400).json({ok:false,error:'Invalid message status.'});
+    const found=await query('SELECT id,sender_id,recipient_role FROM spotlight_office_messages WHERE id=$1',[req.params.id]);
+    if(!found.rowCount)return res.status(404).json({ok:false,error:'Message not found.'});
+    const m=found.rows[0];if(actor.kind==='staff'&&m.sender_id!==actor.id&&m.recipient_role&&m.recipient_role!==actor.role)return res.status(403).json({ok:false,error:'This message belongs to another Spotlight team.'});
+    await query('UPDATE spotlight_office_messages SET status=$2 WHERE thread_id=(SELECT thread_id FROM spotlight_office_messages WHERE id=$1)',[req.params.id,status]);
+    await audit(actor,'OFFICE_MESSAGE_STATUS_CHANGED',req.params.id,{status});res.json({ok:true,status});
+  });
+  route('get','/audit',async(req,res,actor)=>{
+    if(actor.kind!=='superadmin')return res.status(403).json({ok:false,error:'Only the Spotlight Super Admin can view the full audit trail.'});
+    const {rows}=await query('SELECT * FROM spotlight_people_audit ORDER BY created_at DESC LIMIT 300');res.json({ok:true,events:rows});
+  });
+}
++senderParam+')');
+    }
     const where=filters.length?'WHERE '+filters.join(' AND '):'';
     const {rows}=await query(`SELECT m.* FROM spotlight_office_messages m ${where} ORDER BY m.created_at DESC LIMIT 300`,params);
     res.json({ok:true,messages:rows});
