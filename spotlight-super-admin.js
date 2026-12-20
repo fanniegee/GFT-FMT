@@ -66,8 +66,36 @@ async function load(){const status=$('status');try{
 function activateSuperAdminTab(name){
  document.querySelectorAll('main .tab').forEach(section=>{const active=section.id===name;section.classList.toggle('active',active);section.hidden=!active;});
  document.querySelectorAll('[data-tab]').forEach(control=>control.classList.toggle('active',control.dataset.tab===name));
- if(name==='workroom-invitations')loadAuthorOfficeInvitations();
+ if(name==='workroom-invitations')showWorkroomLanding();
 }
+const workroomInfo={
+ author:{number:'WORKROOM 01',title:'Authors’ Workroom',description:'Official professional appointments for author projects.'},
+ artist:{number:'WORKROOM 02',title:'Artists’ Workroom',description:'Official professional appointments for visual and performing artist projects.'},
+ music:{number:'WORKROOM 03',title:'Music Production Workroom',description:'Official professional appointments for music creation and production projects.'},
+ film:{number:'WORKROOM 04',title:'Film Production Workroom',description:'Official professional appointments for film and screen production projects.'}
+};
+function showWorkroomLanding(){
+ $('workroomLanding').hidden=false;$('workroomEnvironment').hidden=true;$('otherWorkroomNotice').hidden=true;
+}
+function openWorkroom(key){
+ const info=workroomInfo[key];if(!info)return;
+ $('workroomLanding').hidden=true;
+ $('workroomEnvNumber').textContent=info.number;$('workroomEnvTitle').textContent=info.title;$('workroomEnvDescription').textContent=info.description;
+ if(key==='author'){
+  $('workroomEnvironment').hidden=false;$('otherWorkroomNotice').hidden=true;loadAuthorOfficeInvitations();
+ }else{
+  $('workroomEnvironment').hidden=true;
+  const labels={
+   artist:[['Creative Direction & Art Curation','Creative Director, Art Curator, Exhibition Coordinator'],['Visual Production & Studio','Studio Manager, Visual Production Specialist, Creative Technician'],['Performance & Talent','Performance Director, Choreographer, Talent Coordinator'],['Portfolio & Rights','Portfolio Manager, Art Documentation Specialist, Rights & Licensing Coordinator']],
+   music:[['Music Direction & A&R','Music Director, A&R Coordinator, Talent & Repertoire Specialist'],['Recording & Engineering','Recording Engineer, Mixing Engineer, Mastering Engineer'],['Composition & Arrangement','Composer, Songwriter, Arranger, Music Programmer'],['Release & Rights','Music Release Coordinator, Music Rights Administrator, Distribution Coordinator']],
+   film:[['Film Direction & Development','Film Director, Script Development Editor, Story Consultant'],['Production Management','Producer, Production Manager, Production Coordinator'],['Camera, Sound & Post-production','Director of Photography, Sound Engineer, Editor, Colourist'],['Casting, Locations & Rights','Casting Coordinator, Location Manager, Film Rights Coordinator']]
+  }[key];
+  $('otherWorkroomNotice').hidden=false;
+  $('otherWorkroomNotice').innerHTML='<div class="eyebrow">'+esc(info.number)+' · PROFESSIONAL APPOINTMENTS</div><h2>'+esc(info.title)+'</h2><p class="sub">This workroom has its own proposed professional-office structure. The invitation cards below establish its environment; appointment creation, acceptance and individual access will be connected after the role definitions and secure backend registry are implemented.</p><div class="grid">'+labels.map(([title,roles])=>'<article class="panel"><div class="eyebrow">PROFESSIONAL OFFICE</div><h3>'+esc(title)+'</h3><p class="sub">'+esc(roles)+'</p><span class="note">Invitation workflow connection pending</span></article>').join('')+'</div>';
+ }
+}
+document.querySelectorAll('[data-workroom-open]').forEach(button=>button.addEventListener('click',()=>openWorkroom(button.dataset.workroomOpen)));
+document.querySelectorAll('[data-workroom-back]').forEach(button=>button.addEventListener('click',showWorkroomLanding));
 document.querySelectorAll('[data-tab]').forEach(control=>control.addEventListener('click',()=>{
  const name=control.dataset.tab;if(!name)return;activateSuperAdminTab(name);
  if(name==='workroom-invitations')$('workroomInvitationsMenu')?.setAttribute('open','');
