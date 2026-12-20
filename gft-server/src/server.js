@@ -257,6 +257,12 @@ const publicFiles = [
   '/spotlight-staff.html',
   '/spotlight-staff-login.html',
   '/spotlight-staff-workspace.html',
+  '/spotlight-workroom01-editorial-dashboard.html',
+  '/spotlight-workroom01-language-dashboard.html',
+  '/spotlight-workroom01-research-dashboard.html',
+  '/spotlight-workroom01-design-dashboard.html',
+  '/spotlight-workroom01-publishing-qa-dashboard.html',
+  '/spotlight-workroom01-office.js',
   '/library-super-admin.html',
   '/tv-super-admin.html',
   '/department-super-admin.js',
@@ -322,7 +328,7 @@ app.get(publicFiles, (req, res) => {
   // Keep Spotlight profile editor/card/dashboard responses fresh so saved counts and actions use current data.
   // Dashboard profile-count visibility update is served from the repository root.
   // Settings forms and their handlers must update together after deployment.
-  if (['/spotlight-super-admin.html', '/spotlight-super-admin.js', '/spotlight-people.html', '/spotlight-communications.html', '/spotlight-staff.html', '/spotlight-staff-login.html', '/spotlight-staff-workspace.html', '/companies-settings.html', '/companies-settings-client.js', '/gft-spotlight-dashboard.html', '/gft-spotlight-profile-editor.html', '/spotlight-profile-card.js', '/library.html', '/staff-admin.html', '/staff-admin.js'].includes(req.path))
+  if (['/spotlight-workroom01-editorial-dashboard.html', '/spotlight-workroom01-language-dashboard.html', '/spotlight-workroom01-research-dashboard.html', '/spotlight-workroom01-design-dashboard.html', '/spotlight-workroom01-publishing-qa-dashboard.html', '/spotlight-workroom01-office.js', '/spotlight-super-admin.html', '/spotlight-super-admin.js', '/spotlight-people.html', '/spotlight-communications.html', '/spotlight-staff.html', '/spotlight-staff-login.html', '/spotlight-staff-workspace.html', '/companies-settings.html', '/companies-settings-client.js', '/gft-spotlight-dashboard.html', '/gft-spotlight-profile-editor.html', '/spotlight-profile-card.js', '/library.html', '/staff-admin.html', '/staff-admin.js'].includes(req.path))
     res.set('Cache-Control', 'private, no-store');
   return res.sendFile(req.path.slice(1), { root: publicRoot, dotfiles: 'deny' });
 });
