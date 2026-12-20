@@ -5,6 +5,7 @@ async function request(url){const r=await fetch(url,{credentials:'same-origin',c
 function card(label,value,detail){return '<article class="panel"><div class="eyebrow">'+esc(label)+'</div><h2 style="font-size:30px;margin:8px 0">'+Number(value||0).toLocaleString()+'</h2><p class="sub">'+esc(detail)+'</p></article>'}
 function linkCard(title,description,url,label='Open workspace'){return '<article class="panel workspace-link-card"><h3>'+esc(title)+'</h3><p class="sub">'+esc(description)+'</p><a class="btn primary" href="'+esc(url)+'">'+esc(label)+' →</a></article>'}
 const officeApi='/api/staff-admin/spotlight';
+const finalPublishingApi='/api/spotlight/final-publishing';
 async function officePost(path,body){const r=await fetch(officeApi+path,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Unable to complete the Author Workroom appointment action.');return j}
 function officeNotice(message,error=false){const el=$('authorOfficeStatus');if(!el)return;el.hidden=false;el.textContent=message;el.dataset.error=error?'true':'false'}
 async function loadAuthorOfficeInvitations(){
@@ -63,10 +64,33 @@ async function load(){const status=$('status');try{
  $('auditRows').innerHTML=events.length?events.slice(0,8).map(e=>'<article class="panel"><div class="eyebrow">'+esc(String(e.action||'Activity').replaceAll('_',' '))+'</div><p class="sub">'+esc(e.actor_email||'Spotlight user')+' · '+esc(e.target_id||'Department action')+'</p><small>'+new Date(e.created_at).toLocaleString()+' · '+esc(JSON.stringify(e.details||{}))+'</small></article>').join(''):'<article class="panel"><p class="sub">No Spotlight governance events have been recorded yet.</p></article>';
  status.hidden=false;status.textContent='Authenticated · '+me.actor.name+' · '+me.actor.email+' · Independent Spotlight administration. '+(ops?'Operational metrics refreshed.':'Some operational metrics are unavailable; independent staff governance is online.');
  }catch(e){if(status){status.hidden=false;status.textContent=e.message+' Please sign in through the GFT-issued Spotlight Super Admin route.'}}}
+
+function finalPublishingCard(x){
+ const status=String(x.status||'PENDING'),mine=String(x.super_admin_decision||'');
+ const canDecide=['PENDING','ON_HOLD'].includes(status)&&(!mine||mine==='HOLD');
+ const controls=canDecide?'<div class="actions"><button class="btn primary" data-final-decision="AUTHORISE" data-id="'+esc(x.request_id)+'">Authorise</button><button class="btn" data-final-decision="RETURN" data-id="'+esc(x.request_id)+'">Return</button><button class="btn" data-final-decision="HOLD" data-id="'+esc(x.request_id)+'">Place on hold</button><button class="btn danger" data-final-decision="REJECT" data-id="'+esc(x.request_id)+'">Reject</button></div>':'<p class="sub">Your decision: '+esc(mine||'Awaiting your review')+'</p>';
+ return '<article class="panel"><div class="eyebrow">'+esc(x.office_name)+' · '+esc(x.originating_workroom)+'</div><h3>'+esc(x.title||'Untitled submission')+'</h3><p class="sub">Submitted by '+esc(x.submitted_by_name)+' · '+esc(x.submitted_by_email)+' · '+(x.submitted_at?new Date(x.submitted_at).toLocaleString():'')+'</p><p><strong>Overall status:</strong> '+esc(status)+'</p><p class="sub">Founder: '+esc(x.founder_decision||'AWAITING')+' · Spotlight Super Admin: '+esc(x.super_admin_decision||'AWAITING')+'</p><p class="sub">Package: '+esc(x.file_name||'')+' · '+esc(x.publication_class_label||x.project_type||'')+'</p><a class="btn" href="'+finalPublishingApi+'/media/'+encodeURIComponent(x.publication_id)+'" target="_blank" rel="noopener">Review submitted package</a>'+controls+'<p class="sub" data-final-message></p></article>';
+}
+async function loadFinalPublishing(){
+ const box=$('finalPublishingRows'),status=$('finalPublishingStatus');if(!box)return;
+ try{const d=await request(finalPublishingApi+'/authorisations');box.innerHTML=(d.items||[]).length?d.items.map(finalPublishingCard).join(''):'<article class="panel"><p class="sub">No final publishing submissions have been received.</p></article>';status.textContent=(d.items||[]).length+' submission(s) across the three publishing points.';}
+ catch(e){status.textContent=e.message;box.innerHTML='';}
+}
+$('finalPublishingRows')?.addEventListener('click',async event=>{
+ const button=event.target.closest('[data-final-decision]');if(!button)return;
+ const card=button.closest('.panel'),decision=button.dataset.finalDecision;
+ const note=decision==='AUTHORISE'?'Reviewed and authorised by Spotlight Super Admin.':prompt('Enter the reason for this decision (minimum 8 characters):');
+ if(note===null)return;if(decision!=='AUTHORISE'&&String(note).trim().length<8){alert('A reason of at least 8 characters is required.');return;}
+ button.disabled=true;
+ try{const r=await fetch(finalPublishingApi+'/authorisations/'+encodeURIComponent(button.dataset.id)+'/decision',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision,note})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw Error(d.error||'Decision could not be saved.');card.querySelector('[data-final-message]').textContent=d.message;await loadFinalPublishing();}
+ catch(e){card.querySelector('[data-final-message]').textContent=e.message;button.disabled=false;}
+});
+$('refreshFinalPublishing')?.addEventListener('click',loadFinalPublishing);
+
 function activateSuperAdminTab(name){
  document.querySelectorAll('main .tab').forEach(section=>{const active=section.id===name;section.classList.toggle('active',active);section.hidden=!active;});
  document.querySelectorAll('[data-tab]').forEach(control=>control.classList.toggle('active',control.dataset.tab===name));
- if(name==='workroom-invitations')showWorkroomLanding();
+ if(name==='workroom-invitations')showWorkroomLanding();if(name==='publishing-authorisations')loadFinalPublishing();
 }
 const workroomInfo={
  author:{number:'WORKROOM 01',title:'Authors’ Workroom',description:'Official professional appointments for author projects.'},
