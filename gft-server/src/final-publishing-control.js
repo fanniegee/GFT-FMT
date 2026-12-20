@@ -54,7 +54,7 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
 
   const snapshot=row=>({title:row.title,project_type:row.project_type,destination:row.destination,publication_class:row.publication_class,
     publication_class_label:row.publication_class_label,tv_face:row.tv_face,tv_face_label:row.tv_face_label,file_name:row.file_name,
-    media_type:row.media_type,profile_id:row.profile_id,owner_system_id:row.owner_system_id,credits:row.credits,profile_snapshot:row.profile_snapshot});
+    media_type:row.media_type,profile_id:row.profile_id,owner_system_id:row.owner_system_id,credits:row.credits,profile_snapshot:row.profile_snapshot,rights_confirmed:row.rights_confirmed,release_type:row.release_type});
   const fingerprint=row=>createHash('sha256').update(JSON.stringify(snapshot(row))).update(Buffer.from(row.media_bytes)).digest('hex');
   async function officeIdentity(req){
     const authorToken=getCookie(req,'gft_spotlight_author_office_session');
@@ -122,6 +122,7 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
       AND ($3::text<>'music_final' OR p.tv_face='world_music') ORDER BY p.submitted_at DESC LIMIT 100`,[s.destination,s.types,a.office_key]);
     res.json({ok:true,items:r.rows});
   });
+  app.get('/api/spotlight/final-publishing/office/media/:publicationId',officeAuth,async(req,res)=>{const a=req.finalOffice,p=await getPublicationForOffice(req.params.publicationId,a.office_key);if(!p||!['submitted','changes_required'].includes(p.status))return res.sendStatus(404);res.set({'Cache-Control':'private, no-store','Content-Type':p.media_type,'Content-Disposition':'inline; filename='+JSON.stringify(String(p.file_name).replace(/[\r\n"\\]/g,'_')),'X-Content-Type-Options':'nosniff'});return res.send(p.media_bytes);});
   app.post('/api/spotlight/final-publishing/office/request/:publicationId',officeAuth,async(req,res)=>{
     const a=req.finalOffice,s=OFFICES[a.office_key];const r=await query('SELECT * FROM spotlight_publications WHERE publication_id=$1',[req.params.publicationId]);const p=r.rows[0];
     if(!p||p.destination!==s.destination||!s.types.includes(p.project_type)||(a.office_key==='music_final'&&p.tv_face!=='world_music')||!['submitted','changes_required'].includes(p.status))return res.status(404).json({ok:false,error:'This work is not awaiting final publication in your office.'});
@@ -137,6 +138,7 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
   app.get('/api/spotlight/final-publishing/office/requests',officeAuth,async(req,res)=>{
     const a=req.finalOffice;const r=await query(`SELECT r.request_id,r.publication_id,r.status,r.decision_note,r.submitted_at,r.decided_at,r.published_at,p.title,p.file_name FROM spotlight_final_publishing_authorisations r JOIN spotlight_publications p ON p.publication_id=r.publication_id WHERE r.office_key=$1 AND r.submitted_by_appointment_id=$2 ORDER BY r.submitted_at DESC LIMIT 100`,[a.office_key,a.appointment_id]);res.json({ok:true,items:r.rows});
   });
+  app.get('/api/spotlight/final-publishing/media/:publicationId',adminAuth,async(req,res)=>{await ensure();const p=(await query(`SELECT p.media_type,p.file_name,p.media_bytes FROM spotlight_publications p JOIN spotlight_final_publishing_authorisations r ON r.publication_id=p.publication_id WHERE p.publication_id=$1 AND r.status IN ('PENDING','ON_HOLD','AUTHORISED')`,[req.params.publicationId])).rows[0];if(!p)return res.sendStatus(404);res.set({'Cache-Control':'private, no-store','Content-Type':p.media_type,'Content-Disposition':'inline; filename='+JSON.stringify(String(p.file_name).replace(/[\r\n"\\]/g,'_')),'X-Content-Type-Options':'nosniff'});return res.send(p.media_bytes);});
   app.get('/api/spotlight/final-publishing/authorisations',adminAuth,async(_req,res)=>{
     await ensure();const r=await query(`SELECT r.request_id,r.publication_id,r.office_key,r.originating_workroom,r.office_name,r.submitted_by_name,r.submitted_by_email,r.package_snapshot,r.status,r.decision_note,r.submitted_at,r.decided_at,r.published_at,p.title,p.project_type,p.destination,p.tv_face_label,p.publication_class_label,p.file_name,p.media_type,p.profile_snapshot,p.status AS publication_status FROM spotlight_final_publishing_authorisations r JOIN spotlight_publications p ON p.publication_id=r.publication_id ORDER BY CASE r.status WHEN 'PENDING' THEN 0 WHEN 'ON_HOLD' THEN 1 WHEN 'AUTHORISED' THEN 2 ELSE 3 END,r.submitted_at DESC LIMIT 300`);res.json({ok:true,items:r.rows});
   });
@@ -147,7 +149,7 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
     const result=await withTransaction(async c=>{
       const q=await c.query('SELECT * FROM spotlight_final_publishing_authorisations WHERE request_id=$1 FOR UPDATE',[req.params.id]);const r=q.rows[0];if(!r||!['PENDING','ON_HOLD'].includes(r.status))return {error:'This request is no longer awaiting a decision.',status:409};
       const pub=(await c.query('SELECT * FROM spotlight_publications WHERE publication_id=$1 FOR UPDATE',[r.publication_id])).rows[0];if(!pub||fingerprint(pub)!==r.package_fingerprint)return {error:'The publication package changed. The office must request authorisation again.',status:409};
-      const ownDecision=column==='founder'?r.founder_decision:r.super_admin_decision;if(ownDecision)return {error:'Your approval or decision has already been recorded for this request.',status:409};
+      const ownDecision=column==='founder'?r.founder_decision:r.super_admin_decision;if(ownDecision&&ownDecision!=='HOLD')return {error:'Your approval or decision has already been recorded for this request.',status:409};
       let status;
       if(decision==='AUTHORISE'){
         const other=column==='founder'?r.super_admin_decision:r.founder_decision;
