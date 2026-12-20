@@ -314,9 +314,19 @@ app.get('/spotlight-publishing-hub.html', async (req, res) => {
   }
 });
 
-app.get('/spotlight-publishing-review.html', requireSpotlightPublishingReviewer, (_req, res) => {
+app.get('/spotlight-publishing-review.html', async (req, res, next) => {
   res.set('Cache-Control', 'private, no-store');
-  return res.sendFile('spotlight-publishing-review.html', { root: publicRoot, dotfiles: 'deny' });
+  try {
+    const token = getCookie(req, 'gft_spotlight_author_office_session');
+    if (token) {
+      const office = await query(`SELECT a.id FROM spotlight_author_office_sessions s JOIN spotlight_author_office_invites a ON a.id=s.appointment_id WHERE s.token_hash=$1 AND s.expires_at>NOW() AND a.workroom_scope='AUTHOR_WORKROOM_01' AND a.office_key='publishing_qa' AND a.status='ACTIVE' AND a.password_hash IS NOT NULL AND a.capabilities @> '[\"library.publish.final\"]'::jsonb`, [sha256(token)]);
+      if (office.rows.length) return res.sendFile('spotlight-publishing-review.html', { root: publicRoot, dotfiles: 'deny' });
+    }
+    return requireSpotlightPublishingReviewer(req, res, next);
+  } catch (error) {
+    console.error('Library Publishing Desk page access:', error.code || error.name);
+    return res.status(503).type('text').send('Publishing Desk access is temporarily unavailable.');
+  }
 });
 
 app.get('/spotlight-marketing-review.html', requireSpotlightPublishingReviewer, (_req, res) => {
