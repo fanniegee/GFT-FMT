@@ -110,11 +110,12 @@
   });
   onSubmit('accept', async (values, form) => {
     if (officeInvitation) {
-      officeAccepted = await request('/office-accept', { ...values, token: officeInvitation });
+      const accepted = await request('/office-accept', { ...values, token: officeInvitation });
       officeInvitation = null;
       form.reset();
-      await refresh();
-      get('status').textContent = 'Your WORKROOM 01 office appointment has been accepted. The dedicated office workbench will be connected separately.';
+      if (!accepted.path) throw new Error('Appointment accepted, but its office workspace could not be located. Contact Spotlight administration.');
+      get('status').textContent = 'Appointment accepted. Opening your dedicated WORKROOM 01 office workspace…';
+      location.replace(accepted.path);
       return;
     }
     await request('/accept', { ...values, token: invitation });
