@@ -135,7 +135,7 @@ export function installSpotlightPeople(app,{query,getCookie,sha256,createPasswor
   route('post','/invite',async(req,res,actor)=>{
     if(actor.kind!=='superadmin')return res.status(403).json({ok:false,error:'Only the Spotlight Super Admin can invite staff.'});
     const name=clean(req.body?.name,160),email=clean(req.body?.email,254).toLowerCase(),role=clean(req.body?.role,40).toUpperCase(),department=clean(req.body?.department,60)||'general';
-    if(!name||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!roles.has(role))return res.status(400).json({ok:false,error:'Enter a valid name, email and Spotlight role.'});
+    if(!name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!roles.has(role))return res.status(400).json({ok:false,error:'Enter a valid name, email and Spotlight role.'});
     const id=randomUUID(),raw=randomBytes(32).toString('base64url'),expires=new Date(Date.now()+48*60*60*1000);
     try{
       await query(`INSERT INTO spotlight_staff(id,name,email,role,department,status,created_by) VALUES($1,$2,$3,$4,$5,'PENDING',$6)`,[id,name,email,role,department,actor.id]);
