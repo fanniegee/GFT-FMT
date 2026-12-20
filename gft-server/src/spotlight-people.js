@@ -155,12 +155,15 @@ export function installSpotlightPeople(app,{query,getCookie,sha256,createPasswor
   },{adminOnly:true});
 
   route('get','/messages',async(req,res,actor)=>{
-    const status=clean(req.query.status,20).toUpperCase(),params=[],filters=[];
-    if(statuses.has(status)){params.push(status);filters.push('m.status=$'+params.length);}
+    const status=clean(req.query.status,20).toUpperCase();
+    const params=[],filters=[];
+    if(statuses.has(status)){params.push(status);filters.push(`m.status=$${params.length}`);}
     if(actor.kind==='staff'){
-      params.push(actor.role);const roleParam=params.length;
-      params.push(actor.id);const senderParam=params.length;
-      filters.push('(m.recipient_role IS NULL OR m.recipient_role=filters.length?'WHERE '+filters.join(' AND '):'';
+      params.push(actor.role,actor.id);
+      const roleIndex=params.length-1;
+      filters.push(`(m.recipient_role IS NULL OR m.recipient_role=$${roleIndex} OR m.sender_id=$${roleIndex+1})`);
+    }
+    const where=filters.length?'WHERE '+filters.join(' AND '):'';
     const {rows}=await query(`SELECT m.* FROM spotlight_office_messages m ${where} ORDER BY m.created_at DESC LIMIT 300`,params);
     res.json({ok:true,messages:rows});
   });
