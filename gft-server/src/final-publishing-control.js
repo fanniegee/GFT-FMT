@@ -160,6 +160,7 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
         status='AUTHORISED';
         const sql=`UPDATE spotlight_final_publishing_authorisations SET ${column}_decision='AUTHORISE',${column}_decided_at=NOW(),${column}_decision_note=$1,status=$2,decision_by_id=$3,decision_by_name=$4,decision_by_email=$5,decision_note=$1,decided_at=NOW() WHERE request_id=$6`;
         await c.query(sql,[note,status,actor.admin_id||'admin',actor.name||role,actor.email||'',req.params.id]);
+        await c.query(`UPDATE spotlight_publications SET status='changes_required',reviewer_note=NULL,reviewed_at=NULL WHERE publication_id=$1 AND status='rejected'`,[r.publication_id]);
       }else{
         const otherDecision=column==='founder'?r.super_admin_decision:r.founder_decision;
         status=otherDecision==='AUTHORISE'?'AUTHORISED':decision==='HOLD'?'ON_HOLD':(otherDecision==='REJECT'?'REJECTED':otherDecision==='RETURN'?'RETURNED':'PENDING');
