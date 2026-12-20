@@ -131,25 +131,11 @@ const __dirname = path.dirname(__filename);
 
 const publicRoot = path.resolve(__dirname, '..', '..');
 
-// Claim the protected Publishing Desk URL before any company-origin or department middleware.
-app.get('/spotlight-publishing-review.html', async (req, res, next) => {
-  res.set('Cache-Control', 'private, no-store');
-  try {
-    const token = getCookie(req, 'gft_spotlight_author_office_session');
-    if (token) {
-      const office = await query(`SELECT a.id FROM spotlight_author_office_sessions s
-        JOIN spotlight_author_office_invites a ON a.id=s.appointment_id
-        WHERE s.token_hash=$1 AND s.expires_at>NOW()
-          AND a.workroom_scope='AUTHOR_WORKROOM_01' AND a.office_key='publishing_qa'
-          AND a.status='ACTIVE' AND a.password_hash IS NOT NULL
-          AND a.capabilities @> '[\"library.publish.final\"]'::jsonb`, [sha256(token)]);
-      if (office.rows.length) return res.sendFile('spotlight-publishing-review.html', { root: publicRoot, dotfiles: 'deny' });
-    }
-    return requireSpotlightPublishingReviewer(req, res, next);
-  } catch (error) {
-    console.error('Library Publishing Desk page access:', error.code || error.name);
-    return res.status(503).type('text').send('Publishing Desk access is temporarily unavailable.');
-  }
+// Serve the Publishing Desk shell directly. All queue, media and publishing
+// operations remain protected by their own server-side authorisation middleware.
+app.get('/spotlight-publishing-review.html', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  return res.sendFile(path.join(publicRoot, 'spotlight-publishing-review.html'));
 });
 const familyHub = createBeneficiaryFamily({ query, withTransaction, getBeneficiary: getAuthenticatedBeneficiary, getCookie, publicRoot });
 
@@ -305,9 +291,6 @@ const publicFiles = [
   '/install-app.css',
 ];
 installCompanyAppOrigins(app);
-  '/spotlight-publishing-review.html',
-// Register the protected Publishing Desk before department routers. Some department
-// routers install broad fall-through handlers, so this page must be claimed first.
 installDepartmentApps(app, publicRoot);
 app.get('/', (_req, res) => res.sendFile(path.join(publicRoot, 'index.html')));
 installAdminPortalAccess(app, getAuthenticatedAdmin);
@@ -8265,28 +8248,6 @@ installSpotlightPeople(app, {
 });
 
 // ------------------------------------------------------------
-// Final explicit page handler: keep the Publishing Desk reachable even if a
-// department router's static-page allow-list does not include this HTML file.
-app.get('/spotlight-publishing-review.html', async (req, res, next) => {
-  res.set('Cache-Control', 'private, no-store');
-  try {
-    const token = getCookie(req, 'gft_spotlight_author_office_session');
-    if (token) {
-      const office = await query(`SELECT a.id FROM spotlight_author_office_sessions s
-        JOIN spotlight_author_office_invites a ON a.id=s.appointment_id
-        WHERE s.token_hash=$1 AND s.expires_at>NOW()
-          AND a.workroom_scope='AUTHOR_WORKROOM_01' AND a.office_key='publishing_qa'
-          AND a.status='ACTIVE' AND a.password_hash IS NOT NULL
-          AND a.capabilities @> '[\"library.publish.final\"]'::jsonb`, [sha256(token)]);
-      if (office.rows.length) return res.sendFile('spotlight-publishing-review.html', { root: publicRoot, dotfiles: 'deny' });
-    }
-    return requireSpotlightPublishingReviewer(req, res, next);
-  } catch (error) {
-    console.error('Final Library Publishing Desk handler:', error.code || error.name);
-    return res.status(503).type('text').send('Publishing Desk access is temporarily unavailable.');
-  }
-});
-
 // SAFE API 404
 // ------------------------------------------------------------
 
