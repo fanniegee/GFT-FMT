@@ -4,6 +4,42 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 async function request(url){const r=await fetch(url,{credentials:'same-origin',cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Unable to load Spotlight administration.');return j}
 function card(label,value,detail){return '<article class="panel"><div class="eyebrow">'+esc(label)+'</div><h2 style="font-size:30px;margin:8px 0">'+Number(value||0).toLocaleString()+'</h2><p class="sub">'+esc(detail)+'</p></article>'}
 function linkCard(title,description,url,label='Open workspace'){return '<article class="panel"><h3>'+esc(title)+'</h3><p class="sub">'+esc(description)+'</p><a class="btn primary" href="'+esc(url)+'">'+esc(label)+' →</a></article>'}
+const officeApi='/api/staff-admin/spotlight';
+async function officePost(path,body){const r=await fetch(officeApi+path,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Unable to complete the Author Workroom appointment action.');return j}
+function officeNotice(message,error=false){const el=$('authorOfficeStatus');if(!el)return;el.hidden=false;el.textContent=message;el.dataset.error=error?'true':'false'}
+async function loadAuthorOfficeInvitations(){
+ const box=$('authorOfficeRecords');if(!box)return;
+ try{
+  const data=await request(officeApi+'/office-invitations');const rows=data.invitations||[];
+  const names={editorial:'Editorial Office',language:'Language & Proofreading Office',research:'Research & Verification Office',design:'Design & Production Office',publishing_qa:'Publishing & Quality Assurance Office'};
+  box.innerHTML=rows.length?rows.map(x=>{
+   const delivery=x.invitation_delivery||{},email=delivery.email?.status||'NOT SENT',whatsapp=delivery.whatsapp?.status||'NOT SENT';
+   const pending=x.status==='PENDING'&&!x.activated_at,active=x.status==='ACTIVE';
+   return '<article class="panel"><div class="eyebrow">'+esc(names[x.office_key]||x.office_name)+' · '+esc(x.status)+'</div><h3>'+esc(x.name)+'</h3><p class="sub">'+esc(x.role_title)+' · '+esc(x.email)+'</p><p class="sub">Assigned work: '+esc(x.assigned_work||'Not specified')+'</p><p class="sub">Email delivery: '+esc(email)+' · WhatsApp delivery: '+esc(whatsapp)+'</p><p class="sub">Invitation expiry: '+(x.invite_expires?esc(new Date(x.invite_expires).toLocaleString()):'—')+'</p>'+(pending?'<button class="btn" data-office-action="revoke" data-id="'+esc(x.id)+'">Revoke invitation</button>':active?'<button class="btn" data-office-action="suspend" data-id="'+esc(x.id)+'">Suspend appointment</button>':x.status==='SUSPENDED'?'<button class="btn" data-office-action="activate" data-id="'+esc(x.id)+'">Reactivate appointment</button>':'<span class="sub">Appointment record</span>')+'</article>';
+  }).join(''):'<article class="panel"><p class="sub">No Author Workroom professional invitations have been issued yet.</p></article>';
+ }catch(e){box.innerHTML='<article class="panel"><p class="sub">'+esc(e.message)+'</p></article>'}
+}
+document.querySelectorAll('#authorOfficeGrid form[data-office]').forEach(form=>form.addEventListener('submit',async event=>{
+ event.preventDefault();const button=form.querySelector('button[type="submit"]');button.disabled=true;
+ try{
+  const values=Object.fromEntries(new FormData(form));
+  const result=await officePost('/office-invitations',{officeKey:form.dataset.office,roleTitle:values.roleTitle,name:values.name,email:values.email,phone:values.phone,assignedWork:values.assignedWork,notes:values.notes});
+  const inviteUrl=new URL(result.path,location.origin).href;
+  const delivery=result.delivery||{};
+  officeNotice('Invitation created for '+values.name+'. Email: '+(delivery.email?.status||'not confirmed')+'; WhatsApp: '+(delivery.whatsapp?.status||'not confirmed')+'. Private invitation link: '+inviteUrl);
+  form.reset();await loadAuthorOfficeInvitations();
+ }catch(e){officeNotice(e.message,true)}finally{button.disabled=false}
+}));
+$('authorOfficeRecords')?.addEventListener('click',async event=>{
+ const button=event.target.closest('[data-office-action]');if(!button)return;button.disabled=true;
+ try{
+  const action=button.dataset.officeAction,id=button.dataset.id;
+  if(action==='revoke')await officePost('/office-invitations/'+encodeURIComponent(id)+'/revoke',{});
+  else await officePost('/office-invitations/'+encodeURIComponent(id)+'/status',{active:action==='activate'});
+  officeNotice(action==='revoke'?'Pending invitation revoked.':action==='activate'?'Professional appointment reactivated.':'Professional appointment suspended.');
+  await loadAuthorOfficeInvitations();
+ }catch(e){officeNotice(e.message,true);button.disabled=false}
+});
 async function load(){const status=$('status');try{
  const me=await request(api+'/me');if(me.actor.role!=='SPOTLIGHT_SUPER_ADMIN')throw Error('Spotlight Super Admin access is required.');
  const [team,audit,opsResult]=await Promise.allSettled([request(api+'/team'),request(api+'/audit'),request('/api/staff-admin/spotlight/dashboard')]);
@@ -24,6 +60,7 @@ async function load(){const status=$('status');try{
  linkCard('Book Workflow Manual','Review the established author and publishing workflow.','/spotlight-book-workflow-manual.html')+
  linkCard('Spotlight People & Access','Invite and govern independent Spotlight staff.','/spotlight-people.html')+
  linkCard('Office Communications','Review questions, suggestions, replies and escalations.','/spotlight-communications.html');
+ await loadAuthorOfficeInvitations();
  $('auditRows').innerHTML=events.length?events.slice(0,8).map(e=>'<article class="panel"><div class="eyebrow">'+esc(String(e.action||'Activity').replaceAll('_',' '))+'</div><p class="sub">'+esc(e.actor_email||'Spotlight user')+' · '+esc(e.target_id||'Department action')+'</p><small>'+new Date(e.created_at).toLocaleString()+' · '+esc(JSON.stringify(e.details||{}))+'</small></article>').join(''):'<article class="panel"><p class="sub">No Spotlight governance events have been recorded yet.</p></article>';
  status.hidden=false;status.textContent='Authenticated · '+me.actor.name+' · '+me.actor.email+' · Independent Spotlight administration. '+(ops?'Operational metrics refreshed.':'Some operational metrics are unavailable; independent staff governance is online.');
  }catch(e){if(status){status.hidden=false;status.textContent=e.message+' Please sign in through the GFT-issued Spotlight Super Admin route.'}}}
