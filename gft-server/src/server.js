@@ -8101,7 +8101,9 @@ const ensureSpotlightPublishingSchema = installSpotlightPublishing(app, {
   getMember: getAuthenticatedSpotlightMember,
   ensureProfiles: ensureSpotlightProfileTable,
   requireReviewer: requireSpotlightPublishingReviewer,
-  upload: spotlightPublicationUpload
+  upload: spotlightPublicationUpload,
+  getCookie,
+  sha256
 });
 
 const ensureSpotlightMarketplaceSchema = installSpotlightMarketplace(app, {
