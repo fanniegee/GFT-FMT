@@ -60,10 +60,18 @@ async function load(){const status=$('status');try{
  linkCard('Book Workflow Manual','Review the established author and publishing workflow.','/spotlight-book-workflow-manual.html')+
  linkCard('Spotlight People & Access','Invite and govern independent Spotlight staff.','/spotlight-people.html')+
  linkCard('Office Communications','Review questions, suggestions, replies and escalations.','/spotlight-communications.html');
- await loadAuthorOfficeInvitations();
  $('auditRows').innerHTML=events.length?events.slice(0,8).map(e=>'<article class="panel"><div class="eyebrow">'+esc(String(e.action||'Activity').replaceAll('_',' '))+'</div><p class="sub">'+esc(e.actor_email||'Spotlight user')+' · '+esc(e.target_id||'Department action')+'</p><small>'+new Date(e.created_at).toLocaleString()+' · '+esc(JSON.stringify(e.details||{}))+'</small></article>').join(''):'<article class="panel"><p class="sub">No Spotlight governance events have been recorded yet.</p></article>';
  status.hidden=false;status.textContent='Authenticated · '+me.actor.name+' · '+me.actor.email+' · Independent Spotlight administration. '+(ops?'Operational metrics refreshed.':'Some operational metrics are unavailable; independent staff governance is online.');
  }catch(e){if(status){status.hidden=false;status.textContent=e.message+' Please sign in through the GFT-issued Spotlight Super Admin route.'}}}
+function activateSuperAdminTab(name){
+ document.querySelectorAll('main .tab').forEach(section=>{const active=section.id===name;section.classList.toggle('active',active);section.hidden=!active;});
+ document.querySelectorAll('[data-tab]').forEach(control=>control.classList.toggle('active',control.dataset.tab===name));
+ if(name==='workroom-invitations')loadAuthorOfficeInvitations();
+}
+document.querySelectorAll('[data-tab]').forEach(control=>control.addEventListener('click',()=>{
+ const name=control.dataset.tab;if(!name)return;activateSuperAdminTab(name);
+ if(name==='workroom-invitations')$('workroomInvitationsMenu')?.setAttribute('open','');
+}));
 const button=$('signout');if(button)button.addEventListener('click',async()=>{button.disabled=true;try{const r=await fetch('/api/staff-admin/spotlight/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw new Error('Sign-out could not be confirmed.');location.replace('/staff-admin.html?department=spotlight&signedout=1')}catch(e){const s=$('status');if(s){s.hidden=false;s.textContent=e.message}button.disabled=false}});
 load();
 })();
