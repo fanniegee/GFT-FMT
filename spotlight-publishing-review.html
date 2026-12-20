@@ -122,36 +122,15 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
 <main>
 <p><a href="/spotlight-super-admin.html">← Spotlight Super Admin</a></p>
 <h1>Spotlight Publishing Desk</h1>
-<section class="panel" id="final-office-management" aria-labelledby="finalOfficeTitle">
-<h2 id="finalOfficeTitle">Final Publishing Offices · Appointments</h2>
-<p class="note">Appoint and manage the officials authorised to perform final publication. Book officials can publish books only; Music officials can publish music audio only. These appointments are separate from creator workroom appointments and general Spotlight staff roles.</p>
-<div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px">
-<form id="finalOfficeInvite" class="item">
-<h3>Issue an office appointment</h3>
-<label>Final Publishing Office<select name="office" id="finalOfficeType" required><option value="book">Book Final Publishing Office</option><option value="music">Music Final Publishing Office</option></select></label>
-<label>Appointment role<select name="role" id="finalOfficeRole" required></select></label>
-<label>Full name<input name="name" maxlength="160" required></label>
-<label>Email address<input name="email" type="email" maxlength="254" required></label>
-<label>Assigned responsibility<textarea name="assignedWork" maxlength="1200" rows="3"></textarea></label>
-<button type="submit" id="finalOfficeInviteButton">Send private appointment</button>
-<p id="finalOfficeInviteStatus" class="muted" role="status"></p>
-</form>
-<div class="item">
-<h3>Appointment governance</h3>
-<p class="muted">Invitations expire after 48 hours and can be used once. Active appointments have an eight-hour session. Suspending an official immediately revokes active sessions. Final publication is recorded against the appointed official.</p>
-<a href="/spotlight-final-publishing-login.html" target="_blank" rel="noopener">Open Final Publishing Office sign-in</a>
-</div>
-</div>
-<h3>Appointed officials</h3><div id="finalOfficeAppointments" class="grid" aria-live="polite"><p class="muted">Loading office appointments…</p></div>
-</section>
+
 <section class="panel" id="library-root" aria-labelledby="libraryRootTitle">
-<h2 id="libraryRootTitle">GFT Library · Final Publishing</h2>
-<p class="note">This is the final publication gateway for GFT Library. Creators submit finished books through Authors’ Workroom and music audio through Music Production Workroom. Spotlight receives those submissions; only officials appointed to the matching Final Publishing Office can release them to the public Library catalogue. The workrooms themselves cannot publish.</p>
-<div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
-<article class="item"><div class="muted">BOOK FINAL PUBLISHING OFFICE</div><h3>Books · GFT Library</h3><p class="muted">Open the appointed Book Final Publishing workspace to inspect completed book submissions and publish approved PDFs to the Library-facing catalogue.</p><a class="btn primary" href="/spotlight-final-publishing-login.html">Open Book Final Publishing Office →</a></article>
-<article class="item"><div class="muted">MUSIC FINAL PUBLISHING OFFICE</div><h3>Music Audio · GFT Library</h3><p class="muted">Open the appointed Music Final Publishing workspace to inspect finished music audio submissions and publish approved audio releases to the Library-facing catalogue.</p><a class="btn primary" href="/spotlight-final-publishing-login.html">Open Music Final Publishing Office →</a></article>
+<h2 id="libraryRootTitle">GFT Library · Publishing Root</h2>
+<p class="note">This is the official GFT Library publishing queue managed by authorised Spotlight publishing officials. Creators submit completed books through Authors’ Workroom using the existing authorised Spotlight submission channels. Workroom submissions enter Spotlight for official review; they are not published directly by the workrooms. Authorised officials verify the submission, rights, credits and classification here. Only after an official approval does a release enter the GFT Library catalogue.</p>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0">
+<button type="button" id="loadLibraryQueue">Refresh Library submissions</button>
+<span id="libraryQueueStatus" class="muted" role="status" aria-live="polite">Loading creator submissions received by Spotlight for official GFT Library review…</span>
 </div>
-<p class="muted" style="margin-top:14px">Each official signs in with their own appointment. The system limits each office to its assigned release type and records who performed each final publication.</p>
+<div id="libraryQueue" class="grid" aria-live="polite"></div>
 </section>
 <p class="muted">The independent Spotlight Publishing Desk is operated by authorised Spotlight officials. Creators submit through their designated workroom channels; Spotlight officials control review and final publication to GFT Library or GFT.TV. No creator workroom publishes directly to either destination.</p>
 <section class="panel" id="tv-intake" aria-labelledby="intakeTitle">
@@ -193,21 +172,47 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
 
 
 
+
+
 <script>
 (()=> {
- const form=document.getElementById('finalOfficeInvite');if(!form)return;
- const office=document.getElementById('finalOfficeType'),role=document.getElementById('finalOfficeRole'),list=document.getElementById('finalOfficeAppointments'),status=document.getElementById('finalOfficeInviteStatus');
- const roles={book:['Final Publishing Officer','Senior Publishing Officer','Publishing Manager'],music:['Final Publishing Officer','Senior Publishing Officer','Publishing Manager']};
- const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function rolesForOffice(){role.replaceChildren(...roles[office.value].map(x=>new Option(x,x)))}
- async function request(url,options={}){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Request failed');return d}
- async function load(){try{const d=await request('/api/spotlight/final-publishing/offices');list.innerHTML=d.appointments.length?d.appointments.map(a=>'<article class="item" data-id="'+esc(a.appointment_id)+'"><div class="muted">'+esc(a.office_name)+' · '+esc(a.status)+'</div><h3>'+esc(a.name)+'</h3><p>'+esc(a.role_title)+'</p><p class="muted">'+esc(a.email)+'</p><p class="muted">'+esc(a.assigned_work||'No additional assignment')+'</p><div style="display:flex;gap:8px;flex-wrap:wrap">'+(a.status==='PENDING'?'<button data-action="revoke">Revoke invitation</button>':a.status==='ACTIVE'?'<button data-action="suspend">Suspend access</button>':'<button data-action="reactivate">Reactivate access</button>')+'</div></article>').join(''):'<p class="muted">No Final Publishing Office appointments have been issued.</p>'}catch(e){list.innerHTML='<p class="muted">'+esc(e.message)+'</p>'}}
- office.addEventListener('change',rolesForOffice);
- form.addEventListener('submit',async e=>{e.preventDefault();const b=document.getElementById('finalOfficeInviteButton');b.disabled=true;status.textContent='Issuing secure appointment…';try{const d=await request('/api/spotlight/final-publishing/invitations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});status.textContent='Invitation created. Email delivery: '+(d.delivery?.email?.status||'check delivery status')+'.';form.reset();rolesForOffice();await load()}catch(x){status.textContent=x.message}finally{b.disabled=false}});
- list.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b)return;const card=b.closest('[data-id]'),id=card?.dataset.id;if(!id)return;b.disabled=true;try{if(b.dataset.action==='revoke'){await request('/api/spotlight/final-publishing/appointments/'+encodeURIComponent(id),{method:'DELETE'})}else{await request('/api/spotlight/final-publishing/appointments/'+encodeURIComponent(id)+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({active:b.dataset.action==='reactivate'})})}await load()}catch(x){alert(x.message);b.disabled=false}});
- rolesForOffice();load();
+ const root=document.getElementById('library-root');
+ if(!root)return;
+ const queue=document.getElementById('libraryQueue'),status=document.getElementById('libraryQueueStatus'),refresh=document.getElementById('loadLibraryQueue');
+ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const date=value=>value?new Date(value).toLocaleString():'—';
+ async function load(){
+  refresh.disabled=true;status.textContent='Loading Author Workroom book submissions for GFT Library…';
+  try{
+   const response=await fetch('/api/spotlight/publishing/review',{credentials:'same-origin',cache:'no-store'});
+   const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Unable to load the publishing review queue.');
+   const items=(data.items||[]).filter(item=>item.destination==='library'&&item.project_type==='book'&&['submitted','changes_required'].includes(item.status));
+   queue.innerHTML=items.length?items.map(item=>{
+    const profile=item.profile_snapshot||{};
+    const mediaUrl='/api/spotlight/publishing/review/'+encodeURIComponent(item.publication_id)+'/media';
+    return '<article class="item" data-library-item="'+escape(item.publication_id)+'"><div class="muted">GFT LIBRARY · AUTHORS’ WORKROOM · BOOK · '+escape(item.status)+'</div><h3>'+escape(item.title)+'</h3><p class="muted">Author: '+escape(profile.display_name||'Author profile')+' · Category: '+escape(item.publication_class_label)+' · Language: '+escape(item.language||'Not specified')+'</p><p>'+escape(item.description||'No description supplied.')+'</p><p class="muted">Submitted: '+escape(date(item.submitted_at||item.created_at))+' · File: '+escape(item.file_name)+'</p><a class="button" href="'+mediaUrl+'" target="_blank" rel="noopener">Preview / open submitted PDF</a><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" data-library-decision="approved">Approve for GFT Library</button><button type="button" data-library-decision="changes_required">Request changes</button><button type="button" data-library-decision="rejected">Reject</button></div></article>';
+   }).join(''):'<article class="item"><h3>No pending book submissions</h3><p class="muted">Completed books submitted through Authors’ Workroom will appear here for final official review and publication.</p></article>';
+   status.textContent=items.length+' book submission(s) awaiting a decision.';
+  }catch(error){status.textContent=error.message;queue.innerHTML='<article class="item"><p>'+escape(error.message)+'</p></article>'}
+  finally{refresh.disabled=false}
+ }
+ queue.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-library-decision]');if(!button)return;
+  const card=button.closest('[data-library-item]'),id=card?.dataset.libraryItem,decision=button.dataset.libraryDecision;
+  if(!id)return;
+  let note='';
+  if(decision!=='approved'){note=prompt(decision==='rejected'?'Explain why this release is being rejected:':'Explain the changes required before resubmission:')||'';if(note.trim().length<8){status.textContent='Please provide a clear review note of at least 8 characters.';return}}
+  button.disabled=true;
+  try{
+   const response=await fetch('/api/spotlight/publishing/'+encodeURIComponent(id)+'/review',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision,note})});
+   const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'The review decision could not be saved.');
+   status.textContent=decision==='approved'?'Approved. The book is now available to the GFT Library catalogue.':decision==='rejected'?'Submission rejected.':'Changes requested. The author can review the note in the Publishing Hub.';
+   await load();
+  }catch(error){status.textContent=error.message;button.disabled=false}
+ });
+ refresh.addEventListener('click',load);
+ load();
 })();
 </script>
-
 </body>
 </html>
