@@ -124,18 +124,18 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
 <h1>Spotlight Publishing Desk</h1>
 
 <section class="panel" id="library-root" aria-labelledby="libraryRootTitle">
-<h2 id="libraryRootTitle">GFT Library · Publishing Root</h2>
-<p class="note">This is the official GFT Library publishing queue managed by authorised Spotlight publishing officials. Creators submit completed books through Authors’ Workroom using the existing authorised Spotlight submission channels. Workroom submissions enter Spotlight for official review; they are not published directly by the workrooms. Authorised officials verify the submission, rights, credits and classification here. Only after an official approval does a release enter the GFT Library catalogue.</p>
+<h2 id="libraryRootTitle">GFT Library · Final Publishing</h2>
+<p class="note">This is the final publishing environment for GFT Library, operated by authorised Spotlight publishing officials. Completed books arrive here through the existing Authors’ Workroom submission channel. The appointed Spotlight official completes the final publication action here; workrooms do not publish directly. Once published, the book becomes available in the public-facing GFT Library catalogue. Music audio publishing will be added here later through the separate Music Production Workroom channel.</p>
 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0">
-<button type="button" id="loadLibraryQueue">Refresh Library submissions</button>
-<span id="libraryQueueStatus" class="muted" role="status" aria-live="polite">Loading creator submissions received by Spotlight for official GFT Library review…</span>
+<button type="button" id="loadLibraryQueue">Refresh books awaiting publication</button>
+<span id="libraryQueueStatus" class="muted" role="status" aria-live="polite">Loading completed books awaiting final publication…</span>
 </div>
 <div id="libraryQueue" class="grid" aria-live="polite"></div>
 </section>
 <p class="muted">The independent Spotlight Publishing Desk is operated by authorised Spotlight officials. Creators submit through their designated workroom channels; Spotlight officials control review and final publication to GFT Library or GFT.TV. No creator workroom publishes directly to either destination.</p>
 <section class="panel" id="tv-intake" aria-labelledby="intakeTitle">
-<h2 id="intakeTitle">Submit a GFT.TV release</h2>
-<p class="note">This workspace is for Spotlight Publishing Management. Select an already-published creator profile, classify the finished release, confirm documented rights, and submit it privately. This desk does not provide Founder controls or publication-approval controls.</p>
+<h2 id="intakeTitle">GFT.TV Publishing</h2>
+<p class="note">This is the existing GFT.TV publishing channel. Spotlight Publishing Management can submit finished releases for the established GFT.TV approval process. This channel is separate from the GFT Library book publishing root.</p>
 <form id="intakeForm" class="grid" enctype="multipart/form-data">
 <label class="span">Creator profile<select name="profileId" id="creatorProfile" required><option value="">Loading published profiles…</option></select></label>
 <label>GFT.TV face<select name="tvFace" id="tvFace" required></select></label>
@@ -182,7 +182,7 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const date=value=>value?new Date(value).toLocaleString():'—';
  async function load(){
-  refresh.disabled=true;status.textContent='Loading Author Workroom book submissions for GFT Library…';
+  refresh.disabled=true;status.textContent='Loading completed Author Workroom books awaiting final publication…';
   try{
    const response=await fetch('/api/spotlight/publishing/review',{credentials:'same-origin',cache:'no-store'});
    const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Unable to load the publishing review queue.');
@@ -190,9 +190,9 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
    queue.innerHTML=items.length?items.map(item=>{
     const profile=item.profile_snapshot||{};
     const mediaUrl='/api/spotlight/publishing/review/'+encodeURIComponent(item.publication_id)+'/media';
-    return '<article class="item" data-library-item="'+escape(item.publication_id)+'"><div class="muted">GFT LIBRARY · AUTHORS’ WORKROOM · BOOK · '+escape(item.status)+'</div><h3>'+escape(item.title)+'</h3><p class="muted">Author: '+escape(profile.display_name||'Author profile')+' · Category: '+escape(item.publication_class_label)+' · Language: '+escape(item.language||'Not specified')+'</p><p>'+escape(item.description||'No description supplied.')+'</p><p class="muted">Submitted: '+escape(date(item.submitted_at||item.created_at))+' · File: '+escape(item.file_name)+'</p><a class="button" href="'+mediaUrl+'" target="_blank" rel="noopener">Preview / open submitted PDF</a><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" data-library-decision="approved">Approve for GFT Library</button><button type="button" data-library-decision="changes_required">Request changes</button><button type="button" data-library-decision="rejected">Reject</button></div></article>';
-   }).join(''):'<article class="item"><h3>No pending book submissions</h3><p class="muted">Completed books submitted through Authors’ Workroom will appear here for final official review and publication.</p></article>';
-   status.textContent=items.length+' book submission(s) awaiting a decision.';
+    return '<article class="item" data-library-item="'+escape(item.publication_id)+'"><div class="muted">READY TO PUBLISH · AUTHORS’ WORKROOM · BOOK · '+escape(item.status)+'</div><h3>'+escape(item.title)+'</h3><p class="muted">Author: '+escape(profile.display_name||'Author profile')+' · Category: '+escape(item.publication_class_label)+' · Language: '+escape(item.language||'Not specified')+'</p><p>'+escape(item.description||'No description supplied.')+'</p><p class="muted">Submitted: '+escape(date(item.submitted_at||item.created_at))+' · File: '+escape(item.file_name)+'</p><a class="button" href="'+mediaUrl+'" target="_blank" rel="noopener">Preview / open submitted PDF</a><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" data-library-decision="approved">Publish to GFT Library</button><button type="button" data-library-decision="changes_required">Request changes</button><button type="button" data-library-decision="rejected">Reject</button></div></article>';
+   }).join(''):'<article class="item"><h3>No pending book submissions</h3><p class="muted">Completed books submitted through Authors’ Workroom will appear here for final publication by authorised Spotlight officials.</p></article>';
+   status.textContent=items.length+' book(s) awaiting final publication.';
   }catch(error){status.textContent=error.message;queue.innerHTML='<article class="item"><p>'+escape(error.message)+'</p></article>'}
   finally{refresh.disabled=false}
  }
@@ -206,7 +206,7 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
   try{
    const response=await fetch('/api/spotlight/publishing/'+encodeURIComponent(id)+'/review',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision,note})});
    const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'The review decision could not be saved.');
-   status.textContent=decision==='approved'?'Approved. The book is now available to the GFT Library catalogue.':decision==='rejected'?'Submission rejected.':'Changes requested. The author can review the note in the Publishing Hub.';
+   status.textContent=decision==='approved'?'Published successfully. The book is now available in the public-facing GFT Library catalogue.':decision==='rejected'?'Submission rejected.':'Changes requested. The author can review the note in the Publishing Hub.';
    await load();
   }catch(error){status.textContent=error.message;button.disabled=false}
  });
