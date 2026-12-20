@@ -52,6 +52,20 @@ export function installSpotlightPeople(app,{query,getCookie,sha256,createPasswor
     await query('INSERT INTO spotlight_people_audit(id,actor_id,actor_email,action,target_id,details) VALUES($1,$2,$3,$4,$5,$6::jsonb)',
       [randomUUID(),actor.id,actor.email,action,target||null,JSON.stringify(details)]);
   }
+  app.post('/api/spotlight-control/accept',async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    try{
+      await ensure();
+      const token=clean(req.body?.token,100),password=String(req.body?.password||'');
+      if(!token||password.length<12||password.length>200)return res.status(400).json({ok:false,error:'Use your private invitation and a password of at least 12 characters.'});
+      const found=await query(`SELECT i.id AS invitation_id,i.staff_id,s.email,s.status FROM spotlight_staff_invitations i JOIN spotlight_staff s ON s.id=i.staff_id WHERE i.token_hash=$1 AND i.expires_at>NOW() AND i.accepted_at IS NULL`,[digest(token)]);
+      if(!found.rowCount)return res.status(400).json({ok:false,error:'This Spotlight invitation is invalid, expired or already used.'});
+      const passwordHash=await createPasswordHash(password);
+      await query(`UPDATE spotlight_staff SET password_hash=$2,status='ACTIVE',updated_at=NOW() WHERE id=$1`,[found.rows[0].staff_id,passwordHash]);
+      await query('UPDATE spotlight_staff_invitations SET accepted_at=NOW() WHERE id=$1',[found.rows[0].invitation_id]);
+      res.json({ok:true,message:'Your Spotlight staff account is activated. Contact the Spotlight Super Admin for your staff sign-in workspace.'});
+    }catch(error){console.error('Spotlight invitation acceptance failed:',error.code||error.name);res.status(500).json({ok:false,error:'Unable to accept this Spotlight invitation.'});}
+  });
   const route=(method,path,handler)=>app[method]('/api/spotlight-control'+path,async(req,res)=>{
     res.set('Cache-Control','private, no-store');
     try{await ensure();const actor=await authority(req,res);if(!actor)return;await handler(req,res,actor);}
