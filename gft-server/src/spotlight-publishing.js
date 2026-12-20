@@ -226,7 +226,7 @@ export function installSpotlightPublishing(app,{query,withTransaction,getMember,
       return res.status(500).json({ok:false,error:'Unable to verify Library final publishing authority.'});
     }
   }
-  app.post('/api/spotlight/publishing/:id/publish-library',requireLibraryFinalPublisher,async(req,res)=>{
+  app.post('/api/spotlight/publishing/:id/publish-library',requireReviewer,async(req,res)=>{
     res.set('Cache-Control','private, no-store');
     await ensure();
     const checklist=req.body?.checklist;
