@@ -68,6 +68,7 @@ async function load(){const status=$('status');try{
 function finalPublishingCard(x){
  const status=String(x.status||'PENDING'),mine=String(x.super_admin_decision||'');
  const canDecide=['PENDING','ON_HOLD','RETURNED','REJECTED'].includes(status)&&(!mine||mine==='HOLD');
+ const publishControl=status==='AUTHORISED'?'<button class="btn primary" data-final-publish="'+esc(x.request_id)+'">Publish to originating destination</button>':'';
  const controls=canDecide?'<div class="actions"><button class="btn primary" data-final-decision="AUTHORISE" data-id="'+esc(x.request_id)+'">Authorise</button><button class="btn" data-final-decision="RETURN" data-id="'+esc(x.request_id)+'">Return</button><button class="btn" data-final-decision="HOLD" data-id="'+esc(x.request_id)+'">Place on hold</button><button class="btn danger" data-final-decision="REJECT" data-id="'+esc(x.request_id)+'">Reject</button></div>':'<p class="sub">Your decision: '+esc(mine||'Awaiting your review')+'</p>';
  return '<article class="panel"><div class="eyebrow">'+esc(x.office_name)+' · '+esc(x.originating_workroom)+'</div><h3>'+esc(x.title||'Untitled submission')+'</h3><p class="sub">Submitted by '+esc(x.submitted_by_name)+' · '+esc(x.submitted_by_email)+' · '+(x.submitted_at?new Date(x.submitted_at).toLocaleString():'')+'</p><p><strong>Overall status:</strong> '+esc(status)+'</p><p class="sub">Founder: '+esc(x.founder_decision||'AWAITING')+' · Spotlight Super Admin: '+esc(x.super_admin_decision||'AWAITING')+'</p><p class="sub">Package: '+esc(x.file_name||'')+' · '+esc(x.publication_class_label||x.project_type||'')+'</p><a class="btn" href="'+finalPublishingApi+'/media/'+encodeURIComponent(x.publication_id)+'" target="_blank" rel="noopener">Review submitted package</a>'+controls+'<p class="sub" data-final-message></p></article>';
 }
@@ -77,6 +78,14 @@ async function loadFinalPublishing(){
  catch(e){status.textContent=e.message;box.innerHTML='';}
 }
 $('finalPublishingRows')?.addEventListener('click',async event=>{
+ const publishButton=event.target.closest('[data-final-publish]');
+ if(publishButton){
+  if(!confirm('Publish this approved package to its originating workroom destination?'))return;
+  publishButton.disabled=true;
+  try{const r=await fetch(finalPublishingApi+'/authorisations/'+encodeURIComponent(publishButton.dataset.finalPublish)+'/publish',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:'{}'});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw Error(d.error||'Publishing could not be completed.');await loadFinalPublishing();}
+  catch(e){const p=publishButton.closest('.panel')?.querySelector('[data-final-message]');if(p)p.textContent=e.message;publishButton.disabled=false;}
+  return;
+ }
  const button=event.target.closest('[data-final-decision]');if(!button)return;
  const card=button.closest('.panel'),decision=button.dataset.finalDecision;
  const note=decision==='AUTHORISE'?'Reviewed and authorised by Spotlight Super Admin.':prompt('Enter the reason for this decision (minimum 8 characters):');
