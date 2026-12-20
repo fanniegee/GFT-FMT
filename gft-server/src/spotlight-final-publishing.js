@@ -119,16 +119,16 @@ export function installSpotlightFinalPublishing(app,{query,withTransaction,getCo
   app.get('/api/spotlight/final-publishing/queue',async(req,res)=>{
     res.set('Cache-Control','private, no-store');await ensure();const actor=await current(req);
     if(!actor)return res.status(401).json({ok:false,error:'Final Publishing Office sign-in required.'});
-    const type=actor.office_key==='BOOK_FINAL_PUBLISHING'?'book':'audio';
+    const type=actor.office_key==='BOOK_FINAL_PUBLISHING'?'book':'audio',sourceDepartment=type==='book'?'author':'music';
     const {rows}=await query(`SELECT publication_id,project_type,destination,publication_class,publication_class_label,title,description,language,credits,profile_snapshot,file_name,media_type,status,created_at,submitted_at,reviewer_note
-      FROM spotlight_publications WHERE destination='library' AND project_type=$1 AND status IN ('submitted','changes_required') ORDER BY submitted_at NULLS LAST,created_at`,[type]);
+      FROM spotlight_publications WHERE destination='library' AND project_type=$1 AND profile_snapshot->>'department'=$2 AND status IN ('submitted','changes_required') ORDER BY submitted_at NULLS LAST,created_at`,[type,sourceDepartment]);
     res.json({ok:true,office:actor.office_name,appointment:{name:actor.name,role:actor.role_title,email:actor.email},projectType:type,items:rows});
   });
   app.get('/api/spotlight/final-publishing/media/:id',async(req,res)=>{
     res.set('Cache-Control','private, no-store');await ensure();const actor=await current(req);
     if(!actor)return res.status(401).json({ok:false,error:'Final Publishing Office sign-in required.'});
-    const type=actor.office_key==='BOOK_FINAL_PUBLISHING'?'book':'audio';
-    const {rows:[item]}=await query(`SELECT file_name,media_type,media_bytes FROM spotlight_publications WHERE publication_id=$1 AND destination='library' AND project_type=$2 AND status IN ('submitted','changes_required')`,[req.params.id,type]);
+    const type=actor.office_key==='BOOK_FINAL_PUBLISHING'?'book':'audio',sourceDepartment=type==='book'?'author':'music';
+    const {rows:[item]}=await query(`SELECT file_name,media_type,media_bytes FROM spotlight_publications WHERE publication_id=$1 AND destination='library' AND project_type=$2 AND profile_snapshot->>'department'=$3 AND status IN ('submitted','changes_required')`,[req.params.id,type,sourceDepartment]);
     if(!item)return res.sendStatus(404);
     const safeName=String(item.file_name||'publication').replace(/[\\r\\n"\\\\]/g,'_');
     res.set({'Content-Type':item.media_type,'Content-Disposition':'inline; filename="'+safeName+'"','X-Content-Type-Options':'nosniff'});
@@ -137,10 +137,10 @@ export function installSpotlightFinalPublishing(app,{query,withTransaction,getCo
   app.post('/api/spotlight/final-publishing/:id/publish',async(req,res)=>{
     res.set('Cache-Control','private, no-store');await ensure();const actor=await current(req);
     if(!actor)return res.status(401).json({ok:false,error:'Final Publishing Office sign-in required.'});
-    const type=actor.office_key==='BOOK_FINAL_PUBLISHING'?'book':'audio';
+    const type=actor.office_key==='BOOK_FINAL_PUBLISHING'?'book':'audio',sourceDepartment=type==='book'?'author':'music';
     const result=await withTransaction(async client=>{
       const {rows:[item]}=await client.query(`SELECT publication_id,title,rights_confirmed,status FROM spotlight_publications
-        WHERE publication_id=$1 AND destination='library' AND project_type=$2 FOR UPDATE`,[req.params.id,type]);
+        WHERE publication_id=$1 AND destination='library' AND project_type=$2 AND profile_snapshot->>'department'=$3 FOR UPDATE`,[req.params.id,type,sourceDepartment]);
       if(!item)return {error:'This release does not belong to your Final Publishing Office.',status:404};
       if(!item.rights_confirmed)return {error:'Documented publishing rights must be confirmed before final publication.',status:409};
       if(!['submitted','changes_required'].includes(item.status))return {error:'This release is no longer awaiting final publication.',status:409};
@@ -155,10 +155,10 @@ export function installSpotlightFinalPublishing(app,{query,withTransaction,getCo
   app.post('/api/spotlight/final-publishing/:id/return',async(req,res)=>{
     res.set('Cache-Control','private, no-store');await ensure();const actor=await current(req);
     if(!actor)return res.status(401).json({ok:false,error:'Final Publishing Office sign-in required.'});
-    const type=actor.office_key==='BOOK_FINAL_PUBLISHING'?'book':'audio',note=clean(req.body?.note,2000);
+    const type=actor.office_key==='BOOK_FINAL_PUBLISHING'?'book':'audio',sourceDepartment=type==='book'?'author':'music',note=clean(req.body?.note,2000);
     if(note.length<8)return res.status(400).json({ok:false,error:'Provide a clear note explaining what must be corrected.'});
     const result=await withTransaction(async client=>{
-      const {rows:[item]}=await client.query(`SELECT publication_id,title,status FROM spotlight_publications WHERE publication_id=$1 AND destination='library' AND project_type=$2 FOR UPDATE`,[req.params.id,type]);
+      const {rows:[item]}=await client.query(`SELECT publication_id,title,status FROM spotlight_publications WHERE publication_id=$1 AND destination='library' AND project_type=$2 AND profile_snapshot->>'department'=$3 FOR UPDATE`,[req.params.id,type,sourceDepartment]);
       if(!item)return {error:'This release does not belong to your Final Publishing Office.',status:404};
       if(!['submitted','changes_required'].includes(item.status))return {error:'This release is no longer awaiting final publication.',status:409};
       await client.query(`UPDATE spotlight_publications SET status='changes_required',reviewer_id=$2,reviewer_note=$3,reviewed_at=NOW() WHERE publication_id=$1`,[item.publication_id,actor.appointment_id,note]);
