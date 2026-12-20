@@ -34,7 +34,6 @@ import { installSpotlightArtistProjects } from './spotlight-artist-projects.js';
 import { installSpotlightWorkrooms } from './spotlight-workrooms.js';
 import { installSpotlightPublishing } from './spotlight-publishing.js';
 import { installSpotlightFinalPublishing } from './spotlight-final-publishing.js';
-import { installSpotlightFinalPublishing } from './spotlight-final-publishing.js';
 import { installGftTvViewers } from './gft-tv-viewers.js';
 import { installSpotlightMarketplace } from './spotlight-marketplace.js';
 import { installSpotlightMarketing } from './spotlight-marketing.js';
