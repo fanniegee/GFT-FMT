@@ -67,7 +67,7 @@ async function load(){const status=$('status');try{
 
 function finalPublishingCard(x){
  const status=String(x.status||'PENDING'),mine=String(x.super_admin_decision||'');
- const canDecide=['PENDING','ON_HOLD'].includes(status)&&(!mine||mine==='HOLD');
+ const canDecide=['PENDING','ON_HOLD','RETURNED','REJECTED'].includes(status)&&(!mine||mine==='HOLD');
  const controls=canDecide?'<div class="actions"><button class="btn primary" data-final-decision="AUTHORISE" data-id="'+esc(x.request_id)+'">Authorise</button><button class="btn" data-final-decision="RETURN" data-id="'+esc(x.request_id)+'">Return</button><button class="btn" data-final-decision="HOLD" data-id="'+esc(x.request_id)+'">Place on hold</button><button class="btn danger" data-final-decision="REJECT" data-id="'+esc(x.request_id)+'">Reject</button></div>':'<p class="sub">Your decision: '+esc(mine||'Awaiting your review')+'</p>';
  return '<article class="panel"><div class="eyebrow">'+esc(x.office_name)+' · '+esc(x.originating_workroom)+'</div><h3>'+esc(x.title||'Untitled submission')+'</h3><p class="sub">Submitted by '+esc(x.submitted_by_name)+' · '+esc(x.submitted_by_email)+' · '+(x.submitted_at?new Date(x.submitted_at).toLocaleString():'')+'</p><p><strong>Overall status:</strong> '+esc(status)+'</p><p class="sub">Founder: '+esc(x.founder_decision||'AWAITING')+' · Spotlight Super Admin: '+esc(x.super_admin_decision||'AWAITING')+'</p><p class="sub">Package: '+esc(x.file_name||'')+' · '+esc(x.publication_class_label||x.project_type||'')+'</p><a class="btn" href="'+finalPublishingApi+'/media/'+encodeURIComponent(x.publication_id)+'" target="_blank" rel="noopener">Review submitted package</a>'+controls+'<p class="sub" data-final-message></p></article>';
 }
