@@ -18,6 +18,8 @@ export function installSpotlightPeople(app,{query,getCookie,sha256,createPasswor
     );
     ALTER TABLE spotlight_staff ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
     ALTER TABLE spotlight_staff ALTER COLUMN status SET DEFAULT 'PENDING';
+    ALTER TABLE spotlight_staff DROP CONSTRAINT IF EXISTS spotlight_staff_status_check;
+    ALTER TABLE spotlight_staff ADD CONSTRAINT spotlight_staff_status_check CHECK(status IN ('PENDING','ACTIVE','SUSPENDED'));
     CREATE TABLE IF NOT EXISTS spotlight_staff_invitations (
       id UUID PRIMARY KEY, staff_id UUID NOT NULL REFERENCES spotlight_staff(id) ON DELETE CASCADE,
       token_hash TEXT NOT NULL UNIQUE, expires_at TIMESTAMPTZ NOT NULL,
@@ -88,13 +90,14 @@ export function installSpotlightPeople(app,{query,getCookie,sha256,createPasswor
     try{
       await ensure();const token=clean(req.body?.token,100),password=String(req.body?.password||'');
       if(!/^[A-Za-z0-9_-]{40,60}$/.test(token)||password.length<12||password.length>200)return res.status(400).json({ok:false,error:'Use your private invitation and a password of 12 to 200 characters.'});
-      const result=await query(`UPDATE spotlight_staff_invitations i SET accepted_at=NOW()
-        FROM spotlight_staff s WHERE i.staff_id=s.id AND i.token_hash=$1 AND i.expires_at>NOW()
-        AND i.accepted_at IS NULL AND s.status='PENDING' AND s.password_hash IS NULL
-        RETURNING i.id,i.staff_id`,[digest(token)]);
-      if(!result.rowCount)return res.status(400).json({ok:false,error:'This Spotlight invitation is invalid, expired or already used.'});
+      const candidate=await query(`SELECT i.id,i.staff_id FROM spotlight_staff_invitations i
+        JOIN spotlight_staff s ON s.id=i.staff_id WHERE i.token_hash=$1 AND i.expires_at>NOW()
+        AND i.accepted_at IS NULL AND s.status='PENDING' AND s.password_hash IS NULL`,[digest(token)]);
+      if(!candidate.rowCount)return res.status(400).json({ok:false,error:'This Spotlight invitation is invalid, expired or already used.'});
       const passwordHash=await createPasswordHash(password);
-      await query(`UPDATE spotlight_staff SET password_hash=$2,status='ACTIVE',updated_at=NOW() WHERE id=$1`,[result.rows[0].staff_id,passwordHash]);
+      const consumed=await query(`UPDATE spotlight_staff_invitations SET accepted_at=NOW() WHERE id=$1 AND accepted_at IS NULL AND expires_at>NOW() RETURNING staff_id`,[candidate.rows[0].id]);
+      if(!consumed.rowCount)return res.status(400).json({ok:false,error:'This Spotlight invitation has already been used.'});
+      await query(`UPDATE spotlight_staff SET password_hash=$2,status='ACTIVE',updated_at=NOW() WHERE id=$1`,[consumed.rows[0].staff_id,passwordHash]);
       res.json({ok:true,message:'Your Spotlight staff account is active. Sign in to open your staff workspace.',redirect:'/spotlight-staff-login.html'});
     }catch(error){console.error('Spotlight invitation acceptance failed:',error.code||error.name);res.status(500).json({ok:false,error:'Unable to accept this Spotlight invitation.'});}
   });
