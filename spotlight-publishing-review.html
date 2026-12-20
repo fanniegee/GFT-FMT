@@ -185,19 +185,19 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
   refresh.disabled=true;status.textContent='Loading completed Author Workroom books awaiting final publication…';
   try{
    const response=await fetch('/api/spotlight/publishing/review',{credentials:'same-origin',cache:'no-store'});
-   const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Unable to load the publishing review queue.');
+   const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Unable to load books awaiting final publication.');
    const items=(data.items||[]).filter(item=>item.destination==='library'&&item.project_type==='book'&&['submitted','changes_required'].includes(item.status));
    queue.innerHTML=items.length?items.map(item=>{
     const profile=item.profile_snapshot||{};
     const mediaUrl='/api/spotlight/publishing/review/'+encodeURIComponent(item.publication_id)+'/media';
-    return '<article class="item" data-library-item="'+escape(item.publication_id)+'"><div class="muted">READY TO PUBLISH · AUTHORS’ WORKROOM · BOOK · '+escape(item.status)+'</div><h3>'+escape(item.title)+'</h3><p class="muted">Author: '+escape(profile.display_name||'Author profile')+' · Category: '+escape(item.publication_class_label)+' · Language: '+escape(item.language||'Not specified')+'</p><p>'+escape(item.description||'No description supplied.')+'</p><p class="muted">Submitted: '+escape(date(item.submitted_at||item.created_at))+' · File: '+escape(item.file_name)+'</p><a class="button" href="'+mediaUrl+'" target="_blank" rel="noopener">Preview / open submitted PDF</a><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" data-library-decision="approved">Publish to GFT Library</button><button type="button" data-library-decision="changes_required">Request changes</button><button type="button" data-library-decision="rejected">Reject</button></div></article>';
+    return '<article class="item" data-library-item="'+escape(item.publication_id)+'"><div class="muted">READY TO PUBLISH · AUTHORS’ WORKROOM · BOOK · '+escape(item.status)+'</div><h3>'+escape(item.title)+'</h3><p class="muted">Author: '+escape(profile.display_name||'Author profile')+' · Category: '+escape(item.publication_class_label)+' · Language: '+escape(item.language||'Not specified')+'</p><p>'+escape(item.description||'No description supplied.')+'</p><p class="muted">Submitted: '+escape(date(item.submitted_at||item.created_at))+' · File: '+escape(item.file_name)+'</p><a class="button" href="'+mediaUrl+'" target="_blank" rel="noopener">Preview / open submitted PDF</a><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" data-library-publish="true">Publish to GFT Library</button><button type="button" data-library-decision="changes_required">Request changes</button><button type="button" data-library-decision="rejected">Reject</button></div></article>';
    }).join(''):'<article class="item"><h3>No pending book submissions</h3><p class="muted">Completed books submitted through Authors’ Workroom will appear here for final publication by authorised Spotlight officials.</p></article>';
-   status.textContent=items.length+' book(s) awaiting final publication.';
+   status.textContent=items.length+' book(s) awaiting final publication. Publishing sends an approved book directly to the public GFT Library catalogue.';
   }catch(error){status.textContent=error.message;queue.innerHTML='<article class="item"><p>'+escape(error.message)+'</p></article>'}
   finally{refresh.disabled=false}
  }
  queue.addEventListener('click',async event=>{
-  const button=event.target.closest('[data-library-decision]');if(!button)return;
+  const publishButton=event.target.closest('[data-library-publish]');if(publishButton){const card=publishButton.closest('[data-library-item]'),id=card?.dataset.libraryItem;if(!id)return;publishButton.disabled=true;try{const response=await fetch('/api/spotlight/publishing/'+encodeURIComponent(id)+'/publish-library',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Unable to publish this book to GFT Library.');status.textContent='Published successfully. The book is now available in the public GFT Library catalogue.';await load();}catch(error){status.textContent=error.message;publishButton.disabled=false;}return;}const button=event.target.closest('[data-library-decision]');if(!button)return;
   const card=button.closest('[data-library-item]'),id=card?.dataset.libraryItem,decision=button.dataset.libraryDecision;
   if(!id)return;
   let note='';
