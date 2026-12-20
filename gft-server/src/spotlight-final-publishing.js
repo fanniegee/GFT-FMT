@@ -67,6 +67,22 @@ export function installSpotlightFinalPublishing(app,{query,withTransaction,getCo
     await query('UPDATE spotlight_final_publishing_appointments SET invitation_delivery=$1::jsonb WHERE appointment_id=$2',[JSON.stringify(delivery),id]);
     res.status(201).json({ok:true,appointment:{appointment_id:id,office_key:office.key,office_name:office.name,role_title:role,name,email,status:'PENDING'},delivery});
   });
+  app.patch('/api/spotlight/final-publishing/appointments/:id/status',requireReviewer,async(req,res)=>{
+    res.set('Cache-Control','private, no-store');await ensure();
+    const active=req.body?.active;if(typeof active!=='boolean')return res.status(400).json({ok:false,error:'Choose an active or suspended status.'});
+    const {rows:[item]}=await query(`UPDATE spotlight_final_publishing_appointments SET status=$2,updated_at=NOW()
+      WHERE appointment_id=$1 AND status IN ('ACTIVE','SUSPENDED') AND password_hash IS NOT NULL
+      RETURNING appointment_id,office_key,office_name,role_title,name,email,status`,[req.params.id,active?'ACTIVE':'SUSPENDED']);
+    if(!item)return res.status(404).json({ok:false,error:'Activated Final Publishing Office appointment not found.'});
+    if(!active)await query('DELETE FROM spotlight_final_publishing_sessions WHERE appointment_id=$1',[item.appointment_id]);
+    res.json({ok:true,appointment:item});
+  });
+  app.delete('/api/spotlight/final-publishing/appointments/:id',requireReviewer,async(req,res)=>{
+    res.set('Cache-Control','private, no-store');await ensure();
+    const {rowCount}=await query(`DELETE FROM spotlight_final_publishing_appointments WHERE appointment_id=$1 AND status='PENDING' AND password_hash IS NULL`,[req.params.id]);
+    if(!rowCount)return res.status(404).json({ok:false,error:'Pending invitation not found.'});
+    res.json({ok:true});
+  });
   app.post('/api/spotlight/final-publishing/accept',authLimit,async(req,res)=>{
     res.set('Cache-Control','no-store');await ensure();
     const raw=clean(req.body?.token,100),password=String(req.body?.password||'');
