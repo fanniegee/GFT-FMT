@@ -20,6 +20,7 @@ export function installSpotlightPeople(app,{query,getCookie,sha256,createPasswor
     ALTER TABLE spotlight_staff ALTER COLUMN status SET DEFAULT 'PENDING';
     ALTER TABLE spotlight_staff DROP CONSTRAINT IF EXISTS spotlight_staff_status_check;
     ALTER TABLE spotlight_staff ADD CONSTRAINT spotlight_staff_status_check CHECK(status IN ('PENDING','ACTIVE','SUSPENDED'));
+    UPDATE spotlight_staff SET status='PENDING' WHERE password_hash IS NULL AND status='ACTIVE';
     CREATE TABLE IF NOT EXISTS spotlight_staff_invitations (
       id UUID PRIMARY KEY, staff_id UUID NOT NULL REFERENCES spotlight_staff(id) ON DELETE CASCADE,
       token_hash TEXT NOT NULL UNIQUE, expires_at TIMESTAMPTZ NOT NULL,
