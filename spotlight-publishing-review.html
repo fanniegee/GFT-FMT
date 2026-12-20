@@ -114,7 +114,7 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
 <main>
 <p><a href="/spotlight-super-admin.html">← Spotlight Super Admin</a></p>
 <h1>Spotlight Publishing Desk</h1>
-<p class="muted">The Spotlight Super Admin publishing workspace for preparing and submitting finished releases to the correct GFT.TV face. Approval is handled separately from this desk.</p>
+<p class="muted">The independent Spotlight Publishing Desk. Manage GFT.TV releases and the GFT Library publishing root for completed books and music audio submitted through Author Workroom. All releases remain private until approved.</p>
 <section class="panel" id="tv-intake" aria-labelledby="intakeTitle">
 <h2 id="intakeTitle">Submit a GFT.TV release</h2>
 <p class="note">This workspace is for Spotlight Publishing Management. Select an already-published creator profile, classify the finished release, confirm documented rights, and submit it privately. This desk does not provide Founder controls or publication-approval controls.</p>
@@ -133,6 +133,16 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
 <div class="span"><button type="submit" id="submitRelease">Submit privately for review</button><p id="intakeStatus" role="status" aria-live="polite"></p></div>
 </form>
 </section>
+
+<section class="panel" id="library-root" aria-labelledby="libraryRootTitle">
+<h2 id="libraryRootTitle">GFT Library · Author Workroom Publishing Root</h2>
+<p class="note">This root receives completed books and music audio submitted from Author Workroom through the existing Spotlight publishing workflow. It uses the same publication records, rights confirmation, review decisions and approved Library catalogue feed. Do not upload a second copy here: review the Author Workroom submission below, then approve it for the GFT Library catalogue.</p>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0">
+<button type="button" id="loadLibraryQueue">Refresh Library submissions</button>
+<span id="libraryQueueStatus" class="muted" role="status" aria-live="polite">Loading Library submissions…</span>
+</div>
+<div id="libraryQueue" class="grid" aria-live="polite"></div>
+</section>
 </main>
 <script>
 (()=> {
@@ -149,5 +159,48 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
  loadOptions().catch(e=>msg(intakeStatus,e.message));
 })();
 </script>
+
+<script>
+(()=> {
+ const root=document.getElementById('library-root');
+ if(!root)return;
+ const queue=document.getElementById('libraryQueue'),status=document.getElementById('libraryQueueStatus'),refresh=document.getElementById('loadLibraryQueue');
+ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const date=value=>value?new Date(value).toLocaleString():'—';
+ async function load(){
+  refresh.disabled=true;status.textContent='Loading Author Workroom submissions for GFT Library…';
+  try{
+   const response=await fetch('/api/spotlight/publishing/review',{credentials:'same-origin',cache:'no-store'});
+   const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Unable to load the publishing review queue.');
+   const items=(data.items||[]).filter(item=>item.destination==='library'&&['submitted','changes_required'].includes(item.status));
+   queue.innerHTML=items.length?items.map(item=>{
+    const profile=item.profile_snapshot||{};
+    const mediaUrl='/api/spotlight/publishing/review/'+encodeURIComponent(item.publication_id)+'/media';
+    const preview=item.project_type==='audio'?'<audio controls preload="none" src="'+mediaUrl+'"></audio>':'<a class="button" href="'+mediaUrl+'" target="_blank" rel="noopener">Preview / open submitted PDF</a>';
+    return '<article class="item" data-library-item="'+escape(item.publication_id)+'"><div class="muted">GFT LIBRARY · '+escape(item.project_type).toUpperCase()+' · '+escape(item.status)+'</div><h3>'+escape(item.title)+'</h3><p class="muted">Author: '+escape(profile.display_name||'Author profile')+' · Category: '+escape(item.publication_class_label)+' · Language: '+escape(item.language||'Not specified')+'</p><p>'+escape(item.description||'No description supplied.')+'</p><p class="muted">Submitted: '+escape(date(item.submitted_at||item.created_at))+' · File: '+escape(item.file_name)+'</p>'+preview+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" data-library-decision="approved">Approve for GFT Library</button><button type="button" data-library-decision="changes_required">Request changes</button><button type="button" data-library-decision="rejected">Reject</button></div></article>';
+   }).join(''):'<article class="item"><h3>No pending Library submissions</h3><p class="muted">Completed books and music audio submitted from Author Workroom will appear here for review.</p></article>';
+   status.textContent=items.length+' Library submission(s) awaiting a decision.';
+  }catch(error){status.textContent=error.message;queue.innerHTML='<article class="item"><p>'+escape(error.message)+'</p></article>'}
+  finally{refresh.disabled=false}
+ }
+ queue.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-library-decision]');if(!button)return;
+  const card=button.closest('[data-library-item]'),id=card?.dataset.libraryItem,decision=button.dataset.libraryDecision;
+  if(!id)return;
+  let note='';
+  if(decision!=='approved'){note=prompt(decision==='rejected'?'Explain why this release is being rejected:':'Explain the changes required before resubmission:')||'';if(note.trim().length<8){status.textContent='Please provide a clear review note of at least 8 characters.';return}}
+  button.disabled=true;
+  try{
+   const response=await fetch('/api/spotlight/publishing/'+encodeURIComponent(id)+'/review',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision,note})});
+   const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'The review decision could not be saved.');
+   status.textContent=decision==='approved'?'Approved. The release is now available to the GFT Library catalogue.':decision==='rejected'?'Submission rejected.':'Changes requested. The author can review the note in the Publishing Hub.';
+   await load();
+  }catch(error){status.textContent=error.message;button.disabled=false}
+ });
+ refresh.addEventListener('click',load);
+ load();
+})();
+</script>
+
 </body>
 </html>
