@@ -202,7 +202,7 @@ export function installSpotlightPublishing(app,{query,withTransaction,getMember,
     const row=(await query('SELECT destination,media_type,file_name,media_bytes,status,release_type FROM spotlight_publications WHERE publication_id=$1',[req.params.id])).rows[0];
     if(!row||row.status!=='approved'||row.release_type!=='free')return res.sendStatus(404);
     if(row.destination==='tv'){const channel=(await query(`SELECT c.access_tier FROM gft_tv_channel_settings c JOIN spotlight_publications p ON p.tv_face=c.channel WHERE p.publication_id=$1`,[req.params.id])).rows[0];if(!channel||channel.access_tier!=='free')return res.sendStatus(404);}
-    const inline=req.query.play==='1';
+    const inline=row.destination==='tv'&&req.query.play==='1';
     const media=Buffer.from(row.media_bytes);
     const safeName=row.file_name.replace(/[\r\n"\\]/g,'_');
     const headers={'Cache-Control':'public, max-age=300','Content-Type':row.media_type,'Content-Disposition':(inline?'inline':'attachment')+'; filename="'+safeName+'"','X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes'};
