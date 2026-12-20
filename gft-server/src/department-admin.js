@@ -37,6 +37,8 @@ export function installDepartmentAdmin(app, services) {
           await client.query("CREATE TABLE IF NOT EXISTS gft_admin_password_resets (admin_id TEXT PRIMARY KEY REFERENCES gft_admin_accounts(admin_id) ON DELETE CASCADE, token_hash TEXT NOT NULL UNIQUE, expires_at TIMESTAMPTZ NOT NULL)");
           await client.query("CREATE TABLE IF NOT EXISTS spotlight_author_office_invites (id TEXT PRIMARY KEY, workroom_scope TEXT NOT NULL DEFAULT 'AUTHOR_WORKROOM_01' CHECK (workroom_scope = 'AUTHOR_WORKROOM_01'), office_key TEXT NOT NULL CHECK (office_key IN ('editorial','language','research','design','publishing_qa')), office_name TEXT NOT NULL, role_title TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '', assigned_work TEXT NOT NULL DEFAULT '', invitation_notes TEXT NOT NULL DEFAULT '', capabilities JSONB NOT NULL DEFAULT '[]'::jsonb, password_hash TEXT, invite_hash TEXT UNIQUE, invite_expires TIMESTAMPTZ, invited_by TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'PENDING', invitation_delivery JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), activated_at TIMESTAMPTZ, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE (office_key,email))");
           await client.query("CREATE INDEX IF NOT EXISTS spotlight_author_office_invites_scope_idx ON spotlight_author_office_invites(workroom_scope, office_key, status, created_at DESC)");
+          await client.query("CREATE TABLE IF NOT EXISTS spotlight_author_office_sessions (token_hash TEXT PRIMARY KEY, appointment_id TEXT NOT NULL REFERENCES spotlight_author_office_invites(id) ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL)");
+          await client.query("CREATE INDEX IF NOT EXISTS spotlight_author_office_sessions_expiry_idx ON spotlight_author_office_sessions(expires_at)");
         }).catch(error => {
           schema = undefined;
           throw error;
@@ -289,6 +291,51 @@ export function installDepartmentAdmin(app, services) {
   });
 
 
+  // Dedicated WORKROOM 01 appointment authentication is separate from Spotlight employee accounts.
+  const officeCookieName = 'gft_spotlight_author_office_session';
+  function officeCookieOptions() {
+    return { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', path: '/' };
+  }
+  async function currentAuthorOffice(req) {
+    const token = getCookie(req, officeCookieName);
+    if (!token) return null;
+    const result = await query(
+      `SELECT a.id,a.office_key,a.office_name,a.role_title,a.name,a.email,a.assigned_work,a.invitation_notes,a.capabilities,a.status
+       FROM spotlight_author_office_sessions s JOIN spotlight_author_office_invites a ON a.id=s.appointment_id
+       WHERE s.token_hash=$1 AND s.expires_at>NOW() AND a.workroom_scope='AUTHOR_WORKROOM_01'
+       AND a.status='ACTIVE' AND a.password_hash IS NOT NULL`,
+      [sha256(token)]
+    );
+    return result.rows[0] || null;
+  }
+
+  route('get', '/office-me', async (req,res,department) => {
+    if (department !== 'spotlight') return res.sendStatus(404);
+    const appointment = await currentAuthorOffice(req);
+    if (!appointment) return res.status(401).json({error:'Sign in with your WORKROOM 01 professional-office appointment.'});
+    const pages = {editorial:'/spotlight-workroom01-editorial-dashboard.html',language:'/spotlight-workroom01-language-dashboard.html',research:'/spotlight-workroom01-research-dashboard.html',design:'/spotlight-workroom01-design-dashboard.html',publishing_qa:'/spotlight-workroom01-publishing-qa-dashboard.html'};
+    return res.json({ok:true,appointment:{id:appointment.id,officeKey:appointment.office_key,office:appointment.office_name,roleTitle:appointment.role_title,name:appointment.name,email:appointment.email,assignedWork:appointment.assigned_work,notes:appointment.invitation_notes,capabilities:appointment.capabilities},path:pages[appointment.office_key]});
+  });
+
+  route('post', '/office-login', async (req,res,department) => {
+    if (department !== 'spotlight') return res.sendStatus(404);
+    const email=String(req.body?.email||'').trim().toLowerCase(), password=String(req.body?.password||'');
+    const result=await query("SELECT id,password_hash FROM spotlight_author_office_invites WHERE workroom_scope='AUTHOR_WORKROOM_01' AND LOWER(email)=$1 AND status='ACTIVE' AND password_hash IS NOT NULL",[email]);
+    const appointment=result.rows[0];
+    if(!appointment?.password_hash || !password || password.length>200 || !await verifyPassword(password,appointment.password_hash))
+      return res.status(401).json({error:'Email or password is incorrect, or this appointment is inactive.'});
+    const token=secret();
+    await query("INSERT INTO spotlight_author_office_sessions(token_hash,appointment_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '8 hours')",[sha256(token),appointment.id]);
+    return res.cookie(officeCookieName,token,{...officeCookieOptions(),maxAge:28800000}).json({ok:true});
+  });
+
+  route('post', '/office-logout', async (req,res,department) => {
+    if (department !== 'spotlight') return res.sendStatus(404);
+    const token=getCookie(req,officeCookieName);
+    if(token) await query('DELETE FROM spotlight_author_office_sessions WHERE token_hash=$1',[sha256(token)]);
+    return res.clearCookie(officeCookieName,officeCookieOptions()).json({ok:true});
+  });
+
   // Dedicated invitation registry: strictly WORKROOM 01, never a department-admin role.
   route('get', '/office-invitations', async (req,res,department) => {
     if (department !== 'spotlight') return res.sendStatus(404);
@@ -357,9 +404,13 @@ export function installDepartmentAdmin(app, services) {
       await client.query("UPDATE spotlight_author_office_invites SET password_hash=$1,invite_hash=NULL,invite_expires=NULL,status='ACTIVE',activated_at=NOW(),updated_at=NOW() WHERE id=$2",[await createPasswordHash(password),appointment.id]);
       await client.query('INSERT INTO gft_department_audit_events(event_id,department,actor_id,actor_email,action,target_id,details) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',
         ['DEA-'+secret(),'spotlight',appointment.id,appointment.email,'AUTHOR_WORKROOM_01_OFFICE_INVITATION_ACCEPTED',appointment.id,JSON.stringify({officeKey:appointment.office_key,officeName:appointment.office_name,roleTitle:appointment.role_title})]);
-      return appointment;
+      const session=secret();
+      await client.query("INSERT INTO spotlight_author_office_sessions(token_hash,appointment_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '8 hours')",[sha256(session),appointment.id]);
+      return {...appointment,session};
     });
-    return accepted?res.json({ok:true,workroom:'WORKROOM 01 – AUTHOR’S WORKROOM',office:accepted.office_name,roleTitle:accepted.role_title}):res.status(400).json({error:'This office invitation has expired, been revoked, or has already been used.'});
+    if(!accepted)return res.status(400).json({error:'This office invitation has expired, been revoked, or has already been used.'});
+    const pages={editorial:'/spotlight-workroom01-editorial-dashboard.html',language:'/spotlight-workroom01-language-dashboard.html',research:'/spotlight-workroom01-research-dashboard.html',design:'/spotlight-workroom01-design-dashboard.html',publishing_qa:'/spotlight-workroom01-publishing-qa-dashboard.html'};
+    return res.cookie(officeCookieName,accepted.session,{...officeCookieOptions(),maxAge:28800000}).json({ok:true,workroom:'WORKROOM 01 – AUTHOR’S WORKROOM',office:accepted.office_name,roleTitle:accepted.role_title,path:pages[accepted.office_key]});
   });
 
   route('post', '/password-reset', async (req,res,department)=>{
