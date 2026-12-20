@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),api='/api/spotlight-control';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function request(url){const r=await fetch(url,{credentials:'same-origin',cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Unable to load Spotlight administration.');return j}
 function card(label,value,detail){return '<article class="panel"><div class="eyebrow">'+esc(label)+'</div><h2 style="font-size:30px;margin:8px 0">'+Number(value||0).toLocaleString()+'</h2><p class="sub">'+esc(detail)+'</p></article>'}
-function linkCard(title,description,url,label='Open workspace'){return '<article class="panel"><h3>'+esc(title)+'</h3><p class="sub">'+esc(description)+'</p><a class="btn primary" href="'+esc(url)+'">'+esc(label)+' →</a></article>'}
+function linkCard(title,description,url,label='Open workspace'){return '<article class="panel workspace-link-card"><h3>'+esc(title)+'</h3><p class="sub">'+esc(description)+'</p><a class="btn primary" href="'+esc(url)+'">'+esc(label)+' →</a></article>'}
 const officeApi='/api/staff-admin/spotlight';
 async function officePost(path,body){const r=await fetch(officeApi+path,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Unable to complete the Author Workroom appointment action.');return j}
 function officeNotice(message,error=false){const el=$('authorOfficeStatus');if(!el)return;el.hidden=false;el.textContent=message;el.dataset.error=error?'true':'false'}
