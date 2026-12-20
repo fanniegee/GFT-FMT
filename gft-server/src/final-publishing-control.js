@@ -94,7 +94,7 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
     const dashboard=key==='music_final'?'/spotlight-music-final-publishing-dashboard.html':'/spotlight-film-final-publishing-dashboard.html';
     const path=dashboard+'#invite='+token;
     let delivery={email:{status:'NOT_CONFIGURED'}};
-    try{if(deliverInvitation)delivery=await deliverInvitation({email,phone,name,role,notes:[OFFICES[key].name,OFFICES[key].workroom,'Final publication requires independent Founder and Spotlight Super Admin authorisation.'].join(' · '),path});}catch{delivery={email:{status:'FAILED'}};}
+    try{if(deliverInvitation)delivery=await deliverInvitation({email,phone,name,role,notes:[OFFICES[key].name,OFFICES[key].workroom,'Final publication may be authorised by either the Founder or Spotlight Super Admin; one approval is sufficient.'].join(' · '),path});}catch{delivery={email:{status:'FAILED'}};}
     await withTransaction(client=>audit(client,{admin_id:admin.admin_id,name:admin.name||'Spotlight Admin',email:admin.email||''},key,'OFFICE_INVITED',null,null,{appointmentId:id,email,delivery}));
     res.status(201).json({ok:true,appointmentId:id,path,delivery,invitationToken:token});
   });
