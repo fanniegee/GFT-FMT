@@ -72,8 +72,8 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
     [randomUUID(),requestId||null,publicationId||null,office,actor.appointment_id||actor.admin_id||'admin',actor.name||'',actor.email||'',action,JSON.stringify(details)]);
 
   app.get('/api/spotlight/final-publishing/offices',adminAuth,async(_req,res)=>{
-    await ensure();const r=await query(`SELECT appointment_id,office_key,name,email,role_title,phone,status,created_at,activated_at FROM spotlight_final_publishing_appointments ORDER BY office_key,name`);
-    res.json({ok:true,offices:Object.entries(OFFICES).map(([office_key,v])=>({office_key,...v,appointments:r.rows.filter(x=>x.office_key===office_key)}))});
+    await ensure();const [r,authors]=await Promise.all([query(`SELECT appointment_id,office_key,name,email,role_title,phone,status,created_at,activated_at FROM spotlight_final_publishing_appointments ORDER BY office_key,name`),query(`SELECT id AS appointment_id,name,email,role_title,phone,status,created_at,activated_at FROM spotlight_author_office_invites WHERE workroom_scope='AUTHOR_WORKROOM_01' AND office_key='publishing_qa' ORDER BY name`)]);
+    res.json({ok:true,offices:Object.entries(OFFICES).map(([office_key,v])=>({office_key,...v,appointments:office_key==='author_final'?authors.rows:r.rows.filter(x=>x.office_key===office_key)}))});
   });
   app.post('/api/spotlight/final-publishing/offices/:officeKey/invite',adminAuth,async(req,res)=>{
     await ensure();const key=req.params.officeKey;if(!['music_final','film_final'].includes(key))return res.status(400).json({ok:false,error:'Author Final Publishing Office appointments remain in the existing WORKROOM 01 system.'});
