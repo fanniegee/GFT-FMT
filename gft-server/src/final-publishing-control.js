@@ -91,7 +91,8 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
     try{await query(`INSERT INTO spotlight_final_publishing_appointments(appointment_id,office_key,name,email,role_title,phone,invite_hash,invite_expires,invited_by)
       VALUES($1,$2,$3,$4,$5,$6,$7,NOW()+INTERVAL '7 days',$8)`,[id,key,name,email,role,phone,sha256(token),admin.admin_id||admin.email||'Spotlight Admin']);}
     catch(e){if(e.code==='23505')return res.status(409).json({ok:false,error:'This email already has an appointment in that office.'});throw e;}
-    const path='/spotlight-final-publishing-office.html?office='+key+'#invite='+token;
+    const dashboard=key==='music_final'?'/spotlight-music-final-publishing-dashboard.html':'/spotlight-film-final-publishing-dashboard.html';
+    const path=dashboard+'#invite='+token;
     let delivery={email:{status:'NOT_CONFIGURED'}};
     try{if(deliverInvitation)delivery=await deliverInvitation({email,phone,name,role,notes:[OFFICES[key].name,OFFICES[key].workroom,'Final publication requires Founder/Super Admin authorisation.'].join(' · '),path});}catch{delivery={email:{status:'FAILED'}};}
     await withTransaction(client=>audit(client,{admin_id:admin.admin_id,name:admin.name||'Spotlight Admin',email:admin.email||''},key,'OFFICE_INVITED',null,null,{appointmentId:id,email,delivery}));
@@ -103,7 +104,8 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
     const accepted=await withTransaction(async c=>{const r=await c.query(`SELECT appointment_id,office_key,name FROM spotlight_final_publishing_appointments WHERE invite_hash=$1 AND invite_expires>NOW() AND password_hash IS NULL AND status='PENDING' FOR UPDATE`,[sha256(token)]);if(!r.rows[0])return null;const a=r.rows[0];await c.query(`UPDATE spotlight_final_publishing_appointments SET password_hash=$1,invite_hash=NULL,invite_expires=NULL,status='ACTIVE',activated_at=NOW() WHERE appointment_id=$2`,[await createPasswordHash(password),a.appointment_id]);const session=secret();await c.query(`INSERT INTO spotlight_final_publishing_sessions VALUES($1,$2,NOW()+INTERVAL '8 hours')`,[sha256(session),a.appointment_id]);return {...a,session};});
     if(!accepted)return res.status(400).json({ok:false,error:'Invitation expired, revoked or already used.'});
     res.cookie('gft_spotlight_final_publishing_session',accepted.session,{httpOnly:true,sameSite:'strict',secure:process.env.NODE_ENV==='production',path:'/',maxAge:28800000});
-    res.json({ok:true,office:OFFICES[accepted.office_key].name,path:'/spotlight-final-publishing-office.html?office='+accepted.office_key});
+    const dashboard=accepted.office_key==='music_final'?'/spotlight-music-final-publishing-dashboard.html':'/spotlight-film-final-publishing-dashboard.html';
+    res.json({ok:true,office:OFFICES[accepted.office_key].name,path:dashboard});
   });
   app.post('/api/spotlight/final-publishing/office/login',async(req,res)=>{
     await ensure();const email=clean(req.body?.email,254).toLowerCase(),password=String(req.body?.password||'');
@@ -111,7 +113,8 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
     const a=r.rows.find(x=>x.password_hash&&password.length<=200);if(!a||!await verifyPassword(password,a.password_hash))return res.status(401).json({ok:false,error:'Email or password is incorrect.'});
     const session=secret();await query(`INSERT INTO spotlight_final_publishing_sessions VALUES($1,$2,NOW()+INTERVAL '8 hours')`,[sha256(session),a.appointment_id]);
     res.cookie('gft_spotlight_final_publishing_session',session,{httpOnly:true,sameSite:'strict',secure:process.env.NODE_ENV==='production',path:'/',maxAge:28800000});
-    res.json({ok:true,path:'/spotlight-final-publishing-office.html?office='+a.office_key});
+    const dashboard=a.office_key==='music_final'?'/spotlight-music-final-publishing-dashboard.html':'/spotlight-film-final-publishing-dashboard.html';
+    res.json({ok:true,path:dashboard});
   });
   app.post('/api/spotlight/final-publishing/office/logout',async(req,res)=>{const t=getCookie(req,'gft_spotlight_final_publishing_session');if(t)await query('DELETE FROM spotlight_final_publishing_sessions WHERE token_hash=$1',[sha256(t)]);res.clearCookie('gft_spotlight_final_publishing_session',{httpOnly:true,sameSite:'strict',secure:process.env.NODE_ENV==='production',path:'/'}).json({ok:true});});
   app.get('/api/spotlight/final-publishing/office/me',officeAuth,(req,res)=>res.json({ok:true,office:req.finalOffice,definition:OFFICES[req.finalOffice.office_key]}));
