@@ -107,7 +107,7 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
   });
   app.post('/api/spotlight/final-publishing/office/login',async(req,res)=>{
     await ensure();const email=clean(req.body?.email,254).toLowerCase(),password=String(req.body?.password||'');
-    const r=await query(`SELECT appointment_id,office_key,password_hash FROM spotlight_final_publishing_appointments WHERE email=$1 AND status='ACTIVE'`,[email]);
+    const r=await query(`SELECT appointment_id,office_key,password_hash FROM spotlight_final_publishing_appointments WHERE email=$1 AND office_key=$2 AND status='ACTIVE'`,[email,clean(req.body?.officeKey,30)]);
     const a=r.rows.find(x=>x.password_hash&&password.length<=200);if(!a||!await verifyPassword(password,a.password_hash))return res.status(401).json({ok:false,error:'Email or password is incorrect.'});
     const session=secret();await query(`INSERT INTO spotlight_final_publishing_sessions VALUES($1,$2,NOW()+INTERVAL '8 hours')`,[sha256(session),a.appointment_id]);
     res.cookie('gft_spotlight_final_publishing_session',session,{httpOnly:true,sameSite:'strict',secure:process.env.NODE_ENV==='production',path:'/',maxAge:28800000});
