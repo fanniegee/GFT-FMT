@@ -166,8 +166,8 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
         status=otherDecision==='AUTHORISE'?'AUTHORISED':decision==='HOLD'?'ON_HOLD':(otherDecision==='REJECT'?'REJECTED':otherDecision==='RETURN'?'RETURNED':'PENDING');
         const sql=`UPDATE spotlight_final_publishing_authorisations SET ${column}_decision=$1,${column}_decided_at=NOW(),${column}_decision_note=$2,status=$3,decision_by_id=$4,decision_by_name=$5,decision_by_email=$6,decision_note=$2,decided_at=NOW() WHERE request_id=$7`;
         await c.query(sql,[decision,note,status,actor.admin_id||'admin',actor.name||role,actor.email||'',req.params.id]);
-        if(decision==='RETURN')await c.query(`UPDATE spotlight_publications SET status='changes_required',reviewer_note=$1 WHERE publication_id=$2`,[note,r.publication_id]);
-        if(decision==='REJECT')await c.query(`UPDATE spotlight_publications SET status='rejected',reviewer_note=$1,reviewed_at=NOW() WHERE publication_id=$2`,[note,r.publication_id]);
+        if(status!=='AUTHORISED'&&decision==='RETURN')await c.query(`UPDATE spotlight_publications SET status='changes_required',reviewer_note=$1 WHERE publication_id=$2`,[note,r.publication_id]);
+        if(status!=='AUTHORISED'&&decision==='REJECT')await c.query(`UPDATE spotlight_publications SET status='rejected',reviewer_note=$1,reviewed_at=NOW() WHERE publication_id=$2`,[note,r.publication_id]);
       }
       await audit(c,{...actor,name:actor.name||role},r.office_key,column+'_DECISION_'+decision,req.params.id,r.publication_id,{note,status});
       return {ok:true,status,founderDecision:column==='founder'?decision:r.founder_decision,superAdminDecision:column==='super_admin'?decision:r.super_admin_decision,message:status==='AUTHORISED'?'A final authority has authorised this publication. That approval overrides any contrary decision. The originating office may now publish.':'Your decision is recorded. The other authority may independently override it by authorising the package.'};
