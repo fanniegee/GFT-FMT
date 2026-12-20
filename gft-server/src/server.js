@@ -33,6 +33,7 @@ import { installSpotlightStudioBridge } from './spotlight-studio-bridge.js';
 import { installSpotlightArtistProjects } from './spotlight-artist-projects.js';
 import { installSpotlightWorkrooms } from './spotlight-workrooms.js';
 import { installSpotlightPublishing } from './spotlight-publishing.js';
+import { installFinalPublishingControl } from './final-publishing-control.js';
 import { installGftTvViewers } from './gft-tv-viewers.js';
 import { installSpotlightMarketplace } from './spotlight-marketplace.js';
 import { installSpotlightMarketing } from './spotlight-marketing.js';
@@ -258,6 +259,7 @@ const publicFiles = [
   '/spotlight-book-workflow-manual.html',
   // Spotlight's GFT-issued Super Admin entry continues here; subsequent staff pages run on Spotlight-only records.
   '/spotlight-super-admin.html',
+  '/spotlight-central-publishing-authorisation.html','/spotlight-final-publishing-office.html',
   '/spotlight-super-admin.js',
   '/spotlight-people.html',
   '/spotlight-communications.html',
@@ -8106,6 +8108,12 @@ const ensureSpotlightPublishingSchema = installSpotlightPublishing(app, {
   upload: spotlightPublicationUpload,
   getCookie,
   sha256
+});
+
+const ensureFinalPublishingControl = installFinalPublishingControl(app, {
+  query, withTransaction, ensurePublishing: ensureSpotlightPublishingSchema,
+  requireReviewer: requireSpotlightPublishingReviewer, getCookie, sha256,
+  createPasswordHash, verifyPassword, deliverInvitation: createInvitationDelivery({resend})
 });
 
 const ensureSpotlightMarketplaceSchema = installSpotlightMarketplace(app, {
