@@ -11,7 +11,7 @@ export function installDepartmentAdmin(app, services) {
     language:{name:'Language & Proofreading Office',roles:['Language Director','Copy Editor','Proofreader','Language Specialist','Style Editor'],capabilities:['manuscript.read','language.edit','proofreading.review','style.check','language.recommend_changes']},
     research:{name:'Research & Verification Office',roles:['Research Director','Research Analyst','Fact-Checker','Reference Specialist','Rights & Permissions Officer'],capabilities:['research.read','research.verify','fact_check','references.review','rights.flag']},
     design:{name:'Design & Production Office',roles:['Creative Director','Book Cover Designer','Book Interior Designer','Typesetter','Production Specialist'],capabilities:['production.brief.read','cover.design','interior.layout','typesetting.prepare','production.recommend_changes']},
-    publishing_qa:{name:'Publishing & Quality Assurance Office',roles:['Publishing Director','Publishing Manager','QA Officer','Compliance Officer','Distribution Coordinator','Publishing Records Administrator'],capabilities:['publishing.checklist','quality.review','compliance.flag','publishing.records.read','distribution.prepare']}
+    publishing_qa:{name:'Publishing & Quality Assurance Office',roles:['Publishing Director','Publishing Manager','QA Officer','Compliance Officer','Distribution Coordinator','Publishing Records Administrator'],capabilities:['publishing.checklist','quality.review','compliance.flag','publishing.records.read','distribution.prepare','library.publish.final']}
   };
   const base = '/api/staff-admin/:department';
   const cookieName = department => 'gft_department_session_' + department;
