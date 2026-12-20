@@ -34,6 +34,7 @@ import { installSpotlightArtistProjects } from './spotlight-artist-projects.js';
 import { installSpotlightWorkrooms } from './spotlight-workrooms.js';
 import { installSpotlightPublishing } from './spotlight-publishing.js';
 import { installSpotlightFinalPublishing } from './spotlight-final-publishing.js';
+import { installSpotlightFinalPublishing } from './spotlight-final-publishing.js';
 import { installGftTvViewers } from './gft-tv-viewers.js';
 import { installSpotlightMarketplace } from './spotlight-marketplace.js';
 import { installSpotlightMarketing } from './spotlight-marketing.js';
@@ -251,6 +252,7 @@ const publicFiles = [
   '/staff-admin.html',
   '/spotlight-book-workflow-manual.html',
   // Spotlight's GFT-issued Super Admin entry continues here; subsequent staff pages run on Spotlight-only records.
+  '/spotlight-final-publishing-login.html',
   '/spotlight-super-admin.html',
   '/spotlight-super-admin.js',
   '/spotlight-people.html',
@@ -313,6 +315,10 @@ app.get('/spotlight-publishing-hub.html', async (req, res) => {
     console.error('Spotlight publishing hub access:', error.code || error.name);
     return res.status(503).type('text').send('Publishing Hub is temporarily unavailable.');
   }
+});
+
+app.get('/spotlight-final-publishing.html', (req,res,next) => spotlightFinalPublishing.requireAnyOffice(req,res,next), (_req,res) => {
+  return res.sendFile('spotlight-final-publishing.html',{root:publicRoot,dotfiles:'deny'});
 });
 
 app.get('/spotlight-publishing-review.html', requireSpotlightPublishingReviewer, (_req, res) => {
@@ -8207,6 +8213,12 @@ installPayoutAccounting(app, {withTransaction,requireAdmin,ensureTransfers:benef
 const generalEmployees=installGeneralEmployees(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCompanyStaff:companyOffices.getStaff,getClinicStaff:getAuthenticatedClinicStaff,getCookie,createPasswordHash,verifyPassword,deliverInvitation:createInvitationDelivery({resend})});
 
 installOfficeWorkbench(app,{startNotificationWorker:true,isEmailConfigured:()=>Boolean(process.env.RESEND_API_KEY&&process.env.RESEND_FROM_EMAIL),sendEmail:async({to,subject,text})=>{const result=await resend.emails.send({from:process.env.RESEND_FROM_EMAIL,to:[to],subject,text});if(result.error||!result.data?.id)throw Error('Email acceptance unconfirmed');return {id:result.data.id};},query,withTransaction,getAdmin:getAuthenticatedAdmin,getCompanyStaff:companyOffices.getStaff,getClinicStaff:getAuthenticatedClinicStaff,getEmployee:generalEmployees.getEmployee,getCookie,ensureCompanyOffices:companyOffices.ensureSchema,ensureEmployment:companyEmployment.ensureSchema,ensureEmployees:generalEmployees.ensureSchema});
+
+const spotlightFinalPublishing = installSpotlightFinalPublishing(app, {
+  query, withTransaction, getCookie, sha256, createPasswordHash, verifyPassword,
+  deliverInvitation: createInvitationDelivery({resend}),
+  requireReviewer: requireSpotlightPublishingReviewer
+});
 
 const spotlightFinalPublishing = installSpotlightFinalPublishing(app, {
   query, withTransaction, getCookie, sha256, createPasswordHash, verifyPassword,
