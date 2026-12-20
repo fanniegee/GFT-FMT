@@ -106,7 +106,7 @@ export function installSpotlightFinalPublishing(app,{query,withTransaction,getCo
     const type=actor.office_key==='BOOK_FINAL_PUBLISHING'?'book':'audio';
     const {rows}=await query(`SELECT publication_id,project_type,destination,publication_class,publication_class_label,title,description,language,credits,profile_snapshot,file_name,media_type,status,created_at,submitted_at,reviewer_note
       FROM spotlight_publications WHERE destination='library' AND project_type=$1 AND status IN ('submitted','changes_required') ORDER BY submitted_at NULLS LAST,created_at`,[type]);
-    res.json({ok:true,office:actor.office_name,projectType:type,items:rows});
+    res.json({ok:true,office:actor.office_name,appointment:{name:actor.name,role:actor.role_title,email:actor.email},projectType:type,items:rows});
   });
   app.get('/api/spotlight/final-publishing/media/:id',async(req,res)=>{
     res.set('Cache-Control','private, no-store');await ensure();const actor=await current(req);
