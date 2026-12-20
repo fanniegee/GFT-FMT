@@ -9,8 +9,9 @@ async function load(){const status=$('status');try{
  const [team,audit,opsResult]=await Promise.allSettled([request(api+'/team'),request(api+'/audit'),request('/api/staff-admin/spotlight/dashboard')]);
  if(team.status!=='fulfilled')throw team.reason;
  const members=team.value.members||[],events=audit.status==='fulfilled'?(audit.value.events||[]):[];
- const active=members.filter(x=>x.status==='ACTIVE').length,pending=members.filter(x=>x.status==='PENDING').length,suspended=members.filter(x=>x.status==='SUSPENDED').length;
- $('stats').innerHTML=card('SPOTLIGHT STAFF',members.length,'Independent Spotlight staff accounts')+card('ACTIVE TEAM',active,'Staff accounts currently enabled')+card('PENDING INVITATIONS',pending,'Awaiting invitation acceptance')+card('SUSPENDED',suspended,'Access disabled by Spotlight Super Admin');
+ const active=members.filter(x=>x.status==='ACTIVE').length+1,pending=members.filter(x=>x.status==='PENDING').length,suspended=members.filter(x=>x.status==='SUSPENDED').length;
+ // The GFT-appointed Spotlight Super Admin is the first member of the Spotlight team.
+ $('stats').innerHTML=card('SPOTLIGHT STAFF',members.length+1,'Including the Spotlight Super Admin')+card('ACTIVE TEAM',active,'Including the active Spotlight Super Admin')+card('PENDING INVITATIONS',pending,'Awaiting invitation acceptance')+card('SUSPENDED',suspended,'Access disabled by Spotlight Super Admin');
  const metrics=[['publishedCreatorProfiles','Published creator profiles'],['publicationsAwaitingReview','Publications awaiting review'],['approvedPublications','Approved publications'],['activeCollaborations','Active collaborations'],['activeMarketplaceListings','Active Marketplace listings'],['marketingCampaigns','Marketing campaigns'],['approvedDistributions','Approved channel placements'],['recordedChannelEvents','Recorded channel events']];
  const ops=opsResult.status==='fulfilled'?opsResult.value:null;
  $('operations').innerHTML=ops?metrics.map(([k,label])=>card(label,ops.metrics?.[k]||0,'Current recorded operational total')).join(''):'<article class="panel"><h3>Operational metrics temporarily unavailable</h3><p class="sub">'+esc(opsResult.reason?.message||'The creator services could not be reached. Staff governance remains available.')+'</p></article>';
