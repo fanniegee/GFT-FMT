@@ -388,6 +388,7 @@ export function installDepartmentAdmin(app, services) {
       [req.body.active?'ACTIVE':'SUSPENDED',req.params.id]);
     if(!result.rows.length)return res.status(404).json({error:'Activated WORKROOM 01 office appointment not found.'});
     const target=result.rows[0];
+    if(!req.body.active) await query('DELETE FROM spotlight_author_office_sessions WHERE appointment_id=$1',[target.id]);
     await query('INSERT INTO gft_department_audit_events(event_id,department,actor_id,actor_email,action,target_id,details) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)',
       ['DEA-'+secret(),'spotlight',actor.actorId,actor.actorEmail,req.body.active?'AUTHOR_WORKROOM_01_OFFICE_REACTIVATED':'AUTHOR_WORKROOM_01_OFFICE_SUSPENDED',target.id,JSON.stringify({email:target.email,officeKey:target.office_key,roleTitle:target.role_title})]);
     return res.json({ok:true,appointment:target});
