@@ -174,6 +174,26 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
     });
     if(result.error)return res.status(result.status).json({ok:false,error:result.error});res.json(result);
   });
+  app.post('/api/spotlight/final-publishing/authorisations/:id/publish',adminAuth,async(req,res)=>{
+    const actor=req.admin||{};
+    if(String(actor.role||'').toUpperCase()!=='SPOTLIGHT_SUPER_ADMIN')return res.status(403).json({ok:false,error:'Spotlight Super Admin publishing authority is required for this action.'});
+    await ensure();
+    const result=await withTransaction(async client=>{
+      const q=await client.query('SELECT * FROM spotlight_final_publishing_authorisations WHERE request_id=$1 FOR UPDATE',[req.params.id]);
+      const r=q.rows[0];if(!r||r.status!=='AUTHORISED')return {error:'An approval from either authority is required before publishing.',status:403};
+      const p=(await client.query('SELECT * FROM spotlight_publications WHERE publication_id=$1 FOR UPDATE',[r.publication_id])).rows[0];
+      if(!p||fingerprint(p)!==r.package_fingerprint)return {error:'The publication package changed after authorisation. Request authorisation again.',status:409};
+      const office=OFFICES[r.office_key];
+      if(!office||p.destination!==office.destination||!office.types.includes(p.project_type)||(r.office_key==='music_final'&&p.tv_face!=='world_music'))return {error:'This publication is outside its originating office scope.',status:403};
+      const update=await client.query(`UPDATE spotlight_publications SET status='approved',reviewer_note='Published by Spotlight Super Admin following final authorisation.',reviewed_at=NOW(),published_at=NOW(),final_authorisation_id=$2,published_by_office_key=$3,published_by_office_appointment_id=$4 WHERE publication_id=$1 AND status IN ('submitted','changes_required')`,[p.publication_id,r.request_id,r.office_key,'super_admin:'+String(actor.admin_id||actor.email||'')]);
+      if(!update.rowCount)return {error:'Publication is no longer awaiting release.',status:409};
+      await client.query(`UPDATE spotlight_final_publishing_authorisations SET status='PUBLISHED',published_at=NOW() WHERE request_id=$1 AND status='AUTHORISED'`,[r.request_id]);
+      await audit(client,actor,r.office_key,'PUBLISHED_BY_SPOTLIGHT_SUPER_ADMIN',r.request_id,p.publication_id,{destination:p.destination,tvFace:p.tv_face});
+      return {ok:true,publicationId:p.publication_id,message:'Published by Spotlight Super Admin to the originating workroom’s authorised destination.'};
+    });
+    if(result.error)return res.status(result.status).json({ok:false,error:result.error});
+    res.json(result);
+  });
   app.post('/api/spotlight/final-publishing/office/publish/:requestId',officeAuth,async(req,res)=>{
     const a=req.finalOffice,result=await withTransaction(async c=>{
       const q=await c.query('SELECT * FROM spotlight_final_publishing_authorisations WHERE request_id=$1 AND office_key=$2 FOR UPDATE',[req.params.requestId,a.office_key]);const r=q.rows[0];if(!r||r.status!=='AUTHORISED')return {error:'Approval from either the Founder or Spotlight Super Admin is required before publishing.',status:403};
