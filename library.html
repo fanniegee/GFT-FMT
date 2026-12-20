@@ -519,13 +519,8 @@ function openModal(book){
     const a=document.createElement("p");a.textContent="Author: "+book.author;
     const c=document.createElement("p");c.textContent="Category: "+book.category;
     const d=document.createElement("p");d.textContent=book.description;
-    modalContent.append(h,a,c,d);
-    if(book.category==="music"&&book.mediaUrl){
-        const player=document.createElement("audio");player.controls=true;player.preload="none";player.src=book.mediaUrl+"?play=1";player.style.cssText="width:100%;margin:16px 0";modalContent.append(player);
-    }else if(book.mediaUrl){
-        const preview=document.createElement("iframe");preview.src=book.mediaUrl+"?play=1";preview.title="Published book PDF";preview.style.cssText="width:100%;height:min(65vh,620px);border:1px solid #d7e0ea;border-radius:10px;margin:12px 0";modalContent.append(preview);
-    }
-    if(book.mediaUrl){const download=document.createElement("a");download.href=book.mediaUrl;download.textContent=book.category==="music"?"Download audio":"Download book PDF";download.target="_blank";download.rel="noopener";download.style.cssText="display:inline-block;margin-top:10px;font-weight:800";modalContent.append(download)}
+    const n=document.createElement("p");n.style.cssText="padding:15px;background:#f0e4cb;border-radius:10px";n.textContent="Catalogue preview. Full text is currently unavailable.";
+    modalContent.append(h,a,c,d,n);
     modal.classList.add("open");
 }
 function closeModal(){modal.classList.remove("open")}
