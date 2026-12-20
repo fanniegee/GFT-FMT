@@ -1,6 +1,7 @@
 (() => {
   const names = new Map([['tv', 'GFT-TV'], ['spotlight', 'Spotlight Studio'], ['library', 'GFT-Library']]);
   const department = new URLSearchParams(location.search).get('department') || 'tv';
+  const accessView = new URLSearchParams(location.search).get('access') === '1';
   const returnTarget = (() => {
     const raw = new URLSearchParams(location.search).get('returnTo') || '';
     try {
@@ -64,7 +65,7 @@
 
   async function refresh() {
     const { staff, canInviteSuperAdmin, canInviteAdmin, canReviewPublishing, founder } = await request('/me');
-    if (staff?.role === 'SUPER_ADMIN' && !invitation && !officeInvitation) {
+    if (staff?.role === 'SUPER_ADMIN' && !invitation && !officeInvitation && !accessView) {
       const dashboards = { spotlight: '/spotlight-super-admin.html', library: '/library-super-admin.html', tv: '/tv-super-admin.html' };
       if (returnTarget || dashboards[department]) { location.replace(returnTarget || dashboards[department]); return; }
     }
