@@ -25,6 +25,8 @@ export function installSpotlightFinalPublishing(app,{query,withTransaction,getCo
     )`);
     await client.query('CREATE INDEX IF NOT EXISTS spotlight_final_publishing_sessions_expiry_idx ON spotlight_final_publishing_sessions(expires_at)');
     await client.query('CREATE INDEX IF NOT EXISTS spotlight_final_publishing_appointments_idx ON spotlight_final_publishing_appointments(office_key,status,created_at DESC)');
+    await client.query(`CREATE TABLE IF NOT EXISTS spotlight_final_publishing_audit(event_id UUID PRIMARY KEY,appointment_id UUID NOT NULL REFERENCES spotlight_final_publishing_appointments(appointment_id),office_key TEXT NOT NULL,action TEXT NOT NULL,publication_id UUID NOT NULL,details JSONB NOT NULL DEFAULT '{}'::jsonb,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+    await client.query('CREATE INDEX IF NOT EXISTS spotlight_final_publishing_audit_created_idx ON spotlight_final_publishing_audit(created_at DESC)');
   }).catch(error=>{schema=undefined;throw error;});
   const token=()=>randomBytes(32).toString('base64url');
   const cookieName='spotlight_final_publishing_session';
@@ -97,6 +99,59 @@ export function installSpotlightFinalPublishing(app,{query,withTransaction,getCo
     res.set('Cache-Control','private, no-store');await ensure();const actor=await current(req);
     if(!actor)return res.status(401).json({ok:false,error:'Final Publishing Office sign-in required.'});
     res.json({ok:true,appointment:{officeKey:actor.office_key,office:actor.office_name,role:actor.role_title,name:actor.name,email:actor.email,assignedWork:actor.assigned_work}});
+  });
+  app.get('/api/spotlight/final-publishing/queue',async(req,res)=>{
+    res.set('Cache-Control','private, no-store');await ensure();const actor=await current(req);
+    if(!actor)return res.status(401).json({ok:false,error:'Final Publishing Office sign-in required.'});
+    const type=actor.office_key==='BOOK_FINAL_PUBLISHING'?'book':'audio';
+    const {rows}=await query(`SELECT publication_id,project_type,destination,publication_class,publication_class_label,title,description,language,credits,profile_snapshot,file_name,media_type,status,created_at,submitted_at,reviewer_note
+      FROM spotlight_publications WHERE destination='library' AND project_type=$1 AND status IN ('submitted','changes_required') ORDER BY submitted_at NULLS LAST,created_at`,[type]);
+    res.json({ok:true,office:actor.office_name,projectType:type,items:rows});
+  });
+  app.get('/api/spotlight/final-publishing/media/:id',async(req,res)=>{
+    res.set('Cache-Control','private, no-store');await ensure();const actor=await current(req);
+    if(!actor)return res.status(401).json({ok:false,error:'Final Publishing Office sign-in required.'});
+    const type=actor.office_key==='BOOK_FINAL_PUBLISHING'?'book':'audio';
+    const {rows:[item]}=await query(`SELECT file_name,media_type,media_bytes FROM spotlight_publications WHERE publication_id=$1 AND destination='library' AND project_type=$2 AND status IN ('submitted','changes_required')`,[req.params.id,type]);
+    if(!item)return res.sendStatus(404);
+    const safeName=String(item.file_name||'publication').replace(/[\\r\\n"\\\\]/g,'_');
+    res.set({'Content-Type':item.media_type,'Content-Disposition':'inline; filename="'+safeName+'"','X-Content-Type-Options':'nosniff'});
+    res.send(item.media_bytes);
+  });
+  app.post('/api/spotlight/final-publishing/:id/publish',async(req,res)=>{
+    res.set('Cache-Control','private, no-store');await ensure();const actor=await current(req);
+    if(!actor)return res.status(401).json({ok:false,error:'Final Publishing Office sign-in required.'});
+    const type=actor.office_key==='BOOK_FINAL_PUBLISHING'?'book':'audio';
+    const result=await withTransaction(async client=>{
+      const {rows:[item]}=await client.query(`SELECT publication_id,title,rights_confirmed,status FROM spotlight_publications
+        WHERE publication_id=$1 AND destination='library' AND project_type=$2 FOR UPDATE`,[req.params.id,type]);
+      if(!item)return {error:'This release does not belong to your Final Publishing Office.',status:404};
+      if(!item.rights_confirmed)return {error:'Documented publishing rights must be confirmed before final publication.',status:409};
+      if(!['submitted','changes_required'].includes(item.status))return {error:'This release is no longer awaiting final publication.',status:409};
+      await client.query(`UPDATE spotlight_publications SET status='approved',reviewer_id=$2,reviewer_note='',reviewed_at=NOW(),published_at=NOW() WHERE publication_id=$1`,[item.publication_id,actor.appointment_id]);
+      await client.query(`INSERT INTO spotlight_final_publishing_audit(event_id,appointment_id,office_key,action,publication_id,details)
+        VALUES($1,$2,$3,'FINAL_PUBLISHED',$4,$5::jsonb)`,[randomUUID(),actor.appointment_id,actor.office_key,item.publication_id,JSON.stringify({title:item.title,destination:'library',projectType:type})]);
+      return {ok:true,item:{publication_id:item.publication_id,title:item.title,status:'approved',destination:'library',project_type:type,published_at:new Date().toISOString()}};
+    });
+    if(result.error)return res.status(result.status).json({ok:false,error:result.error});
+    res.json(result);
+  });
+  app.post('/api/spotlight/final-publishing/:id/return',async(req,res)=>{
+    res.set('Cache-Control','private, no-store');await ensure();const actor=await current(req);
+    if(!actor)return res.status(401).json({ok:false,error:'Final Publishing Office sign-in required.'});
+    const type=actor.office_key==='BOOK_FINAL_PUBLISHING'?'book':'audio',note=clean(req.body?.note,2000);
+    if(note.length<8)return res.status(400).json({ok:false,error:'Provide a clear note explaining what must be corrected.'});
+    const result=await withTransaction(async client=>{
+      const {rows:[item]}=await client.query(`SELECT publication_id,title,status FROM spotlight_publications WHERE publication_id=$1 AND destination='library' AND project_type=$2 FOR UPDATE`,[req.params.id,type]);
+      if(!item)return {error:'This release does not belong to your Final Publishing Office.',status:404};
+      if(!['submitted','changes_required'].includes(item.status))return {error:'This release is no longer awaiting final publication.',status:409};
+      await client.query(`UPDATE spotlight_publications SET status='changes_required',reviewer_id=$2,reviewer_note=$3,reviewed_at=NOW() WHERE publication_id=$1`,[item.publication_id,actor.appointment_id,note]);
+      await client.query(`INSERT INTO spotlight_final_publishing_audit(event_id,appointment_id,office_key,action,publication_id,details)
+        VALUES($1,$2,$3,'CHANGES_REQUESTED',$4,$5::jsonb)`,[randomUUID(),actor.appointment_id,actor.office_key,item.publication_id,JSON.stringify({title:item.title,note})]);
+      return {ok:true};
+    });
+    if(result.error)return res.status(result.status).json({ok:false,error:result.error});
+    res.json(result);
   });
   return {ensure,requireOffice,offices};
 }
