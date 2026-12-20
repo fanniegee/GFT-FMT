@@ -122,6 +122,28 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
 <main>
 <p><a href="/spotlight-super-admin.html">← Spotlight Super Admin</a></p>
 <h1>Spotlight Publishing Desk</h1>
+<section class="panel" id="final-office-management" aria-labelledby="finalOfficeTitle">
+<h2 id="finalOfficeTitle">Final Publishing Offices · Appointments</h2>
+<p class="note">Appoint and manage the officials authorised to perform final publication. Book officials can publish books only; Music officials can publish music audio only. These appointments are separate from creator workroom appointments and general Spotlight staff roles.</p>
+<div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px">
+<form id="finalOfficeInvite" class="item">
+<h3>Issue an office appointment</h3>
+<label>Final Publishing Office<select name="office" id="finalOfficeType" required><option value="book">Book Final Publishing Office</option><option value="music">Music Final Publishing Office</option></select></label>
+<label>Appointment role<select name="role" id="finalOfficeRole" required></select></label>
+<label>Full name<input name="name" maxlength="160" required></label>
+<label>Email address<input name="email" type="email" maxlength="254" required></label>
+<label>Assigned responsibility<textarea name="assignedWork" maxlength="1200" rows="3"></textarea></label>
+<button type="submit" id="finalOfficeInviteButton">Send private appointment</button>
+<p id="finalOfficeInviteStatus" class="muted" role="status"></p>
+</form>
+<div class="item">
+<h3>Appointment governance</h3>
+<p class="muted">Invitations expire after 48 hours and can be used once. Active appointments have an eight-hour session. Suspending an official immediately revokes active sessions. Final publication is recorded against the appointed official.</p>
+<a href="/spotlight-final-publishing-login.html" target="_blank" rel="noopener">Open Final Publishing Office sign-in</a>
+</div>
+</div>
+<h3>Appointed officials</h3><div id="finalOfficeAppointments" class="grid" aria-live="polite"><p class="muted">Loading office appointments…</p></div>
+</section>
 <section class="panel" id="library-root" aria-labelledby="libraryRootTitle">
 <h2 id="libraryRootTitle">GFT Library · Publishing Root</h2>
 <p class="note">This is the official GFT Library publishing queue managed by authorised Spotlight publishing officials. Creators submit completed books through Authors’ Workroom and finished music audio through Music Production Workroom using their authorised Spotlight submission channels. Those workroom submissions enter Spotlight for official review; they are not published directly by the workrooms. Authorised officials verify the submission, rights, credits and classification here. Only after an official approval does a release enter the GFT Library catalogue.</p>
@@ -208,6 +230,22 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
  });
  refresh.addEventListener('click',load);
  load();
+})();
+</script>
+
+<script>
+(()=> {
+ const form=document.getElementById('finalOfficeInvite');if(!form)return;
+ const office=document.getElementById('finalOfficeType'),role=document.getElementById('finalOfficeRole'),list=document.getElementById('finalOfficeAppointments'),status=document.getElementById('finalOfficeInviteStatus');
+ const roles={book:['Final Publishing Officer','Senior Publishing Officer','Publishing Manager'],music:['Final Publishing Officer','Senior Publishing Officer','Publishing Manager']};
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function rolesForOffice(){role.replaceChildren(...roles[office.value].map(x=>new Option(x,x)))}
+ async function request(url,options={}){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Request failed');return d}
+ async function load(){try{const d=await request('/api/spotlight/final-publishing/offices');list.innerHTML=d.appointments.length?d.appointments.map(a=>'<article class="item" data-id="'+esc(a.appointment_id)+'"><div class="muted">'+esc(a.office_name)+' · '+esc(a.status)+'</div><h3>'+esc(a.name)+'</h3><p>'+esc(a.role_title)+'</p><p class="muted">'+esc(a.email)+'</p><p class="muted">'+esc(a.assigned_work||'No additional assignment')+'</p><div style="display:flex;gap:8px;flex-wrap:wrap">'+(a.status==='PENDING'?'<button data-action="revoke">Revoke invitation</button>':a.status==='ACTIVE'?'<button data-action="suspend">Suspend access</button>':'<button data-action="reactivate">Reactivate access</button>')+'</div></article>').join(''):'<p class="muted">No Final Publishing Office appointments have been issued.</p>'}catch(e){list.innerHTML='<p class="muted">'+esc(e.message)+'</p>'}}
+ office.addEventListener('change',rolesForOffice);
+ form.addEventListener('submit',async e=>{e.preventDefault();const b=document.getElementById('finalOfficeInviteButton');b.disabled=true;status.textContent='Issuing secure appointment…';try{const d=await request('/api/spotlight/final-publishing/invitations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});status.textContent='Invitation created. Email delivery: '+(d.delivery?.email?.status||'check delivery status')+'.';form.reset();rolesForOffice();await load()}catch(x){status.textContent=x.message}finally{b.disabled=false}});
+ list.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b)return;const card=b.closest('[data-id]'),id=card?.dataset.id;if(!id)return;b.disabled=true;try{if(b.dataset.action==='revoke'){await request('/api/spotlight/final-publishing/appointments/'+encodeURIComponent(id),{method:'DELETE'})}else{await request('/api/spotlight/final-publishing/appointments/'+encodeURIComponent(id)+'/status',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({active:b.dataset.action==='reactivate'})})}await load()}catch(x){alert(x.message);b.disabled=false}});
+ rolesForOffice();load();
 })();
 </script>
 
