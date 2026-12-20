@@ -8220,12 +8220,6 @@ const spotlightFinalPublishing = installSpotlightFinalPublishing(app, {
   requireReviewer: requireSpotlightPublishingReviewer
 });
 
-const spotlightFinalPublishing = installSpotlightFinalPublishing(app, {
-  query, withTransaction, getCookie, sha256, createPasswordHash, verifyPassword,
-  deliverInvitation: createInvitationDelivery({resend}),
-  requireReviewer: requireSpotlightPublishingReviewer
-});
-
 installDepartmentAdmin(app, {
   deliverInvitation: createInvitationDelivery({resend}),
   query, withTransaction, getAuthenticatedAdmin, getCookie, sha256,
