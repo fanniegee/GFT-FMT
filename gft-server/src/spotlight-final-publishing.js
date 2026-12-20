@@ -153,5 +153,10 @@ export function installSpotlightFinalPublishing(app,{query,withTransaction,getCo
     if(result.error)return res.status(result.status).json({ok:false,error:result.error});
     res.json(result);
   });
-  return {ensure,requireOffice,offices};
+  const requireAnyOffice=async(req,res,next)=>{
+    res.set('Cache-Control','private, no-store');
+    try{await ensure();const actor=await current(req);if(!actor)return res.redirect('/spotlight-final-publishing-login.html');req.finalPublishingOffice=actor;return next();}
+    catch(error){console.error('Final Publishing Office page access:',error.code||error.name);return res.status(503).type('text').send('Final Publishing Office is temporarily unavailable.');}
+  };
+  return {ensure,requireOffice,requireAnyOffice,offices};
 }
