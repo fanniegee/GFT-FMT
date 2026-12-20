@@ -160,7 +160,7 @@ export function installSpotlightPeople(app,{query,getCookie,sha256,createPasswor
     if(actor.kind==='staff'){
       params.push(actor.role);const roleParam=params.length;
       params.push(actor.id);const senderParam=params.length;
-      filters.push('(m.recipient_role IS NULL OR m.recipient_role=
+      filters.push('(m.recipient_role IS NULL OR m.recipient_role=$'+roleParam+' OR m.sender_id=$'+senderParam+')');
     const where=filters.length?'WHERE '+filters.join(' AND '):'';
     const {rows}=await query(`SELECT m.* FROM spotlight_office_messages m ${where} ORDER BY m.created_at DESC LIMIT 300`,params);
     res.json({ok:true,messages:rows});
