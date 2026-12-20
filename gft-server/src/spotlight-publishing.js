@@ -176,6 +176,51 @@ export function installSpotlightPublishing(app,{query,withTransaction,getMember,
     await query(`INSERT INTO spotlight_publications(publication_id,owner_system_id,profile_id,project_type,destination,publication_class,publication_class_label,tv_face,tv_face_label,title,description,language,release_type,rights_confirmed,credits,profile_snapshot,file_name,media_type,media_bytes,status,submitted_by_admin_id,submitted_by_admin_email,submission_source) VALUES($1,$2,$3,$4,'tv',$5,$6,$7,$8,$9,$10,$11,'free',true,$12::jsonb,$13::jsonb,$14,$15,$16,'submitted',$17,$18,'spotlight_management')`,[id,profile.owner_system_id,profileId,type,publicationClass,publicationClassLabel,tvFace,face.label,title,description,language,JSON.stringify(credits),JSON.stringify(profileSnapshot),String(req.file.originalname||'release').slice(0,180),mediaType,req.file.buffer,req.admin?.admin_id||null,req.admin?.email||null]);
     res.status(201).json({ok:true,item:{publication_id:id,status:'submitted',destination:'tv',tv_face:tvFace,tv_face_label:face.label,publication_class:publicationClass,publication_class_label:publicationClassLabel}});
   }catch(error){console.error('Spotlight admin TV submission:',error.code||error.name);res.status(500).json({ok:false,error:'Unable to save the Spotlight TV submission.'});}});
+  // Spotlight Publishing Desk: authorised Library intake for finished Author Workroom books and music audio.
+  app.get('/api/spotlight/publishing/admin/library-options',requireReviewer,async(_req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    try{
+      await ensure();
+      const profiles=await query(`SELECT profile_id,owner_system_id,department,display_name,headline FROM spotlight_profiles WHERE department='author' AND status='published' ORDER BY display_name`);
+      return res.json({ok:true,profiles:profiles.rows,classes:{
+        book:[...libraryClasses.book].map(([code,label])=>({code,label})),
+        audio:[...libraryClasses.audio].map(([code,label])=>({code,label}))
+      }});
+    }catch(error){
+      console.error('Spotlight Library intake options:',error.code||error.name);
+      return res.status(500).json({ok:false,error:'Unable to load Author Workroom profiles and Library categories.'});
+    }
+  });
+  app.post('/api/spotlight/publishing/admin/library',requireReviewer,upload.single('media'),async(req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    try{
+      await ensure();
+      const profileId=clean(req.body?.profileId,100),type=clean(req.body?.projectType,10),publicationClass=clean(req.body?.publicationClass,40);
+      const customClassLabel=clean(req.body?.publicationClassLabel,80),title=clean(req.body?.title,180),description=clean(req.body?.description,3000),language=clean(req.body?.language,80);
+      let credits;try{credits=JSON.parse(req.body?.credits||'[]')}catch{return res.status(400).json({ok:false,error:'Contributor credits could not be read.'})}
+      if(!profileId||!title||!['book','audio'].includes(type)||!Array.isArray(credits)||credits.length>30||req.body?.rightsConfirmed!=='true')
+        return res.status(400).json({ok:false,error:'Select an Author Workroom profile, release type, title, credits and confirm publishing rights.'});
+      if(!req.file)return res.status(400).json({ok:false,error:'Upload the finished book PDF or music audio file.'});
+      const mediaType=String(req.file.mimetype||'').toLowerCase();
+      if(type==='book'&&(mediaType!=='application/pdf'||!String(req.file.originalname||'').toLowerCase().endsWith('.pdf')))
+        return res.status(400).json({ok:false,error:'Books must be uploaded as PDF files.'});
+      if(type==='audio'&&!mediaType.startsWith('audio/'))
+        return res.status(400).json({ok:false,error:'Music releases must be uploaded as audio files.'});
+      const classMap=libraryClasses[type];
+      if(!classMap.has(publicationClass))return res.status(400).json({ok:false,error:'Choose a category belonging to the selected Library collection.'});
+      const publicationClassLabel=['OTHER_BOOK','OTHER_MUSIC'].includes(publicationClass)?customClassLabel:classMap.get(publicationClass);
+      if(!publicationClassLabel)return res.status(400).json({ok:false,error:'Describe the selected Other category.'});
+      const profile=(await query(`SELECT profile_id,owner_system_id,department,display_name,headline,biography,details FROM spotlight_profiles WHERE profile_id=$1 AND department='author' AND status='published'`,[profileId])).rows[0];
+      if(!profile)return res.status(404).json({ok:false,error:'Choose a published Author Workroom profile.'});
+      const profileSnapshot={profile_id:profile.profile_id,department:profile.department,display_name:profile.display_name,headline:profile.headline,biography:profile.biography,details:profile.details||{}};
+      const id=randomUUID();
+      await query(`INSERT INTO spotlight_publications(publication_id,owner_system_id,profile_id,project_type,destination,publication_class,publication_class_label,tv_face,tv_face_label,title,description,language,release_type,rights_confirmed,credits,profile_snapshot,file_name,media_type,media_bytes,status,submitted_by_admin_id,submitted_by_admin_email,submission_source) VALUES($1,$2,$3,$4,'library',$5,$6,'','',$7,$8,$9,'free',true,$10::jsonb,$11::jsonb,$12,$13,$14,'submitted',$15,$16,'spotlight_management_library')`,[id,profile.owner_system_id,profileId,type,publicationClass,publicationClassLabel,title,description,language,JSON.stringify(credits),JSON.stringify(profileSnapshot),String(req.file.originalname||'release').slice(0,180),mediaType,req.file.buffer,req.admin?.admin_id||null,req.admin?.email||null]);
+      return res.status(201).json({ok:true,item:{publication_id:id,status:'submitted',destination:'library',project_type:type,publication_class:publicationClass,publication_class_label:publicationClassLabel}});
+    }catch(error){
+      console.error('Spotlight admin Library submission:',error.code||error.name);
+      return res.status(500).json({ok:false,error:'Unable to save the GFT Library submission.'});
+    }
+  });
   app.get('/api/spotlight/publishing/review',requireReviewer,async(_req,res)=>{res.set('Cache-Control','no-store');await ensure();const rows=await query(`SELECT publication_id,owner_system_id,profile_id,project_type,destination,publication_class,publication_class_label,tv_face,tv_face_label,title,description,language,release_type,credits,profile_snapshot,file_name,media_type,status,created_at,submitted_at,reviewer_note,submission_source,submitted_by_admin_email FROM spotlight_publications WHERE status IN ('submitted','changes_required') ORDER BY submitted_at`);res.json({ok:true,items:rows.rows});});
   app.get('/api/spotlight/publishing/review/:id/media',requireReviewer,async(req,res)=>{await ensure();const row=(await query('SELECT media_type,file_name,media_bytes FROM spotlight_publications WHERE publication_id=$1 AND status IN (\'submitted\',\'changes_required\')',[req.params.id])).rows[0];if(!row)return res.sendStatus(404);const safeName=row.file_name.replace(/[\r\n"\\]/g,'_');res.set({'Cache-Control':'private, no-store','Content-Type':row.media_type,'Content-Disposition':'inline; filename="'+safeName+'"','X-Content-Type-Options':'nosniff'});res.send(row.media_bytes);});
   app.post('/api/spotlight/publishing/:id/review',requireReviewer,async(req,res)=>{res.set('Cache-Control','no-store');await ensure();const status=req.body?.decision,note=clean(req.body?.note,2000);if(!['approved','rejected','changes_required'].includes(status)||((status==='rejected'||status==='changes_required')&&note.length<8))return res.status(400).json({ok:false,error:'Choose an outcome and provide a clear note for rejections or requested changes.'});const result=await query(`UPDATE spotlight_publications SET status=$2,reviewer_id=$3,reviewer_note=$4,reviewed_at=NOW(),published_at=CASE WHEN $2='approved' THEN NOW() ELSE NULL END WHERE publication_id=$1 AND status IN ('submitted','changes_required') RETURNING publication_id,status,destination,tv_face,tv_face_label,publication_class,publication_class_label`,[req.params.id,status,req.admin.admin_id,note]);if(!result.rowCount)return res.status(404).json({ok:false,error:'Pending publication not found.'});res.json({ok:true,item:result.rows[0]});});
