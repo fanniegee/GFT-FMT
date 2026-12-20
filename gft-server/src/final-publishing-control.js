@@ -30,7 +30,15 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
         package_snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
         status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','AUTHORISED','RETURNED','REJECTED','ON_HOLD','PUBLISHED')),
         decision_by_id TEXT,decision_by_name TEXT,decision_by_email TEXT,decision_note TEXT NOT NULL DEFAULT '',
-        submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),decided_at TIMESTAMPTZ,published_at TIMESTAMPTZ);
+        submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),decided_at TIMESTAMPTZ,published_at TIMESTAMPTZ,
+        founder_decision TEXT,super_admin_decision TEXT,founder_decided_at TIMESTAMPTZ,super_admin_decided_at TIMESTAMPTZ,
+        founder_decision_note TEXT NOT NULL DEFAULT '',super_admin_decision_note TEXT NOT NULL DEFAULT '');
+      ALTER TABLE spotlight_final_publishing_authorisations ADD COLUMN IF NOT EXISTS founder_decision TEXT;
+      ALTER TABLE spotlight_final_publishing_authorisations ADD COLUMN IF NOT EXISTS super_admin_decision TEXT;
+      ALTER TABLE spotlight_final_publishing_authorisations ADD COLUMN IF NOT EXISTS founder_decided_at TIMESTAMPTZ;
+      ALTER TABLE spotlight_final_publishing_authorisations ADD COLUMN IF NOT EXISTS super_admin_decided_at TIMESTAMPTZ;
+      ALTER TABLE spotlight_final_publishing_authorisations ADD COLUMN IF NOT EXISTS founder_decision_note TEXT NOT NULL DEFAULT '';
+      ALTER TABLE spotlight_final_publishing_authorisations ADD COLUMN IF NOT EXISTS super_admin_decision_note TEXT NOT NULL DEFAULT '';
       CREATE UNIQUE INDEX IF NOT EXISTS spotlight_final_publishing_open_request_idx
         ON spotlight_final_publishing_authorisations(publication_id) WHERE status IN ('PENDING','AUTHORISED','ON_HOLD');
       CREATE INDEX IF NOT EXISTS spotlight_final_publishing_queue_idx ON spotlight_final_publishing_authorisations(status,submitted_at DESC);
@@ -134,14 +142,31 @@ export function installFinalPublishingControl(app,{query,withTransaction,ensureP
   });
   app.post('/api/spotlight/final-publishing/authorisations/:id/decision',adminAuth,async(req,res)=>{
     await ensure();const decision=String(req.body?.decision||''),note=clean(req.body?.note,2000);if(!['AUTHORISE','RETURN','REJECT','HOLD'].includes(decision))return res.status(400).json({ok:false,error:'Invalid decision.'});if(decision!=='AUTHORISE'&&note.length<8)return res.status(400).json({ok:false,error:'A clear reason is required.'});
-    const actor=req.admin||{},result=await withTransaction(async c=>{
+    const actor=req.admin||{},role=String(actor.role||'').toUpperCase(),column=role==='FOUNDER'?'founder':role==='SPOTLIGHT_SUPER_ADMIN'?'super_admin':'';
+    if(!column)return res.status(403).json({ok:false,error:'Only Founder or Spotlight Super Admin may authorise final publication.'});
+    const result=await withTransaction(async c=>{
       const q=await c.query('SELECT * FROM spotlight_final_publishing_authorisations WHERE request_id=$1 FOR UPDATE',[req.params.id]);const r=q.rows[0];if(!r||!['PENDING','ON_HOLD'].includes(r.status))return {error:'This request is no longer awaiting a decision.',status:409};
       const pub=(await c.query('SELECT * FROM spotlight_publications WHERE publication_id=$1 FOR UPDATE',[r.publication_id])).rows[0];if(!pub||fingerprint(pub)!==r.package_fingerprint)return {error:'The publication package changed. The office must request authorisation again.',status:409};
-      const status={AUTHORISE:'AUTHORISED',RETURN:'RETURNED',REJECT:'REJECTED',HOLD:'ON_HOLD'}[decision];
-      await c.query(`UPDATE spotlight_final_publishing_authorisations SET status=$1,decision_by_id=$2,decision_by_name=$3,decision_by_email=$4,decision_note=$5,decided_at=NOW() WHERE request_id=$6`,[status,actor.admin_id||'admin',actor.name||'Founder/Super Admin',actor.email||'',note,req.params.id]);
-      if(decision==='RETURN')await c.query(`UPDATE spotlight_publications SET status='changes_required',reviewer_note=$1 WHERE publication_id=$2`,[note,r.publication_id]);
-      if(decision==='REJECT')await c.query(`UPDATE spotlight_publications SET status='rejected',reviewer_note=$1,reviewed_at=NOW() WHERE publication_id=$2`,[note,r.publication_id]);
-      await audit(c,{...actor,name:actor.name||'Founder/Super Admin'},r.office_key,status,req.params.id,r.publication_id,{note});return {ok:true,status};
+      const ownDecision=column==='founder'?r.founder_decision:r.super_admin_decision;if(ownDecision)return {error:'Your approval or decision has already been recorded for this request.',status:409};
+      let status;
+      if(decision==='AUTHORISE'){
+        const other=column==='founder'?r.super_admin_decision:r.founder_decision;
+        status=other==='AUTHORISE'?'AUTHORISED':'PENDING';
+        const sql=column==='founder'
+          ?`UPDATE spotlight_final_publishing_authorisations SET founder_decision='AUTHORISE',founder_decided_at=NOW(),founder_decision_note=$1,status=$2,decision_by_id=$3,decision_by_name=$4,decision_by_email=$5,decision_note=$1,decided_at=NOW() WHERE request_id=$6`
+          :`UPDATE spotlight_final_publishing_authorisations SET super_admin_decision='AUTHORISE',super_admin_decided_at=NOW(),super_admin_decision_note=$1,status=$2,decision_by_id=$3,decision_by_name=$4,decision_by_email=$5,decision_note=$1,decided_at=NOW() WHERE request_id=$6`;
+        await c.query(sql,[note, status,actor.admin_id||'admin',actor.name||role,actor.email||'',req.params.id]);
+      }else{
+        status={RETURN:'RETURNED',REJECT:'REJECTED',HOLD:'ON_HOLD'}[decision];
+        const sql=column==='founder'
+          ?`UPDATE spotlight_final_publishing_authorisations SET founder_decision=$1,founder_decided_at=NOW(),founder_decision_note=$2,status=$3,decision_by_id=$4,decision_by_name=$5,decision_by_email=$6,decision_note=$2,decided_at=NOW() WHERE request_id=$7`
+          :`UPDATE spotlight_final_publishing_authorisations SET super_admin_decision=$1,super_admin_decided_at=NOW(),super_admin_decision_note=$2,status=$3,decision_by_id=$4,decision_by_name=$5,decision_by_email=$6,decision_note=$2,decided_at=NOW() WHERE request_id=$7`;
+        await c.query(sql,[decision,note,status,actor.admin_id||'admin',actor.name||role,actor.email||'',req.params.id]);
+        if(decision==='RETURN')await c.query(`UPDATE spotlight_publications SET status='changes_required',reviewer_note=$1 WHERE publication_id=$2`,[note,r.publication_id]);
+        if(decision==='REJECT')await c.query(`UPDATE spotlight_publications SET status='rejected',reviewer_note=$1,reviewed_at=NOW() WHERE publication_id=$2`,[note,r.publication_id]);
+      }
+      await audit(c,{...actor,name:actor.name||role},r.office_key,column+'_DECISION_'+decision,req.params.id,r.publication_id,{note,status});
+      return {ok:true,status,founderDecision:column==='founder'?'AUTHORISE':r.founder_decision,superAdminDecision:column==='super_admin'?'AUTHORISE':r.super_admin_decision,message:status==='AUTHORISED'?'Both Founder and Super Admin have authorised this publication.':'Your decision is recorded. The other authority must also authorise before publication.'};
     });
     if(result.error)return res.status(result.status).json({ok:false,error:result.error});res.json(result);
   });
