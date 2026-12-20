@@ -105,6 +105,14 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
  body.spotlight-standalone main>p.muted{font-size:14px;line-height:1.65}
 }
 
+
+/* Keep the Library publishing root prominent and visible at the top of the desk. */
+#library-root{display:block!important;visibility:visible!important;opacity:1!important;margin:18px 0 24px!important;border:2px solid #73dce9!important;box-shadow:0 12px 30px rgba(4,25,54,.14)}
+#library-root h2{font-size:22px;line-height:1.25;margin:0 0 10px}
+#library-root .note{font-size:14px;line-height:1.6}
+#libraryQueue{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+#libraryQueue .item{min-width:0;padding:16px;border:1px solid #c8e8ef;border-radius:12px;background:#f8fcff}
+#libraryQueue audio{width:100%;margin-top:10px}
 </style>
 <link rel="icon" href="/assets/SpotLight%20Studio%20in%20Blue%20Radiance.png?v=20261215-logo-crop-1" type="image/png">
 <link rel="stylesheet" href="/spotlight-independent-brand.css">
@@ -114,6 +122,15 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
 <main>
 <p><a href="/spotlight-super-admin.html">← Spotlight Super Admin</a></p>
 <h1>Spotlight Publishing Desk</h1>
+<section class="panel" id="library-root" aria-labelledby="libraryRootTitle">
+<h2 id="libraryRootTitle">GFT Library · Publishing Root</h2>
+<p class="note">This is the dedicated GFT Library publishing root. It receives finished books submitted from Authors’ Workroom and finished music audio submitted from Music Production Workroom. Both use the existing Spotlight submission, rights, review and approved-publication pipeline. Review each submission here; approved releases flow into the existing GFT Library catalogue.</p>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0">
+<button type="button" id="loadLibraryQueue">Refresh Library submissions</button>
+<span id="libraryQueueStatus" class="muted" role="status" aria-live="polite">Loading books from Authors’ Workroom and music audio from Music Production Workroom…</span>
+</div>
+<div id="libraryQueue" class="grid" aria-live="polite"></div>
+</section>
 <p class="muted">The independent Spotlight Publishing Desk. Manage GFT.TV releases and the GFT Library publishing root for completed books and music audio submitted through Author Workroom. All releases remain private until approved.</p>
 <section class="panel" id="tv-intake" aria-labelledby="intakeTitle">
 <h2 id="intakeTitle">Submit a GFT.TV release</h2>
@@ -134,15 +151,7 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
 </form>
 </section>
 
-<section class="panel" id="library-root" aria-labelledby="libraryRootTitle">
-<h2 id="libraryRootTitle">GFT Library · Author Workroom Publishing Root</h2>
-<p class="note">This root receives completed books and music audio submitted from Author Workroom through the existing Spotlight publishing workflow. It uses the same publication records, rights confirmation, review decisions and approved Library catalogue feed. Do not upload a second copy here: review the Author Workroom submission below, then approve it for the GFT Library catalogue.</p>
-<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0">
-<button type="button" id="loadLibraryQueue">Refresh Library submissions</button>
-<span id="libraryQueueStatus" class="muted" role="status" aria-live="polite">Loading Library submissions…</span>
-</div>
-<div id="libraryQueue" class="grid" aria-live="polite"></div>
-</section>
+
 </main>
 <script>
 (()=> {
@@ -172,12 +181,12 @@ body.spotlight-standalone main>.panel button{color:#fff!important}
   try{
    const response=await fetch('/api/spotlight/publishing/review',{credentials:'same-origin',cache:'no-store'});
    const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Unable to load the publishing review queue.');
-   const items=(data.items||[]).filter(item=>item.destination==='library'&&['submitted','changes_required'].includes(item.status));
+   const items=(data.items||[]).filter(item=>item.destination==='library'&&['book','audio'].includes(item.project_type)&&['submitted','changes_required'].includes(item.status));
    queue.innerHTML=items.length?items.map(item=>{
     const profile=item.profile_snapshot||{};
     const mediaUrl='/api/spotlight/publishing/review/'+encodeURIComponent(item.publication_id)+'/media';
     const preview=item.project_type==='audio'?'<audio controls preload="none" src="'+mediaUrl+'"></audio>':'<a class="button" href="'+mediaUrl+'" target="_blank" rel="noopener">Preview / open submitted PDF</a>';
-    return '<article class="item" data-library-item="'+escape(item.publication_id)+'"><div class="muted">GFT LIBRARY · '+escape(item.project_type).toUpperCase()+' · '+escape(item.status)+'</div><h3>'+escape(item.title)+'</h3><p class="muted">Author: '+escape(profile.display_name||'Author profile')+' · Category: '+escape(item.publication_class_label)+' · Language: '+escape(item.language||'Not specified')+'</p><p>'+escape(item.description||'No description supplied.')+'</p><p class="muted">Submitted: '+escape(date(item.submitted_at||item.created_at))+' · File: '+escape(item.file_name)+'</p>'+preview+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" data-library-decision="approved">Approve for GFT Library</button><button type="button" data-library-decision="changes_required">Request changes</button><button type="button" data-library-decision="rejected">Reject</button></div></article>';
+    return '<article class="item" data-library-item="'+escape(item.publication_id)+'"><div class="muted">GFT LIBRARY · '+(item.project_type==='book'?'AUTHORS’ WORKROOM · BOOK':'MUSIC PRODUCTION WORKROOM · MUSIC AUDIO')+' · '+escape(item.status)+'</div><h3>'+escape(item.title)+'</h3><p class="muted">Author: '+escape(profile.display_name||'Author profile')+' · Category: '+escape(item.publication_class_label)+' · Language: '+escape(item.language||'Not specified')+'</p><p>'+escape(item.description||'No description supplied.')+'</p><p class="muted">Submitted: '+escape(date(item.submitted_at||item.created_at))+' · File: '+escape(item.file_name)+'</p>'+preview+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" data-library-decision="approved">Approve for GFT Library</button><button type="button" data-library-decision="changes_required">Request changes</button><button type="button" data-library-decision="rejected">Reject</button></div></article>';
    }).join(''):'<article class="item"><h3>No pending Library submissions</h3><p class="muted">Completed books and music audio submitted from Author Workroom will appear here for review.</p></article>';
    status.textContent=items.length+' Library submission(s) awaiting a decision.';
   }catch(error){status.textContent=error.message;queue.innerHTML='<article class="item"><p>'+escape(error.message)+'</p></article>'}
