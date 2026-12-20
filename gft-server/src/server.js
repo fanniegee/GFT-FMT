@@ -33,6 +33,7 @@ import { installSpotlightStudioBridge } from './spotlight-studio-bridge.js';
 import { installSpotlightArtistProjects } from './spotlight-artist-projects.js';
 import { installSpotlightWorkrooms } from './spotlight-workrooms.js';
 import { installSpotlightPublishing } from './spotlight-publishing.js';
+import { installSpotlightFinalPublishing } from './spotlight-final-publishing.js';
 import { installGftTvViewers } from './gft-tv-viewers.js';
 import { installSpotlightMarketplace } from './spotlight-marketplace.js';
 import { installSpotlightMarketing } from './spotlight-marketing.js';
@@ -8206,6 +8207,12 @@ installPayoutAccounting(app, {withTransaction,requireAdmin,ensureTransfers:benef
 const generalEmployees=installGeneralEmployees(app,{query,withTransaction,getAdmin:getAuthenticatedAdmin,getCompanyStaff:companyOffices.getStaff,getClinicStaff:getAuthenticatedClinicStaff,getCookie,createPasswordHash,verifyPassword,deliverInvitation:createInvitationDelivery({resend})});
 
 installOfficeWorkbench(app,{startNotificationWorker:true,isEmailConfigured:()=>Boolean(process.env.RESEND_API_KEY&&process.env.RESEND_FROM_EMAIL),sendEmail:async({to,subject,text})=>{const result=await resend.emails.send({from:process.env.RESEND_FROM_EMAIL,to:[to],subject,text});if(result.error||!result.data?.id)throw Error('Email acceptance unconfirmed');return {id:result.data.id};},query,withTransaction,getAdmin:getAuthenticatedAdmin,getCompanyStaff:companyOffices.getStaff,getClinicStaff:getAuthenticatedClinicStaff,getEmployee:generalEmployees.getEmployee,getCookie,ensureCompanyOffices:companyOffices.ensureSchema,ensureEmployment:companyEmployment.ensureSchema,ensureEmployees:generalEmployees.ensureSchema});
+
+const spotlightFinalPublishing = installSpotlightFinalPublishing(app, {
+  query, withTransaction, getCookie, sha256, createPasswordHash, verifyPassword,
+  deliverInvitation: createInvitationDelivery({resend}),
+  requireReviewer: requireSpotlightPublishingReviewer
+});
 
 installDepartmentAdmin(app, {
   deliverInvitation: createInvitationDelivery({resend}),
