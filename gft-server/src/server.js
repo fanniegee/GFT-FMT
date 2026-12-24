@@ -6710,6 +6710,98 @@ async function requireAdmin(req, res, next) {
   }
 }
 
+// Founder-only, one-record disposal for the explicitly identified unsuccessful
+// duplicate registration. This route cannot delete any other registration.
+const UNSUCCESSFUL_FANNUEL_REGISTRATION_ID = 'fa4c2842-a1f7-4026-acd1-5dbb44009e1f';
+
+app.delete(
+  `/api/founder/registrations/${UNSUCCESSFUL_FANNUEL_REGISTRATION_ID}/discard`,
+  requireAdmin,
+  async (req, res) => {
+    if (String(req.admin?.role || '').toUpperCase() !== 'FOUNDER') {
+      return res.status(403).json({ ok: false, error: 'Founder access is required.' });
+    }
+
+    try {
+      const outcome = await withTransaction(async client => {
+        const found = await client.query(
+          `SELECT registration_id, full_name, applicant_system_id, status
+           FROM registrations
+           WHERE registration_id = $1
+           FOR UPDATE`,
+          [UNSUCCESSFUL_FANNUEL_REGISTRATION_ID]
+        );
+
+        if (!found.rows.length) return { deleted: false, reason: 'NOT_FOUND' };
+
+        const record = found.rows[0];
+        if (record.applicant_system_id !== null) {
+          return { deleted: false, reason: 'LINKED_BENEFICIARY', systemId: record.applicant_system_id };
+        }
+        if (String(record.full_name || '').trim().toUpperCase() !== 'FANNUEL GUVAZA') {
+          return { deleted: false, reason: 'IDENTITY_MISMATCH' };
+        }
+
+        const documents = await client.query(
+          'SELECT 1 FROM registration_documents WHERE registration_id = $1 LIMIT 1',
+          [UNSUCCESSFUL_FANNUEL_REGISTRATION_ID]
+        );
+        if (documents.rows.length) {
+          return { deleted: false, reason: 'DEPENDENT_DOCUMENTS_EXIST' };
+        }
+
+        const removed = await client.query(
+          'DELETE FROM registrations WHERE registration_id = $1 AND applicant_system_id IS NULL RETURNING registration_id',
+          [UNSUCCESSFUL_FANNUEL_REGISTRATION_ID]
+        );
+        if (removed.rowCount !== 1) throw new Error('Expected exactly one registration to be deleted.');
+
+        await client.query(
+          `INSERT INTO gft_admin_audit_events
+             (event_id, admin_id, admin_email, action, details, ip_address, user_agent)
+           VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7)`,
+          [
+            `AUD-${randomBytes(10).toString('hex')}`,
+            req.admin.admin_id,
+            req.admin.email,
+            'UNSUCCESSFUL_REGISTRATION_DISCARDED',
+            JSON.stringify({
+              registrationId: UNSUCCESSFUL_FANNUEL_REGISTRATION_ID,
+              fullName: record.full_name,
+              status: record.status,
+              applicantSystemId: null,
+              reason: 'Founder-authorised disposal of the unsuccessful duplicate registration'
+            }),
+            req.ip || null,
+            req.get('user-agent') || null
+          ]
+        );
+
+        return { deleted: true, registrationId: UNSUCCESSFUL_FANNUEL_REGISTRATION_ID };
+      });
+
+      if (outcome.reason === 'NOT_FOUND') {
+        return res.status(404).json({ ok: false, error: 'The specified registration was not found.' });
+      }
+      if (outcome.reason === 'LINKED_BENEFICIARY') {
+        return res.status(409).json({ ok: false, error: 'Deletion blocked: this registration is linked to a beneficiary.', systemId: outcome.systemId });
+      }
+      if (outcome.reason === 'DEPENDENT_DOCUMENTS_EXIST') {
+        return res.status(409).json({ ok: false, error: 'Deletion blocked because registration documents are still linked.' });
+      }
+      if (!outcome.deleted) {
+        return res.status(409).json({ ok: false, error: 'Deletion blocked because the record did not match the protected target.' });
+      }
+
+      return res.json({ ok: true, deleted: true, registrationId: outcome.registrationId });
+    } catch (error) {
+      console.error('Founder unsuccessful registration disposal error:', error);
+      return res.status(500).json({ ok: false, error: 'Unable to discard the unsuccessful registration.' });
+    }
+  }
+);
+
+
 
 // ------------------------------------------------------------
 // REGISTRATION REVIEW AUTHORITY
