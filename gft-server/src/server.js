@@ -778,7 +778,9 @@ async function matchDescendantReservation(record, runQuery, lock = false) {
   const result = await runQuery(
     `SELECT child.member_id, child.system_id, child.full_name, child.generation,
             parent.system_id AS parent_system_id, parent.full_name AS parent_name,
-            parent.generation AS parent_generation, parent.branch_code, parent.gender,
+            parent.generation AS parent_generation, parent.branch_code,
+            COALESCE(NULLIF(UPPER(TRIM(parent.gender)), ''),
+                     NULLIF(UPPER(TRIM(owner.profile->>'gender')), '')) AS gender,
             grandparent.system_id AS grandparent_system_id, grandparent.full_name AS grandparent_name
      FROM beneficiary_family_members child
      JOIN beneficiaries owner ON owner.beneficiary_id = child.beneficiary_id
@@ -802,8 +804,12 @@ async function matchDescendantReservation(record, runQuery, lock = false) {
   const child = result.rows[0];
   const relationship = normalize(record.parentRelationship);
   const gender = normalize(child.gender);
-  const relationshipMatches = relationship === 'FATHER' && ['M', 'MALE'].includes(gender)
-    || relationship === 'MOTHER' && ['F', 'FEMALE'].includes(gender);
+  // Historical family records may have no gender. In that case, preserve
+  // lineage verification and do not infer gender. If gender is recorded on
+  // the family person or their active beneficiary profile, enforce it.
+  const relationshipMatches = !gender
+    || (relationship === 'FATHER' && ['M', 'MALE'].includes(gender))
+    || (relationship === 'MOTHER' && ['F', 'FEMALE'].includes(gender));
   if (!relationshipMatches || normalize(child.full_name) !== normalize(record.fullName)
       || normalize(child.parent_name) !== normalize(record.parentName)
       || normalize(child.grandparent_name) !== normalize(record.grandparentName)
@@ -863,11 +869,15 @@ app.post('/api/registration/verify-lineage', async (req, res) => {
     // Parent names are not unique in a large family; the parent plus their
     // recorded grandparent and relationship identify the relevant branch.
     const parentResult = await query(
-      `SELECT p.person_id,p.system_id,p.parent_system_id,p.full_name,p.gender,p.generation,p.branch_code,
+      `SELECT p.person_id,p.system_id,p.parent_system_id,p.full_name,
+         COALESCE(NULLIF(UPPER(TRIM(p.gender)), ''),
+                  NULLIF(UPPER(TRIM(pb.profile->>'gender')), '')) AS gender,
+         p.generation,p.branch_code,
          gp.person_id AS verified_grandparent_person_id,gp.system_id AS verified_grandparent_system_id,
          gp.full_name AS verified_grandparent_name,gp.gender AS verified_grandparent_gender,
          gp.generation AS verified_grandparent_generation,gp.branch_code AS verified_grandparent_branch
        FROM family_people p
+       LEFT JOIN beneficiaries pb ON pb.system_id=p.system_id AND UPPER(pb.status)='ACTIVE'
        LEFT JOIN family_people gp ON gp.system_id=p.parent_system_id
        WHERE REGEXP_REPLACE(
          UPPER(TRIM(p.full_name)), '\\s+', ' ', 'g'
@@ -887,7 +897,12 @@ app.post('/api/registration/verify-lineage', async (req, res) => {
 
     const parentGenderMatches = person => {
       const gender=String(person.gender||'').trim().toUpperCase();
-      return relationship==='FATHER'?['M','MALE'].includes(gender):['F','FEMALE'].includes(gender);
+      // A blank historical gender is unknown, not a mismatch. A recorded
+      // gender (including one verified during beneficiary registration) applies.
+      if (!gender) return true;
+      if (['M','MALE'].includes(gender)) return relationship === 'FATHER';
+      if (['F','FEMALE'].includes(gender)) return relationship === 'MOTHER';
+      return false;
     };
     const matchingGrandparent=parentResult.rows.filter(person =>
       person.verified_grandparent_system_id && normalize(person.verified_grandparent_name)===normalize(grandparentName));
