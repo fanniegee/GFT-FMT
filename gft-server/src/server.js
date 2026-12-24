@@ -2274,6 +2274,83 @@ app.post('/api/registrations/:registrationId/wife-correction', requireRegistrati
 });
 
 // ------------------------------------------------------------
+// FOUNDER-ONLY RECONCILIATION — VERIFIED BENEFICIARY GENDER
+// Backfills a blank family_people.gender from the verified beneficiary
+// profile, matching strictly by system_id. Never overwrites a conflict.
+// ------------------------------------------------------------
+app.post('/api/founder/family-people/reconcile-verified-gender/:systemId', requireAdmin, async (req, res) => {
+  if (String(req.admin?.role || '').toUpperCase() !== FOUNDER_ROLE) {
+    return res.status(403).json({ ok: false, error: 'Founder access required.' });
+  }
+  const systemId = String(req.params.systemId || '').trim();
+  if (!/^GFT-[A-Z0-9-]{3,80}$/i.test(systemId)) {
+    return res.status(400).json({ ok: false, error: 'A valid GFT System ID is required.' });
+  }
+  try {
+    const result = await withTransaction(async (client) => {
+      const found = await client.query(
+        `SELECT fp.system_id, fp.full_name, fp.gender AS family_gender,
+                b.profile->>'gender' AS beneficiary_gender, b.status,
+                b.identity_status, b.lineage_status
+         FROM family_people fp
+         JOIN beneficiaries b ON b.system_id = fp.system_id
+         WHERE fp.system_id = $1
+         FOR UPDATE OF fp, b`,
+        [systemId]
+      );
+      if (!found.rows.length) {
+        const err = new Error('Matching family record and beneficiary were not found.');
+        err.httpStatus = 404;
+        throw err;
+      }
+      const row = found.rows[0];
+      if (String(row.status || '').toUpperCase() !== 'ACTIVE' ||
+          String(row.identity_status || '').toUpperCase() !== 'VERIFIED' ||
+          String(row.lineage_status || '').toUpperCase() !== 'VERIFIED') {
+        const err = new Error('Only an active beneficiary with verified identity and lineage can supply family-register gender.');
+        err.httpStatus = 409;
+        throw err;
+      }
+      const gender = String(row.beneficiary_gender || '').trim().toUpperCase();
+      if (!['MALE', 'FEMALE'].includes(gender)) {
+        const err = new Error('The verified beneficiary profile does not contain a valid gender.');
+        err.httpStatus = 409;
+        throw err;
+      }
+      const current = String(row.family_gender || '').trim().toUpperCase();
+      if (current && current !== gender) {
+        const err = new Error('The family-register gender conflicts with the verified beneficiary profile. No changes were made.');
+        err.httpStatus = 409;
+        throw err;
+      }
+      let updated = false;
+      if (!current) {
+        const saved = await client.query(
+          "UPDATE family_people SET gender = $2, updated_at = NOW() WHERE system_id = $1 AND (gender IS NULL OR BTRIM(gender) = '') RETURNING system_id",
+          [systemId, gender]
+        );
+        updated = saved.rows.length === 1;
+      }
+      await client.query(
+        `INSERT INTO gft_admin_audit_events
+         (event_id, admin_id, admin_email, action, details, ip_address, user_agent)
+         VALUES ($1, $2, $3, 'FAMILY_GENDER_RECONCILED_FROM_VERIFIED_BENEFICIARY', $4::jsonb, $5, $6)`,
+        [`AUD-${randomBytes(10).toString('hex')}`, req.admin.admin_id || null,
+         req.admin.email || null,
+         JSON.stringify({ systemId, fullName: row.full_name, gender, updated }),
+         req.ip || null, req.get('user-agent') || null]
+      );
+      return { systemId, fullName: row.full_name, gender, updated };
+    });
+    return res.json({ ok: true, reconciliation: result, serverAuthoritative: true });
+  } catch (error) {
+    if (error.httpStatus) return res.status(error.httpStatus).json({ ok: false, error: error.message });
+    console.error('Verified family gender reconciliation failed:', error);
+    return res.status(500).json({ ok: false, error: 'Unable to reconcile family-register gender.' });
+  }
+});
+
+// ------------------------------------------------------------
 // FOUNDER REGISTRATION REVIEW — APPLICATION DETAILS
 // Returns submitted application fields and document metadata.
 // File bytes are delivered only through the protected document route.
@@ -2656,6 +2733,33 @@ app.post(
             const error = new Error('The reserved ID or parent link conflicts with the official Family Lineage. Review the family record before approving.');
             error.httpStatus = 409;
             throw error;
+          }
+        }
+
+        // A successful physical registration is the authoritative source for
+        // gender on the matching family-lineage placeholder. Match only by GFT ID.
+        const submittedGender = String(registration.gender || '').trim().toUpperCase();
+        if (!['MALE', 'FEMALE'].includes(submittedGender)) {
+          const err = new Error('A valid verified gender is required before this registration can be approved.');
+          err.httpStatus = 409;
+          throw err;
+        }
+        const familyPerson = await client.query(
+          'SELECT system_id, gender FROM family_people WHERE system_id = $1 FOR UPDATE',
+          [systemId]
+        );
+        if (familyPerson.rows.length) {
+          const recordedGender = String(familyPerson.rows[0].gender || '').trim().toUpperCase();
+          if (recordedGender && recordedGender !== submittedGender) {
+            const err = new Error('The submitted gender conflicts with the existing family-register gender. Refer this record for Founder review; no changes were made.');
+            err.httpStatus = 409;
+            throw err;
+          }
+          if (!recordedGender) {
+            await client.query(
+              "UPDATE family_people SET gender = $2, updated_at = NOW() WHERE system_id = $1 AND (gender IS NULL OR BTRIM(gender) = '')",
+              [systemId, submittedGender]
+            );
           }
         }
 
